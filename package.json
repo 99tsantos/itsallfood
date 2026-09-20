@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:setup": "npm --prefix backend run prisma:generate && npm --prefix backend run prisma:push",
+    "dev:fe": "npm run dev",
+    "dev:be": "npm --prefix backend run dev",
+    "start:all": "node scripts/start-all.js"
   },
   "dependencies": {
     "next": "16.3.2",
