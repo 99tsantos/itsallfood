@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "npx prisma generate && npx tsc -p tsconfig.json",
-    "postinstall": "npx prisma generate",
-    "prestart": "npx prisma generate",
+    "build": "node node_modules/.bin/prisma generate && npx tsc -p tsconfig.json",
+    "postinstall": "chmod +x node_modules/.bin/* 2>/dev/null; node node_modules/.bin/prisma generate",
+    "prestart": "node node_modules/.bin/prisma generate",
     "start": "node ./dist/server.js",
     "prisma:generate": "npx prisma generate",
     "prisma:push": "npx prisma db push",
