@@ -10,14 +10,16 @@ import {
   View,
 } from "react-native";
 
+import {
+  createIngredient,
+  getIngredients,
+  updateIngredient,
+  type Ingredient,
+} from "../apis/ingredients";
 import AddIngredientCard from "../components/AddIngredientCard";
-import IngredientCard, {
-  type IngredientCardData,
-} from "../components/IngredientCard";
+import IngredientCard from "../components/IngredientCard";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
-
-const API_URL = "http://localhost:4000/ingredients";
 
 type IngredientFormState = {
   name: string;
@@ -27,6 +29,8 @@ type IngredientFormState = {
   supermarket: string;
 };
 
+type IngredientSheetMode = "create" | "edit" | "details";
+
 const emptyForm: IngredientFormState = {
   name: "",
   unit: "",
@@ -35,21 +39,36 @@ const emptyForm: IngredientFormState = {
   supermarket: "",
 };
 
+const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
+  name: ingredient?.name ?? "",
+  unit: ingredient?.unit ?? "",
+  category: ingredient?.category ?? "",
+  price: ingredient?.price == null ? "" : String(ingredient.price),
+  supermarket: ingredient?.supermarket ?? "",
+});
+
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
-  const [ingredients, setIngredients] = useState<IngredientCardData[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [loading, setLoading] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<IngredientSheetMode>("create");
+  const [selectedIngredientId, setSelectedIngredientId] = useState<
+    string | null
+  >(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
+
+  const resetSheet = () => {
+    setSheetOpen(false);
+    setSheetMode("create");
+    setSelectedIngredientId(null);
+    setForm(emptyForm);
+  };
 
   const fetchIngredients = async () => {
     try {
       setLoading(true);
-      const response = await fetch(API_URL);
-      if (!response.ok) {
-        throw new Error("Failed to fetch ingredients");
-      }
-      const data = (await response.json()) as IngredientCardData[];
+      const data = await getIngredients();
       setIngredients(data);
     } catch (error) {
       console.error(error);
@@ -62,7 +81,28 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     fetchIngredients();
   }, []);
 
-  const handleCreateIngredient = async () => {
+  const handleOpenCreateSheet = () => {
+    setForm(emptyForm);
+    setSelectedIngredientId(null);
+    setSheetMode("create");
+    setSheetOpen(true);
+  };
+
+  const handleOpenIngredientDetails = (ingredient: Ingredient) => {
+    setSelectedIngredientId(ingredient.id);
+    setForm(toFormState(ingredient));
+    setSheetMode("details");
+    setSheetOpen(true);
+  };
+
+  const handleOpenIngredientEdit = (ingredient: Ingredient) => {
+    setSelectedIngredientId(ingredient.id);
+    setForm(toFormState(ingredient));
+    setSheetMode("edit");
+    setSheetOpen(true);
+  };
+
+  const handleSubmitIngredient = async () => {
     if (!form.name.trim()) {
       return;
     }
@@ -78,21 +118,13 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         supermarket: form.supermarket.trim() || undefined,
       };
 
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(error || "Failed to create ingredient");
+      if (sheetMode === "edit" && selectedIngredientId) {
+        await updateIngredient(selectedIngredientId, payload);
+      } else {
+        await createIngredient(payload);
       }
 
-      setForm(emptyForm);
-      setSheetOpen(false);
+      resetSheet();
       await fetchIngredients();
     } catch (error) {
       console.error(error);
@@ -101,8 +133,17 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     }
   };
 
+  const sheetTitle =
+    sheetMode === "details"
+      ? t.common.ingredientDetails
+      : sheetMode === "edit"
+        ? t.common.editIngredient
+        : t.common.addIngredient;
+
+  const isReadOnly = sheetMode === "details";
+
   const lists = useMemo(() => {
-    return [...ingredients, { id: "add-ingredient" } as IngredientCardData];
+    return [{ id: "add-ingredient" } as Ingredient, ...ingredients];
   }, [ingredients]);
 
   return (
@@ -123,7 +164,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
               return (
                 <AddIngredientCard
                   key="add-ingredient"
-                  onPress={() => setSheetOpen(true)}
+                  onPress={handleOpenCreateSheet}
                 />
               );
             }
@@ -132,7 +173,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
               <IngredientCard
                 key={ingredient.id}
                 ingredient={ingredient}
-                onPress={() => undefined}
+                onPress={() => handleOpenIngredientDetails(ingredient)}
+                onEditPress={() => handleOpenIngredientEdit(ingredient)}
               />
             );
           })}
@@ -143,94 +185,144 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         animationType="slide"
         transparent
         visible={sheetOpen}
-        onRequestClose={() => setSheetOpen(false)}
+        onRequestClose={resetSheet}
       >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setSheetOpen(false)}
-        >
+        <Pressable style={styles.modalBackdrop} onPress={resetSheet}>
           <Pressable style={styles.sheet} onPress={() => undefined}>
             <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>{t.common.addIngredient}</Text>
+            <Text style={styles.sheetTitle}>{sheetTitle}</Text>
 
             <ScrollView
               contentContainerStyle={styles.form}
               showsVerticalScrollIndicator={false}
             >
-              <View style={styles.field}>
-                <Text style={styles.label}>{t.common.name}</Text>
-                <TextInput
-                  value={form.name}
-                  onChangeText={(value) =>
-                    setForm((current) => ({ ...current, name: value }))
-                  }
-                  placeholder={t.common.examples.tomato}
-                  style={styles.input}
-                />
-              </View>
+              {isReadOnly ? (
+                <>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.name}</Text>
+                    <Text style={styles.valueText}>{form.name || "—"}</Text>
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>{t.common.category}</Text>
-                <TextInput
-                  value={form.category}
-                  onChangeText={(value) =>
-                    setForm((current) => ({ ...current, category: value }))
-                  }
-                  placeholder={t.common.examples.produce}
-                  style={styles.input}
-                />
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.category}</Text>
+                    <Text style={styles.valueText}>{form.category || "—"}</Text>
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>{t.common.unit}</Text>
-                <TextInput
-                  value={form.unit}
-                  onChangeText={(value) =>
-                    setForm((current) => ({ ...current, unit: value }))
-                  }
-                  placeholder={t.common.examples.unit}
-                  style={styles.input}
-                />
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.unit}</Text>
+                    <Text style={styles.valueText}>{form.unit || "—"}</Text>
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>{t.common.price}</Text>
-                <TextInput
-                  value={form.price}
-                  onChangeText={(value) =>
-                    setForm((current) => ({ ...current, price: value }))
-                  }
-                  placeholder={t.common.examples.price}
-                  keyboardType="decimal-pad"
-                  style={styles.input}
-                />
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.price}</Text>
+                    <Text style={styles.valueText}>
+                      {form.price ? `€${form.price}` : "—"}
+                    </Text>
+                  </View>
 
-              <View style={styles.field}>
-                <Text style={styles.label}>{t.common.supermarket}</Text>
-                <TextInput
-                  value={form.supermarket}
-                  onChangeText={(value) =>
-                    setForm((current) => ({ ...current, supermarket: value }))
-                  }
-                  placeholder={t.common.examples.supermarket}
-                  style={styles.input}
-                />
-              </View>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.supermarket}</Text>
+                    <Text style={styles.valueText}>
+                      {form.supermarket || "—"}
+                    </Text>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.name}</Text>
+                    <TextInput
+                      value={form.name}
+                      onChangeText={(value) =>
+                        setForm((current) => ({ ...current, name: value }))
+                      }
+                      placeholder={t.common.examples.tomato}
+                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      style={styles.input}
+                    />
+                  </View>
+
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.category}</Text>
+                    <TextInput
+                      value={form.category}
+                      onChangeText={(value) =>
+                        setForm((current) => ({ ...current, category: value }))
+                      }
+                      placeholder={t.common.examples.produce}
+                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      style={styles.input}
+                    />
+                  </View>
+
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.unit}</Text>
+                    <TextInput
+                      value={form.unit}
+                      onChangeText={(value) =>
+                        setForm((current) => ({ ...current, unit: value }))
+                      }
+                      placeholder={t.common.examples.unit}
+                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      style={styles.input}
+                    />
+                  </View>
+
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.price}</Text>
+                    <TextInput
+                      value={form.price}
+                      onChangeText={(value) =>
+                        setForm((current) => ({ ...current, price: value }))
+                      }
+                      placeholder={t.common.examples.price}
+                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      keyboardType="decimal-pad"
+                      style={styles.input}
+                    />
+                  </View>
+
+                  <View style={styles.field}>
+                    <Text style={styles.label}>{t.common.supermarket}</Text>
+                    <TextInput
+                      value={form.supermarket}
+                      onChangeText={(value) =>
+                        setForm((current) => ({
+                          ...current,
+                          supermarket: value,
+                        }))
+                      }
+                      placeholder={t.common.examples.supermarket}
+                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      style={styles.input}
+                    />
+                  </View>
+                </>
+              )}
             </ScrollView>
 
-            <Pressable
-              style={[
-                styles.submitButton,
-                submitting && styles.submitButtonDisabled,
-              ]}
-              onPress={handleCreateIngredient}
-              disabled={submitting}
-            >
-              <Text style={styles.submitButtonText}>
-                {submitting ? t.common.saving : t.common.submit}
-              </Text>
-            </Pressable>
+            {isReadOnly ? (
+              <Pressable style={styles.submitButton} onPress={resetSheet}>
+                <Text style={styles.submitButtonText}>{t.common.close}</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                style={[
+                  styles.submitButton,
+                  submitting && styles.submitButtonDisabled,
+                ]}
+                onPress={handleSubmitIngredient}
+                disabled={submitting}
+              >
+                <Text style={styles.submitButtonText}>
+                  {submitting
+                    ? t.common.saving
+                    : sheetMode === "edit"
+                      ? t.common.saveChanges
+                      : t.common.submit}
+                </Text>
+              </Pressable>
+            )}
           </Pressable>
         </Pressable>
       </Modal>
@@ -260,7 +352,8 @@ const styles = StyleSheet.create({
   list: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
+    alignItems: "flex-start",
     paddingBottom: 16,
   },
   modalBackdrop: {
@@ -302,6 +395,16 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.darkNavy,
     marginBottom: 8,
+  },
+  valueText: {
+    backgroundColor: "#ffffff",
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: colors.darkNavy,
   },
   input: {
     backgroundColor: "#ffffff",

@@ -3,7 +3,7 @@ import { prisma } from "../lib/prisma.js";
 
 export async function ingredientsRoutes(server: FastifyInstance) {
   server.get("/ingredients", async () =>
-    prisma.ingredient.findMany({ orderBy: { name: "asc" } }),
+    prisma.ingredient.findMany({ orderBy: { updatedAt: "desc" } }),
   );
 
   server.get("/ingredients/:id", async (request, reply) => {

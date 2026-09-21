@@ -1,6 +1,6 @@
 import { prisma } from "../lib/prisma.js";
 export async function ingredientsRoutes(server) {
-    server.get("/ingredients", async () => prisma.ingredient.findMany({ orderBy: { name: "asc" } }));
+    server.get("/ingredients", async () => prisma.ingredient.findMany({ orderBy: { updatedAt: "desc" } }));
     server.get("/ingredients/:id", async (request, reply) => {
         const { id } = request.params;
         const ingredient = await prisma.ingredient.findUnique({ where: { id } });

@@ -1,3 +1,4 @@
+import { MaterialIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
@@ -14,14 +15,27 @@ export type IngredientCardData = {
 type IngredientCardProps = {
   ingredient: IngredientCardData;
   onPress?: () => void;
+  onEditPress?: () => void;
 };
 
 export default function IngredientCard({
   ingredient,
   onPress,
+  onEditPress,
 }: IngredientCardProps) {
   return (
     <Pressable style={styles.card} onPress={onPress}>
+      <Pressable
+        style={styles.editButton}
+        onPress={(event) => {
+          event.stopPropagation();
+          onEditPress?.();
+        }}
+        hitSlop={10}
+      >
+        <MaterialIcons name="edit" size={16} color={colors.darkNavy} />
+      </Pressable>
+
       <View style={styles.content}>
         <Text style={styles.name}>{ingredient.name}</Text>
         <Text style={styles.category}>
@@ -34,8 +48,11 @@ export default function IngredientCard({
 
 const styles = StyleSheet.create({
   card: {
-    flexBasis: "48%",
-    minHeight: 120,
+    flexGrow: 1,
+    flexBasis: "22%",
+    minWidth: 110,
+    minHeight: 84,
+    height: 84,
     backgroundColor: "#ffffff",
     borderRadius: 18,
     borderWidth: 1,
@@ -46,21 +63,37 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
     marginBottom: 12,
+    marginRight: 8,
+    position: "relative",
   },
   content: {
     flex: 1,
-    padding: 16,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 12,
     justifyContent: "center",
+  },
+  editButton: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 999,
+    backgroundColor: "rgba(31, 41, 55, 0.06)",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 1,
   },
   name: {
     color: colors.darkNavy,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
-    marginBottom: 6,
+    marginBottom: 4,
   },
   category: {
     color: colors.mutedGray,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "500",
   },
 });

@@ -23,8 +23,11 @@ export default function AddIngredientCard({ onPress }: AddIngredientCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    flexBasis: "48%",
-    minHeight: 120,
+    flexGrow: 1,
+    flexBasis: "22%",
+    minWidth: 110,
+    minHeight: 84,
+    height: 84,
     backgroundColor: "#fff7f1",
     borderRadius: 18,
     borderWidth: 1,
@@ -32,6 +35,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
+    marginRight: 8,
   },
   content: {
     alignItems: "center",

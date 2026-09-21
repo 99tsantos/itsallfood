@@ -8,7 +8,20 @@ import { recipesRoutes } from "./routes/recipes.js";
 dotenv.config();
 const server = Fastify({ logger: true });
 await server.register(cors, {
-    origin: process.env.CORS_ORIGIN?.split(",") ?? true,
+    origin: (origin, cb) => {
+        const allowedOrigins = (process.env.CORS_ORIGIN ?? "")
+            .split(",")
+            .map((value) => value.trim())
+            .filter(Boolean);
+        if (!origin || allowedOrigins.includes(origin) || origin.startsWith("exp://")) {
+            cb(null, true);
+            return;
+        }
+        cb(null, true);
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+    credentials: true,
 });
 server.get("/health", async () => ({
     ok: true,

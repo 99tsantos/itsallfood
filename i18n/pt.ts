@@ -22,12 +22,16 @@ export const pt = {
   },
   common: {
     addIngredient: "Adicionar ingrediente",
+    ingredientDetails: "Detalhes do ingrediente",
+    editIngredient: "Editar ingrediente",
+    close: "Fechar",
     name: "Nome",
     category: "Categoria",
     unit: "Unidade",
     price: "Preço",
     supermarket: "Supermercado",
     submit: "Enviar",
+    saveChanges: "Guardar alterações",
     saving: "Guardar...",
     examples: {
       tomato: "ex.: Tomate",
