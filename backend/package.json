@@ -6,11 +6,11 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
-    "postinstall": "prisma generate",
-    "prestart": "prisma generate",
+    "postinstall": "npx prisma generate",
+    "prestart": "npx prisma generate",
     "start": "node dist/server.js",
-    "prisma:generate": "prisma generate",
-    "prisma:push": "prisma db push",
+    "prisma:generate": "npx prisma generate",
+    "prisma:push": "npx prisma db push",
     "prisma:studio": "prisma studio",
     "prisma:migrate": "prisma migrate dev --name init"
   },
