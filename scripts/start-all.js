@@ -46,8 +46,8 @@ function run(command, args, cwd = rootDir) {
     shell: true,
   });
 
-  console.log("[frontend] Starting frontend...");
-  const frontend = spawn("npm", ["run", "dev"], {
+  console.log("[frontend] Starting Expo app...");
+  const frontend = spawn("npm", ["run", "start"], {
     cwd: rootDir,
     stdio: "inherit",
     shell: true,
