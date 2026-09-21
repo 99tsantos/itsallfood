@@ -10,8 +10,6 @@
 !.yarn/releases
 !.yarn/versions
 /backend/node_modules
-/backend/.env
-/backend/.env.example
 
 # Expo
 .expo/
@@ -32,11 +30,12 @@ yarn-error.*
 
 # local env files
 .env
+.env.example
 .env.*
 !.env.example
 !.env.*.example
-backend/.env
-backend/.env.example
+/backend/.env
+/backend/.env.example
 
 # typescript
 *.tsbuildinfo
