@@ -11,6 +11,7 @@
     "dev": "expo start",
     "dev:be": "npm --prefix backend run dev",
     "db:setup": "npm --prefix backend run prisma:generate && npm --prefix backend run prisma:push",
+    "dev:be:db": "npm run db:setup && npm run dev:be",
     "start:all": "node scripts/start-all.js"
   },
   "dependencies": {

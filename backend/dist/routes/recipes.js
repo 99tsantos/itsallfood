@@ -1,14 +1,14 @@
 import { prisma } from "../lib/prisma.js";
 export async function recipesRoutes(server) {
     server.get("/recipes", async () => prisma.recipe.findMany({
-        include: { ingredients: { include: { item: true } } },
+        include: { ingredients: { include: { ingredient: true } } },
         orderBy: { createdAt: "desc" },
     }));
     server.get("/recipes/:id", async (request, reply) => {
         const { id } = request.params;
         const recipe = await prisma.recipe.findUnique({
             where: { id },
-            include: { ingredients: { include: { item: true } } },
+            include: { ingredients: { include: { ingredient: true } } },
         });
         if (!recipe) {
             return reply.code(404).send({ error: "Recipe not found" });
@@ -29,7 +29,7 @@ export async function recipesRoutes(server) {
                 instructions: instructions.trim(),
                 servings: servings ?? 2,
             },
-            include: { ingredients: { include: { item: true } } },
+            include: { ingredients: { include: { ingredient: true } } },
         });
     });
     server.patch("/recipes/:id", async (request, reply) => {
@@ -50,7 +50,7 @@ export async function recipesRoutes(server) {
                     : instructions.trim() || existingRecipe.instructions,
                 servings: servings ?? existingRecipe.servings,
             },
-            include: { ingredients: { include: { item: true } } },
+            include: { ingredients: { include: { ingredient: true } } },
         });
     });
     server.delete("/recipes/:id", async (request, reply) => {
@@ -65,17 +65,17 @@ export async function recipesRoutes(server) {
     });
     server.post("/recipes/:recipeId/ingredients", async (request, reply) => {
         const { recipeId } = request.params;
-        const { itemId, quantity } = (request.body ?? {});
-        if (!itemId) {
-            return reply.code(400).send({ error: "itemId is required" });
+        const { ingredientId, quantity } = (request.body ?? {});
+        if (!ingredientId) {
+            return reply.code(400).send({ error: "ingredientId is required" });
         }
         return prisma.recipeIngredient.create({
             data: {
                 recipeId,
-                itemId,
+                ingredientId,
                 quantity: quantity ?? 1,
             },
-            include: { item: true },
+            include: { ingredient: true },
         });
     });
     server.patch("/recipe-ingredients/:id", async (request, reply) => {
@@ -93,7 +93,7 @@ export async function recipesRoutes(server) {
         return prisma.recipeIngredient.update({
             where: { id },
             data: { quantity },
-            include: { item: true },
+            include: { ingredient: true },
         });
     });
     server.delete("/recipe-ingredients/:id", async (request, reply) => {

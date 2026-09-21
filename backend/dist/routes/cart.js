@@ -1,14 +1,14 @@
 import { prisma } from "../lib/prisma.js";
 export async function cartRoutes(server) {
     server.get("/cart", async () => prisma.shoppingList.findMany({
-        include: { entries: { include: { item: true } } },
+        include: { entries: { include: { ingredient: true } } },
         orderBy: { createdAt: "desc" },
     }));
     server.get("/cart/:id", async (request, reply) => {
         const { id } = request.params;
         const cart = await prisma.shoppingList.findUnique({
             where: { id },
-            include: { entries: { include: { item: true } } },
+            include: { entries: { include: { ingredient: true } } },
         });
         if (!cart) {
             return reply.code(404).send({ error: "Cart not found" });
@@ -22,7 +22,7 @@ export async function cartRoutes(server) {
         }
         return prisma.shoppingList.create({
             data: { name: name.trim() },
-            include: { entries: { include: { item: true } } },
+            include: { entries: { include: { ingredient: true } } },
         });
     });
     server.patch("/cart/:id", async (request, reply) => {
@@ -38,7 +38,7 @@ export async function cartRoutes(server) {
         return prisma.shoppingList.update({
             where: { id },
             data: { name: name.trim() },
-            include: { entries: { include: { item: true } } },
+            include: { entries: { include: { ingredient: true } } },
         });
     });
     server.delete("/cart/:id", async (request, reply) => {
@@ -51,32 +51,32 @@ export async function cartRoutes(server) {
             return reply.code(404).send({ error: "Cart not found" });
         }
     });
-    server.post("/cart/items", async (request, reply) => {
-        const { shoppingListId, itemId, quantity, checked } = (request.body ??
+    server.post("/cart/ingredients", async (request, reply) => {
+        const { shoppingListId, ingredientId, quantity, checked } = (request.body ??
             {});
-        if (!shoppingListId || !itemId) {
+        if (!shoppingListId || !ingredientId) {
             return reply
                 .code(400)
-                .send({ error: "shoppingListId and itemId are required" });
+                .send({ error: "shoppingListId and ingredientId are required" });
         }
         return prisma.shoppingListEntry.create({
             data: {
                 shoppingListId,
-                itemId,
+                ingredientId,
                 quantity: quantity ?? 1,
                 checked: checked ?? false,
             },
-            include: { item: true },
+            include: { ingredient: true },
         });
     });
-    server.patch("/cart/items/:id", async (request, reply) => {
+    server.patch("/cart/ingredients/:id", async (request, reply) => {
         const { id } = request.params;
         const { quantity, checked } = (request.body ?? {});
         const existingEntry = await prisma.shoppingListEntry.findUnique({
             where: { id },
         });
         if (!existingEntry) {
-            return reply.code(404).send({ error: "Cart item not found" });
+            return reply.code(404).send({ error: "Cart ingredient not found" });
         }
         if (typeof quantity === "number" && quantity <= 0) {
             return reply.code(400).send({ error: "quantity must be greater than 0" });
@@ -87,21 +87,21 @@ export async function cartRoutes(server) {
                 ...(typeof quantity === "number" ? { quantity } : {}),
                 ...(typeof checked === "boolean" ? { checked } : {}),
             },
-            include: { item: true },
+            include: { ingredient: true },
         });
     });
-    server.delete("/cart/items/:id", async (request, reply) => {
+    server.delete("/cart/ingredients/:id", async (request, reply) => {
         const { id } = request.params;
         try {
             await prisma.shoppingListEntry.delete({ where: { id } });
             return reply.code(204).send();
         }
         catch {
-            return reply.code(404).send({ error: "Cart item not found" });
+            return reply.code(404).send({ error: "Cart ingredient not found" });
         }
     });
     server.get("/shopping-lists", async () => prisma.shoppingList.findMany({
-        include: { entries: { include: { item: true } } },
+        include: { entries: { include: { ingredient: true } } },
         orderBy: { createdAt: "desc" },
     }));
     server.post("/shopping-lists", async (request, reply) => {
@@ -111,25 +111,25 @@ export async function cartRoutes(server) {
         }
         return prisma.shoppingList.create({
             data: { name: name.trim() },
-            include: { entries: { include: { item: true } } },
+            include: { entries: { include: { ingredient: true } } },
         });
     });
     server.post("/shopping-list-entries", async (request, reply) => {
-        const { shoppingListId, itemId, quantity, checked } = (request.body ??
+        const { shoppingListId, ingredientId, quantity, checked } = (request.body ??
             {});
-        if (!shoppingListId || !itemId) {
+        if (!shoppingListId || !ingredientId) {
             return reply
                 .code(400)
-                .send({ error: "shoppingListId and itemId are required" });
+                .send({ error: "shoppingListId and ingredientId are required" });
         }
         return prisma.shoppingListEntry.create({
             data: {
                 shoppingListId,
-                itemId,
+                ingredientId,
                 quantity: quantity ?? 1,
                 checked: checked ?? false,
             },
-            include: { item: true },
+            include: { ingredient: true },
         });
     });
     server.patch("/shopping-list-entries/:id", async (request, reply) => {
@@ -150,7 +150,7 @@ export async function cartRoutes(server) {
                 ...(typeof quantity === "number" ? { quantity } : {}),
                 ...(typeof checked === "boolean" ? { checked } : {}),
             },
-            include: { item: true },
+            include: { ingredient: true },
         });
     });
 }
