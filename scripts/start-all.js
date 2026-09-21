@@ -32,7 +32,7 @@ function run(command, args, cwd = rootDir) {
       ["--prefix", "backend", "run", "prisma:generate"],
       rootDir,
     );
-    console.log("[db] Pushing schema to SQLite...");
+    console.log("[db] Pushing schema to PostgreSQL...");
     await run("npm", ["--prefix", "backend", "run", "prisma:push"], rootDir);
   } catch (error) {
     console.error("Database setup failed:", error.message);
