@@ -42,7 +42,9 @@ export async function recipesRoutes(server) {
         return prisma.recipe.update({
             where: { id },
             data: {
-                title: title === undefined ? existingRecipe.title : title.trim() || existingRecipe.title,
+                title: title === undefined
+                    ? existingRecipe.title
+                    : title.trim() || existingRecipe.title,
                 instructions: instructions === undefined
                     ? existingRecipe.instructions
                     : instructions.trim() || existingRecipe.instructions,

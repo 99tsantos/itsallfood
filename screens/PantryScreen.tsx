@@ -1,11 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
-export default function PantryScreen() {
+export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Pantry</Text>
+      <Text style={styles.title}>{t.screenTitles.pantry}</Text>
     </View>
   );
 }

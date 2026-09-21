@@ -1,28 +1,41 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
+import { getTranslations, type LanguageCode } from "./i18n";
 import HomeScreen from "./screens/HomeScreen";
-import ItemsScreen from "./screens/ItemsScreen";
-import ShoppingListScreen from "./screens/ShoppingListScreen";
+import IngredientsScreen from "./screens/IngredientsScreen";
 import PantryScreen from "./screens/PantryScreen";
 import RecipesScreen from "./screens/RecipesScreen";
+import SettingsScreen from "./screens/SettingsScreen";
+import ShoppingListScreen from "./screens/ShoppingListScreen";
 
 export default function App() {
+  const [language, setLanguage] = useState<LanguageCode>("en");
   const [activeTab, setActiveTab] = useState<
-    "items" | "shopping-list" | "pantry" | "recipes"
-  >("items");
+    "ingredients" | "shopping-list" | "pantry" | "recipes" | "settings"
+  >("ingredients");
+
+  const t = useMemo(() => getTranslations(language), [language]);
 
   const renderScreen = () => {
     switch (activeTab) {
-      case "items":
-        return <ItemsScreen />;
+      case "ingredients":
+        return <IngredientsScreen t={t} />;
       case "shopping-list":
-        return <ShoppingListScreen />;
+        return <ShoppingListScreen t={t} />;
       case "pantry":
-        return <PantryScreen />;
+        return <PantryScreen t={t} />;
       case "recipes":
-        return <RecipesScreen />;
+        return <RecipesScreen t={t} />;
+      case "settings":
+        return (
+          <SettingsScreen
+            language={language}
+            onLanguageChange={setLanguage}
+            t={t}
+          />
+        );
       default:
-        return <ItemsScreen />;
+        return <IngredientsScreen t={t} />;
     }
   };
 
@@ -30,6 +43,7 @@ export default function App() {
     <HomeScreen
       activeTab={activeTab}
       onTabChange={setActiveTab}
+      t={t}
       children={renderScreen()}
     />
   );

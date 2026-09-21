@@ -10,7 +10,7 @@ export async function itemsRoutes(server) {
         return item;
     });
     server.post("/items", async (request, reply) => {
-        const { name, unit, category } = (request.body ?? {});
+        const { name, unit, category, price, supermarket } = (request.body ?? {});
         if (!name || !name.trim()) {
             return reply.code(400).send({ error: "Name is required" });
         }
@@ -19,12 +19,14 @@ export async function itemsRoutes(server) {
                 name: name.trim(),
                 unit: unit?.trim() || null,
                 category: category?.trim() || null,
+                price: typeof price === "number" ? price : null,
+                supermarket: supermarket?.trim() || null,
             },
         });
     });
     server.patch("/items/:id", async (request, reply) => {
         const { id } = request.params;
-        const { name, unit, category } = (request.body ?? {});
+        const { name, unit, category, price, supermarket } = (request.body ?? {});
         const existingItem = await prisma.item.findUnique({ where: { id } });
         if (!existingItem) {
             return reply.code(404).send({ error: "Item not found" });
@@ -37,6 +39,10 @@ export async function itemsRoutes(server) {
                 category: category === undefined
                     ? existingItem.category
                     : category.trim() || null,
+                price: price === undefined ? existingItem.price : price,
+                supermarket: supermarket === undefined
+                    ? existingItem.supermarket
+                    : supermarket?.trim() || null,
             },
         });
     });

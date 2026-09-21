@@ -1,0 +1,124 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import PTFlagIcon from "../components/icons/PTFlagIcon";
+import UKFlagIcon from "../components/icons/UKFlagIcon";
+import { type LanguageCode, type TranslationDictionary } from "../i18n";
+import { colors } from "../theme/colors";
+
+type SettingsScreenProps = {
+  language: LanguageCode;
+  onLanguageChange: (language: LanguageCode) => void;
+  t: TranslationDictionary;
+};
+
+export default function SettingsScreen({
+  language,
+  onLanguageChange,
+  t,
+}: SettingsScreenProps) {
+  const options: Array<{ value: LanguageCode; label: string }> = [
+    { value: "pt", label: t.settings.pt },
+    { value: "en", label: t.settings.en },
+  ];
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{t.settings.title}</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.label}>{t.settings.languageLabel}</Text>
+
+        {options.map((option) => {
+          const isSelected = language === option.value;
+          const FlagIcon = option.value === "pt" ? PTFlagIcon : UKFlagIcon;
+
+          return (
+            <Pressable
+              key={option.value}
+              style={styles.optionRow}
+              onPress={() => onLanguageChange(option.value)}
+            >
+              <View style={[styles.radio, isSelected && styles.radioSelected]}>
+                {isSelected ? <View style={styles.radioInner} /> : null}
+              </View>
+
+              <View style={styles.flagWrap}>
+                <FlagIcon style={styles.flagImage} />
+              </View>
+
+              <Text style={styles.optionText}>{option.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.offWhite,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 12,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: colors.darkNavy,
+    marginBottom: 18,
+  },
+  card: {
+    backgroundColor: "#ffffff",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    padding: 18,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.darkNavy,
+    marginBottom: 12,
+  },
+  optionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+  },
+  radio: {
+    width: 18,
+    height: 18,
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: colors.mutedGray,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  radioSelected: {
+    borderColor: colors.vividOrange,
+  },
+  radioInner: {
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: colors.vividOrange,
+  },
+  flagWrap: {
+    marginRight: 10,
+    width: 20,
+    height: 20,
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  flagImage: {
+    borderRadius: 4,
+  },
+  optionText: {
+    fontSize: 16,
+    color: colors.darkNavy,
+    fontWeight: "600",
+  },
+});

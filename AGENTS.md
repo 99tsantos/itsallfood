@@ -43,7 +43,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 
 - The backend is a JSON API built with Fastify.
 - Prisma is the source of truth for database entities and relationships.
-- Models in schema.prisma include Item, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, and RecipeIngredient.
+- Models in schema.prisma include Ingredient, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, and RecipeIngredient.
 - Route names and response shapes should stay consistent with the schema and existing server patterns.
 - If you change the schema, regenerate the client and push the schema before testing:
   - npm --prefix backend run prisma:generate

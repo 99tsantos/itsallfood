@@ -1,79 +1,95 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../lib/prisma.js";
 
-export async function itemsRoutes(server: FastifyInstance) {
-  server.get("/items", async () =>
-    prisma.item.findMany({ orderBy: { name: "asc" } }),
+export async function ingredientsRoutes(server: FastifyInstance) {
+  server.get("/ingredients", async () =>
+    prisma.ingredient.findMany({ orderBy: { name: "asc" } }),
   );
 
-  server.get("/items/:id", async (request, reply) => {
+  server.get("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const item = await prisma.item.findUnique({ where: { id } });
+    const ingredient = await prisma.ingredient.findUnique({ where: { id } });
 
-    if (!item) {
-      return reply.code(404).send({ error: "Item not found" });
+    if (!ingredient) {
+      return reply.code(404).send({ error: "Ingredient not found" });
     }
 
-    return item;
+    return ingredient;
   });
 
-  server.post("/items", async (request, reply) => {
-    const { name, unit, category } = (request.body ?? {}) as {
+  server.post("/ingredients", async (request, reply) => {
+    const { name, unit, category, price, supermarket } = (request.body ??
+      {}) as {
       name?: string;
       unit?: string;
       category?: string;
+      price?: number | null;
+      supermarket?: string | null;
     };
 
     if (!name || !name.trim()) {
       return reply.code(400).send({ error: "Name is required" });
     }
 
-    return prisma.item.create({
+    return prisma.ingredient.create({
       data: {
         name: name.trim(),
         unit: unit?.trim() || null,
         category: category?.trim() || null,
+        price: typeof price === "number" ? price : null,
+        supermarket: supermarket?.trim() || null,
       },
     });
   });
 
-  server.patch("/items/:id", async (request, reply) => {
+  server.patch("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name, unit, category } = (request.body ?? {}) as {
+    const { name, unit, category, price, supermarket } = (request.body ??
+      {}) as {
       name?: string;
       unit?: string;
       category?: string;
+      price?: number | null;
+      supermarket?: string | null;
     };
 
-    const existingItem = await prisma.item.findUnique({ where: { id } });
-    if (!existingItem) {
-      return reply.code(404).send({ error: "Item not found" });
+    const existingIngredient = await prisma.ingredient.findUnique({
+      where: { id },
+    });
+    if (!existingIngredient) {
+      return reply.code(404).send({ error: "Ingredient not found" });
     }
 
-    return prisma.item.update({
+    return prisma.ingredient.update({
       where: { id },
       data: {
-        name: name?.trim() || existingItem.name,
-        unit: unit === undefined ? existingItem.unit : unit.trim() || null,
+        name: name?.trim() || existingIngredient.name,
+        unit:
+          unit === undefined ? existingIngredient.unit : unit.trim() || null,
         category:
           category === undefined
-            ? existingItem.category
+            ? existingIngredient.category
             : category.trim() || null,
+        price: price === undefined ? existingIngredient.price : price,
+        supermarket:
+          supermarket === undefined
+            ? existingIngredient.supermarket
+            : supermarket?.trim() || null,
       },
     });
   });
 
-  server.delete("/items/:id", async (request, reply) => {
+  server.delete("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
     try {
-      await prisma.item.delete({ where: { id } });
+      await prisma.ingredient.delete({ where: { id } });
       return reply.code(204).send();
     } catch (error) {
       return reply.code(400).send({
         error:
-          "Item could not be deleted because it is still linked to other data.",
+          "Ingredient could not be deleted because it is still linked to other data.",
       });
     }
   });

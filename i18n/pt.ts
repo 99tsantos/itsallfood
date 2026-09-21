@@ -1,0 +1,40 @@
+export const pt = {
+  nav: {
+    ingredients: "Ingredientes",
+    cart: "Carrinho",
+    pantry: "Dispensa",
+    recipes: "Receitas",
+    settings: "Definições",
+  },
+  screenTitles: {
+    ingredients: "Ingredientes",
+    cart: "Carrinho",
+    pantry: "Dispensa",
+    recipes: "Receitas",
+    settings: "Definições",
+    shoppingList: "Carrinho",
+  },
+  settings: {
+    title: "Definições",
+    languageLabel: "Idioma",
+    pt: "PT",
+    en: "EN",
+  },
+  common: {
+    addIngredient: "Adicionar ingrediente",
+    name: "Nome",
+    category: "Categoria",
+    unit: "Unidade",
+    price: "Preço",
+    supermarket: "Supermercado",
+    submit: "Enviar",
+    saving: "Guardar...",
+    examples: {
+      tomato: "ex.: Tomate",
+      produce: "ex.: Frutas",
+      unit: "ex.: kg, g, colher de sopa",
+      price: "ex.: 2,49",
+      supermarket: "ex.: Continente",
+    },
+  },
+} as const;

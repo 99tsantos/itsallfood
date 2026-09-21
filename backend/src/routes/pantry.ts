@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 export async function pantryRoutes(server: FastifyInstance) {
   server.get("/pantry", async () =>
     prisma.pantryEntry.findMany({
-      include: { item: true },
+      include: { ingredient: true },
       orderBy: { addedAt: "desc" },
     }),
   );
@@ -14,7 +14,7 @@ export async function pantryRoutes(server: FastifyInstance) {
 
     const entry = await prisma.pantryEntry.findUnique({
       where: { id },
-      include: { item: true },
+      include: { ingredient: true },
     });
 
     if (!entry) {
@@ -25,18 +25,18 @@ export async function pantryRoutes(server: FastifyInstance) {
   });
 
   server.post("/pantry", async (request, reply) => {
-    const { itemId, quantity } = (request.body ?? {}) as {
-      itemId?: string;
+    const { ingredientId, quantity } = (request.body ?? {}) as {
+      ingredientId?: string;
       quantity?: number;
     };
 
-    if (!itemId) {
-      return reply.code(400).send({ error: "itemId is required" });
+    if (!ingredientId) {
+      return reply.code(400).send({ error: "ingredientId is required" });
     }
 
     return prisma.pantryEntry.create({
-      data: { itemId, quantity: quantity ?? 1 },
-      include: { item: true },
+      data: { ingredientId, quantity: quantity ?? 1 },
+      include: { ingredient: true },
     });
   });
 
@@ -58,7 +58,7 @@ export async function pantryRoutes(server: FastifyInstance) {
     return prisma.pantryEntry.update({
       where: { id },
       data: { quantity },
-      include: { item: true },
+      include: { ingredient: true },
     });
   });
 

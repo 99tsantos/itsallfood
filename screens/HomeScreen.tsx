@@ -2,28 +2,37 @@ import { StatusBar } from "expo-status-bar";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
-type TabId = "items" | "shopping-list" | "pantry" | "recipes";
+type TabId =
+  | "ingredients"
+  | "shopping-list"
+  | "pantry"
+  | "recipes"
+  | "settings";
 
 type HomeScreenProps = {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
   children: React.ReactNode;
+  t: TranslationDictionary;
 };
-
-const navItems: Array<{ id: TabId; icon: string; label: string }> = [
-  { id: "items", icon: "chef-hat", label: "Items" },
-  { id: "shopping-list", icon: "cart-outline", label: "Cart" },
-  { id: "pantry", icon: "silverware-fork-knife", label: "Pantry" },
-  { id: "recipes", icon: "notebook-edit-outline", label: "Recipes" },
-];
 
 export default function HomeScreen({
   activeTab,
   onTabChange,
   children,
+  t,
 }: HomeScreenProps) {
+  const navIngredients: Array<{ id: TabId; icon: string; label: string }> = [
+    { id: "ingredients", icon: "chef-hat", label: t.nav.ingredients },
+    { id: "shopping-list", icon: "cart-outline", label: t.nav.cart },
+    { id: "pantry", icon: "silverware-fork-knife", label: t.nav.pantry },
+    { id: "recipes", icon: "notebook-edit-outline", label: t.nav.recipes },
+    { id: "settings", icon: "cog-outline", label: t.nav.settings },
+  ];
+
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
@@ -31,23 +40,25 @@ export default function HomeScreen({
       <View style={styles.screenContent}>{children}</View>
 
       <View style={styles.bottomNav}>
-        {navItems.map((item, index) => (
+        {navIngredients.map((ingredient, index) => (
           <Pressable
-            key={item.id}
+            key={ingredient.id}
             style={[
-              styles.navItem,
-              activeTab === item.id && styles.navItemActive,
-              index > 0 && styles.navItemWithDivider,
+              styles.navIngredient,
+              activeTab === ingredient.id && styles.navIngredientActive,
+              index > 0 && styles.navIngredientWithDivider,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={item.label}
-            onPress={() => onTabChange(item.id)}
+            accessibilityLabel={ingredient.label}
+            onPress={() => onTabChange(ingredient.id)}
           >
             <MaterialCommunityIcons
-              name={item.icon as any}
+              name={ingredient.icon as any}
               size={22}
               color={
-                activeTab === item.id ? colors.vividOrange : colors.mutedGray
+                activeTab === ingredient.id
+                  ? colors.vividOrange
+                  : colors.mutedGray
               }
             />
           </Pressable>
@@ -78,18 +89,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -4 },
     elevation: 8,
   },
-  navItem: {
+  navIngredient: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 12,
     backgroundColor: "transparent",
   },
-  navItemWithDivider: {
+  navIngredientWithDivider: {
     borderLeftWidth: 1,
     borderLeftColor: colors.dividerGray,
   },
-  navItemActive: {
+  navIngredientActive: {
     backgroundColor: colors.vividOrange + "1A",
   },
 });

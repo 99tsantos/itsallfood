@@ -31,7 +31,9 @@ export async function pantryRoutes(server) {
         if (typeof quantity !== "number") {
             return reply.code(400).send({ error: "quantity must be a number" });
         }
-        const existingEntry = await prisma.pantryEntry.findUnique({ where: { id } });
+        const existingEntry = await prisma.pantryEntry.findUnique({
+            where: { id },
+        });
         if (!existingEntry) {
             return reply.code(404).send({ error: "Pantry entry not found" });
         }

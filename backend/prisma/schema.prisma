@@ -3,29 +3,31 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
 }
 
-model Item {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  unit      String?
-  category  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+model Ingredient {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  unit        String?
+  category    String?
+  price       Float?
+  supermarket String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  pantryEntries      PantryEntry[]
+  pantryEntries       PantryEntry[]
   shoppingListEntries ShoppingListEntry[]
   recipeIngredients  RecipeIngredient[]
 }
 
 model PantryEntry {
   id       String   @id @default(cuid())
-  itemId   String
+  ingredientId   String
   quantity Float    @default(1)
   addedAt  DateTime @default(now())
 
-  item Item @relation(fields: [itemId], references: [id])
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 }
 
 model ShoppingList {
@@ -39,13 +41,13 @@ model ShoppingList {
 model ShoppingListEntry {
   id            String   @id @default(cuid())
   shoppingListId String
-  itemId        String
+  ingredientId        String
   quantity      Float    @default(1)
   checked       Boolean  @default(false)
   createdAt     DateTime @default(now())
 
   shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id])
-  item         Item         @relation(fields: [itemId], references: [id])
+  ingredient         Ingredient         @relation(fields: [ingredientId], references: [id])
 }
 
 model Recipe {
@@ -61,9 +63,9 @@ model Recipe {
 model RecipeIngredient {
   id       String @id @default(cuid())
   recipeId String
-  itemId   String
+  ingredientId   String
   quantity Float  @default(1)
 
   recipe Recipe @relation(fields: [recipeId], references: [id])
-  item   Item   @relation(fields: [itemId], references: [id])
+  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id])
 }

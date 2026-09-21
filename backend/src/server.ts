@@ -1,7 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import dotenv from "dotenv";
-import { itemsRoutes } from "./routes/items.js";
+import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
 import { cartRoutes } from "./routes/cart.js";
 import { recipesRoutes } from "./routes/recipes.js";
@@ -19,7 +19,7 @@ server.get("/health", async () => ({
   timestamp: new Date().toISOString(),
 }));
 
-await server.register(itemsRoutes);
+await server.register(ingredientsRoutes);
 await server.register(pantryRoutes);
 await server.register(cartRoutes);
 await server.register(recipesRoutes);

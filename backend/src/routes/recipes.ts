@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.js";
 export async function recipesRoutes(server: FastifyInstance) {
   server.get("/recipes", async () =>
     prisma.recipe.findMany({
-      include: { ingredients: { include: { item: true } } },
+      include: { ingredients: { include: { ingredient: true } } },
       orderBy: { createdAt: "desc" },
     }),
   );
@@ -14,7 +14,7 @@ export async function recipesRoutes(server: FastifyInstance) {
 
     const recipe = await prisma.recipe.findUnique({
       where: { id },
-      include: { ingredients: { include: { item: true } } },
+      include: { ingredients: { include: { ingredient: true } } },
     });
 
     if (!recipe) {
@@ -45,7 +45,7 @@ export async function recipesRoutes(server: FastifyInstance) {
         instructions: instructions.trim(),
         servings: servings ?? 2,
       },
-      include: { ingredients: { include: { item: true } } },
+      include: { ingredients: { include: { ingredient: true } } },
     });
   });
 
@@ -75,7 +75,7 @@ export async function recipesRoutes(server: FastifyInstance) {
             : instructions.trim() || existingRecipe.instructions,
         servings: servings ?? existingRecipe.servings,
       },
-      include: { ingredients: { include: { item: true } } },
+      include: { ingredients: { include: { ingredient: true } } },
     });
   });
 
@@ -92,22 +92,22 @@ export async function recipesRoutes(server: FastifyInstance) {
 
   server.post("/recipes/:recipeId/ingredients", async (request, reply) => {
     const { recipeId } = request.params as { recipeId: string };
-    const { itemId, quantity } = (request.body ?? {}) as {
-      itemId?: string;
+    const { ingredientId, quantity } = (request.body ?? {}) as {
+      ingredientId?: string;
       quantity?: number;
     };
 
-    if (!itemId) {
-      return reply.code(400).send({ error: "itemId is required" });
+    if (!ingredientId) {
+      return reply.code(400).send({ error: "ingredientId is required" });
     }
 
     return prisma.recipeIngredient.create({
       data: {
         recipeId,
-        itemId,
+        ingredientId,
         quantity: quantity ?? 1,
       },
-      include: { item: true },
+      include: { ingredient: true },
     });
   });
 
@@ -130,7 +130,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     return prisma.recipeIngredient.update({
       where: { id },
       data: { quantity },
-      include: { item: true },
+      include: { ingredient: true },
     });
   });
 
