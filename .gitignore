@@ -10,6 +10,8 @@
 !.yarn/releases
 !.yarn/versions
 /backend/node_modules
+/backend/.env
+/backend/.env.example
 
 # Expo
 .expo/
