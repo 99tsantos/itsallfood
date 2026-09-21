@@ -5,16 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "npx prisma generate && tsc -p tsconfig.json",
+    "build": "npx prisma generate && npx tsc -p tsconfig.json",
     "postinstall": "npx prisma generate",
     "prestart": "npx prisma generate",
-    "start": "node dist/server.js",
+    "start": "node ./dist/server.js",
     "prisma:generate": "npx prisma generate",
     "prisma:push": "npx prisma db push",
     "prisma:studio": "npx prisma studio",
     "prisma:migrate": "npx prisma migrate dev --name init"
   },
   "dependencies": {
+    "@types/node": "^22.10.2",
     "@fastify/cors": "^11.3.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
@@ -24,7 +25,6 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@types/node": "^22.10.2",
     "prisma": "^7.10.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
