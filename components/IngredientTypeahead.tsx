@@ -36,13 +36,14 @@ export default function IngredientTypeahead({
   const normalizedQuery = value.trim().toLowerCase();
 
   const filteredIngredients = useMemo(() => {
-    const baseIngredients = normalizedQuery
-      ? ingredients.filter((ingredient) =>
-          ingredient.name.toLowerCase().includes(normalizedQuery),
-        )
-      : ingredients;
+    if (!normalizedQuery) {
+      return [];
+    }
 
-    return baseIngredients
+    return ingredients
+      .filter((ingredient) =>
+        ingredient.name.toLowerCase().includes(normalizedQuery),
+      )
       .filter((ingredient) => !excludedIds.has(ingredient.id))
       .slice(0, maxResults);
   }, [excludedIds, ingredients, maxResults, normalizedQuery]);
@@ -88,48 +89,50 @@ export default function IngredientTypeahead({
         editable={!disabled}
       />
 
-      <View style={styles.searchResults}>
-        {filteredIngredients.length > 0
-          ? filteredIngredients.map((ingredient) => (
-              <Pressable
-                key={ingredient.id}
-                onPress={() => onSelect(ingredient)}
-                disabled={disabled}
-                style={styles.searchRow}
-              >
-                <View style={styles.searchRowText}>
-                  <Text style={styles.searchName}>{ingredient.name}</Text>
-                  <Text style={styles.searchMeta}>
-                    {ingredient.category || t.common.uncategorized}
-                  </Text>
-                </View>
+      {normalizedQuery.length > 0 ? (
+        <View style={styles.searchResults}>
+          {filteredIngredients.length > 0
+            ? filteredIngredients.map((ingredient) => (
+                <Pressable
+                  key={ingredient.id}
+                  onPress={() => onSelect(ingredient)}
+                  disabled={disabled}
+                  style={styles.searchRow}
+                >
+                  <View style={styles.searchRowText}>
+                    <Text style={styles.searchName}>{ingredient.name}</Text>
+                    <Text style={styles.searchMeta}>
+                      {ingredient.category || t.common.uncategorized}
+                    </Text>
+                  </View>
 
-                <Text style={styles.actionPill}>+</Text>
-              </Pressable>
-            ))
-          : null}
+                  <Text style={styles.actionPill}>+</Text>
+                </Pressable>
+              ))
+            : null}
 
-        {shouldShowCreateOption ? (
-          <Pressable
-            onPress={handleCreate}
-            disabled={disabled || creatingName === value.trim()}
-            style={[styles.searchRow, styles.createRow]}
-          >
-            <View style={styles.searchRowText}>
-              <Text style={styles.searchName}>
-                + {t.common.createIngredient} '{value.trim()}'
+          {shouldShowCreateOption ? (
+            <Pressable
+              onPress={handleCreate}
+              disabled={disabled || creatingName === value.trim()}
+              style={[styles.searchRow, styles.createRow]}
+            >
+              <View style={styles.searchRowText}>
+                <Text style={styles.searchName}>
+                  + {t.common.createIngredient} '{value.trim()}'
+                </Text>
+              </View>
+              <Text style={styles.actionPill}>
+                {creatingName === value.trim() ? t.common.loading : "+"}
               </Text>
-            </View>
-            <Text style={styles.actionPill}>
-              {creatingName === value.trim() ? t.common.loading : "+"}
-            </Text>
-          </Pressable>
-        ) : null}
+            </Pressable>
+          ) : null}
 
-        {!filteredIngredients.length && !shouldShowCreateOption ? (
-          <Text style={styles.emptyText}>{t.common.noIngredientsFound}</Text>
-        ) : null}
-      </View>
+          {!filteredIngredients.length && !shouldShowCreateOption ? (
+            <Text style={styles.emptyText}>{t.common.noIngredientsFound}</Text>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
