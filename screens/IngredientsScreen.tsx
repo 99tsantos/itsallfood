@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -57,6 +58,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   >(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
+  const sheetTranslateY = useRef(new Animated.Value(360)).current;
 
   const resetSheet = () => {
     setSheetOpen(false);
@@ -80,6 +82,26 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   useEffect(() => {
     fetchIngredients();
   }, []);
+
+  useEffect(() => {
+    if (!sheetOpen) {
+      Animated.spring(sheetTranslateY, {
+        toValue: 360,
+        useNativeDriver: true,
+        tension: 80,
+        friction: 12,
+      }).start();
+      return;
+    }
+
+    sheetTranslateY.setValue(360);
+    Animated.spring(sheetTranslateY, {
+      toValue: 0,
+      useNativeDriver: true,
+      tension: 80,
+      friction: 12,
+    }).start();
+  }, [sheetOpen, sheetTranslateY]);
 
   const handleOpenCreateSheet = () => {
     setForm(emptyForm);
@@ -191,142 +213,158 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         <View style={styles.modalContainer}>
           <Pressable style={styles.modalBackdrop} onPress={resetSheet} />
 
-          <Pressable style={styles.sheet} onPress={() => undefined}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>{sheetTitle}</Text>
+          <Animated.View
+            style={[
+              styles.sheet,
+              { transform: [{ translateY: sheetTranslateY }] },
+            ]}
+          >
+            <Pressable onPress={() => undefined}>
+              <View style={styles.sheetHandle} />
+              <Text style={styles.sheetTitle}>{sheetTitle}</Text>
 
-            <ScrollView
-              contentContainerStyle={styles.form}
-              showsVerticalScrollIndicator={false}
-            >
-              {isReadOnly ? (
-                <>
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.name}</Text>
-                    <Text style={styles.valueText}>{form.name || "—"}</Text>
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.category}</Text>
-                    <Text style={styles.valueText}>{form.category || "—"}</Text>
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.unit}</Text>
-                    <Text style={styles.valueText}>{form.unit || "—"}</Text>
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.price}</Text>
-                    <Text style={styles.valueText}>
-                      {form.price ? `€${form.price}` : "—"}
-                    </Text>
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.supermarket}</Text>
-                    <Text style={styles.valueText}>
-                      {form.supermarket || "—"}
-                    </Text>
-                  </View>
-                </>
-              ) : (
-                <>
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.name}</Text>
-                    <TextInput
-                      value={form.name}
-                      onChangeText={(value) =>
-                        setForm((current) => ({ ...current, name: value }))
-                      }
-                      placeholder={t.common.examples.tomato}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      style={styles.input}
-                    />
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.category}</Text>
-                    <TextInput
-                      value={form.category}
-                      onChangeText={(value) =>
-                        setForm((current) => ({ ...current, category: value }))
-                      }
-                      placeholder={t.common.examples.produce}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      style={styles.input}
-                    />
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.unit}</Text>
-                    <TextInput
-                      value={form.unit}
-                      onChangeText={(value) =>
-                        setForm((current) => ({ ...current, unit: value }))
-                      }
-                      placeholder={t.common.examples.unit}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      style={styles.input}
-                    />
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.price}</Text>
-                    <TextInput
-                      value={form.price}
-                      onChangeText={(value) =>
-                        setForm((current) => ({ ...current, price: value }))
-                      }
-                      placeholder={t.common.examples.price}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      keyboardType="decimal-pad"
-                      style={styles.input}
-                    />
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.supermarket}</Text>
-                    <TextInput
-                      value={form.supermarket}
-                      onChangeText={(value) =>
-                        setForm((current) => ({
-                          ...current,
-                          supermarket: value,
-                        }))
-                      }
-                      placeholder={t.common.examples.supermarket}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      style={styles.input}
-                    />
-                  </View>
-                </>
-              )}
-            </ScrollView>
-
-            {isReadOnly ? (
-              <Pressable style={styles.submitButton} onPress={resetSheet}>
-                <Text style={styles.submitButtonText}>{t.common.close}</Text>
-              </Pressable>
-            ) : (
-              <Pressable
-                style={[
-                  styles.submitButton,
-                  submitting && styles.submitButtonDisabled,
-                ]}
-                onPress={handleSubmitIngredient}
-                disabled={submitting}
+              <ScrollView
+                contentContainerStyle={styles.form}
+                showsVerticalScrollIndicator={false}
               >
-                <Text style={styles.submitButtonText}>
-                  {submitting
-                    ? t.common.saving
-                    : sheetMode === "edit"
-                      ? t.common.saveChanges
-                      : t.common.submit}
-                </Text>
-              </Pressable>
-            )}
-          </Pressable>
+                {isReadOnly ? (
+                  <>
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.name}</Text>
+                      <Text style={styles.readOnlyValueText}>
+                        {form.name || "—"}
+                      </Text>
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.category}</Text>
+                      <Text style={styles.readOnlyValueText}>
+                        {form.category || "—"}
+                      </Text>
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.unit}</Text>
+                      <Text style={styles.readOnlyValueText}>
+                        {form.unit || "—"}
+                      </Text>
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.price}</Text>
+                      <Text style={styles.readOnlyValueText}>
+                        {form.price ? `€${form.price}` : "—"}
+                      </Text>
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.supermarket}</Text>
+                      <Text style={styles.readOnlyValueText}>
+                        {form.supermarket || "—"}
+                      </Text>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.name}</Text>
+                      <TextInput
+                        value={form.name}
+                        onChangeText={(value) =>
+                          setForm((current) => ({ ...current, name: value }))
+                        }
+                        placeholder={t.common.examples.tomato}
+                        placeholderTextColor={colors.darkNavyPlaceholder}
+                        style={styles.input}
+                      />
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.category}</Text>
+                      <TextInput
+                        value={form.category}
+                        onChangeText={(value) =>
+                          setForm((current) => ({
+                            ...current,
+                            category: value,
+                          }))
+                        }
+                        placeholder={t.common.examples.produce}
+                        placeholderTextColor={colors.darkNavyPlaceholder}
+                        style={styles.input}
+                      />
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.unit}</Text>
+                      <TextInput
+                        value={form.unit}
+                        onChangeText={(value) =>
+                          setForm((current) => ({ ...current, unit: value }))
+                        }
+                        placeholder={t.common.examples.unit}
+                        placeholderTextColor={colors.darkNavyPlaceholder}
+                        style={styles.input}
+                      />
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.price}</Text>
+                      <TextInput
+                        value={form.price}
+                        onChangeText={(value) =>
+                          setForm((current) => ({ ...current, price: value }))
+                        }
+                        placeholder={t.common.examples.price}
+                        placeholderTextColor={colors.darkNavyPlaceholder}
+                        keyboardType="decimal-pad"
+                        style={styles.input}
+                      />
+                    </View>
+
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.common.supermarket}</Text>
+                      <TextInput
+                        value={form.supermarket}
+                        onChangeText={(value) =>
+                          setForm((current) => ({
+                            ...current,
+                            supermarket: value,
+                          }))
+                        }
+                        placeholder={t.common.examples.supermarket}
+                        placeholderTextColor={colors.darkNavyPlaceholder}
+                        style={styles.input}
+                      />
+                    </View>
+                  </>
+                )}
+              </ScrollView>
+
+              {isReadOnly ? (
+                <Pressable style={styles.submitButton} onPress={resetSheet}>
+                  <Text style={styles.submitButtonText}>{t.common.close}</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  style={[
+                    styles.submitButton,
+                    submitting && styles.submitButtonDisabled,
+                  ]}
+                  onPress={handleSubmitIngredient}
+                  disabled={submitting}
+                >
+                  <Text style={styles.submitButtonText}>
+                    {submitting
+                      ? t.common.saving
+                      : sheetMode === "edit"
+                        ? t.common.saveChanges
+                        : t.common.submit}
+                  </Text>
+                </Pressable>
+              )}
+            </Pressable>
+          </Animated.View>
         </View>
       </Modal>
     </View>
@@ -405,6 +443,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.darkNavy,
     marginBottom: 8,
+  },
+  readOnlyValueText: {
+    fontSize: 16,
+    lineHeight: 22,
+    color: colors.darkNavy,
+    paddingVertical: 4,
   },
   valueText: {
     backgroundColor: colors.white,
