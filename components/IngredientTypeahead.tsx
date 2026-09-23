@@ -11,7 +11,7 @@ type IngredientTypeaheadProps = {
   value: string;
   onChangeText: (value: string) => void;
   onSelect: (ingredient: Ingredient) => void;
-  onCreate: (name: string) => Promise<Ingredient | null>;
+  onCreate: (name: string) => void | Promise<void>;
   maxResults?: number;
   disabled?: boolean;
   excludeIds?: string[];
@@ -64,10 +64,7 @@ export default function IngredientTypeahead({
     setCreatingName(trimmedName);
 
     try {
-      const createdIngredient = await onCreate(trimmedName);
-      if (createdIngredient) {
-        onSelect(createdIngredient);
-      }
+      await onCreate(trimmedName);
     } finally {
       setCreatingName(null);
       if (lastCreatedNameRef.current === trimmedName) {

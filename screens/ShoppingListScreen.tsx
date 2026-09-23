@@ -1,7 +1,8 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,9 +23,20 @@ import {
   getIngredients,
   type Ingredient,
 } from "../apis/ingredients";
+import IngredientModal, {
+  type IngredientFormState,
+} from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
+
+const emptyCreateForm: IngredientFormState = {
+  name: "",
+  unit: "",
+  category: "",
+  price: "",
+  supermarket: "",
+};
 
 export default function ShoppingListScreen({
   t,
@@ -37,6 +49,11 @@ export default function ShoppingListScreen({
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(true);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [createForm, setCreateForm] =
+    useState<IngredientFormState>(emptyCreateForm);
+  const [submittingIngredient, setSubmittingIngredient] = useState(false);
+  const createSheetTranslateY = useRef(new Animated.Value(360)).current;
 
   const loadShoppingListData = async () => {
     try {
@@ -67,32 +84,88 @@ export default function ShoppingListScreen({
     void loadShoppingListData();
   }, []);
 
+  useEffect(() => {
+    if (!createSheetOpen) {
+      Animated.spring(createSheetTranslateY, {
+        toValue: 360,
+        useNativeDriver: true,
+        tension: 80,
+        friction: 12,
+      }).start();
+      return;
+    }
+
+    createSheetTranslateY.setValue(360);
+    Animated.spring(createSheetTranslateY, {
+      toValue: 0,
+      useNativeDriver: true,
+      tension: 80,
+      friction: 12,
+    }).start();
+  }, [createSheetOpen, createSheetTranslateY]);
+
   const knownIngredientIds = useMemo(
     () => new Set(entries.map((entry) => entry.ingredientId)),
     [entries],
   );
 
-  const handleCreateIngredient = async (
-    ingredientName: string,
-  ): Promise<Ingredient | null> => {
+  const resetCreateSheet = () => {
+    setCreateSheetOpen(false);
+    setCreateForm(emptyCreateForm);
+  };
+
+  const handleOpenCreateIngredientSheet = (ingredientName: string) => {
     const trimmedName = ingredientName.trim();
-    if (!trimmedName) {
-      return null;
+    setCreateForm({
+      ...emptyCreateForm,
+      name: trimmedName,
+    });
+    setCreateSheetOpen(true);
+  };
+
+  const handleSubmitCreateIngredient = async () => {
+    if (!createForm.name.trim()) {
+      return;
     }
 
+    setSubmittingIngredient(true);
+
     try {
-      return await createIngredient({ name: trimmedName });
+      const payload = {
+        name: createForm.name.trim(),
+        unit: createForm.unit.trim() || undefined,
+        category: createForm.category.trim() || undefined,
+        price: createForm.price === "" ? undefined : Number(createForm.price),
+        supermarket: createForm.supermarket.trim() || undefined,
+      };
+
+      const createdIngredient = await createIngredient(payload);
+      setIngredients((currentIngredients) => [
+        createdIngredient,
+        ...currentIngredients.filter(
+          (ingredient) => ingredient.id !== createdIngredient.id,
+        ),
+      ]);
+      setSearchText("");
+      resetCreateSheet();
+      await handleAddIngredient(createdIngredient);
     } catch (error) {
       const existingIngredient = ingredients.find(
         (ingredient) =>
-          ingredient.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+          ingredient.name.trim().toLowerCase() ===
+          createForm.name.trim().toLowerCase(),
       );
 
       if (existingIngredient) {
-        return existingIngredient;
+        setSearchText("");
+        resetCreateSheet();
+        await handleAddIngredient(existingIngredient);
+        return;
       }
 
-      throw error;
+      console.error(error);
+    } finally {
+      setSubmittingIngredient(false);
     }
   };
 
@@ -158,7 +231,7 @@ export default function ShoppingListScreen({
         ingredients={ingredients}
         value={searchText}
         onChangeText={setSearchText}
-        onCreate={handleCreateIngredient}
+        onCreate={handleOpenCreateIngredientSheet}
         onSelect={async (ingredient) => {
           if (knownIngredientIds.has(ingredient.id)) {
             return;
@@ -167,6 +240,20 @@ export default function ShoppingListScreen({
           await handleAddIngredient(ingredient);
         }}
         excludeIds={[...knownIngredientIds]}
+      />
+
+      <IngredientModal
+        visible={createSheetOpen}
+        mode="create"
+        form={createForm}
+        onChangeField={(field, value) =>
+          setCreateForm((current) => ({ ...current, [field]: value }))
+        }
+        onClose={resetCreateSheet}
+        onSubmit={handleSubmitCreateIngredient}
+        submitting={submittingIngredient}
+        t={t}
+        sheetTranslateY={createSheetTranslateY}
       />
 
       <View style={styles.listContainer}>
