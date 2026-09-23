@@ -182,12 +182,14 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       )}
 
       <Modal
-        animationType="slide"
+        animationType="none"
         transparent
         visible={sheetOpen}
         onRequestClose={resetSheet}
       >
-        <Pressable style={styles.modalBackdrop} onPress={resetSheet}>
+        <View style={styles.modalContainer}>
+          <Pressable style={styles.modalBackdrop} onPress={resetSheet} />
+
           <Pressable style={styles.sheet} onPress={() => undefined}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{sheetTitle}</Text>
@@ -237,7 +239,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                         setForm((current) => ({ ...current, name: value }))
                       }
                       placeholder={t.common.examples.tomato}
-                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      placeholderTextColor={colors.darkNavyPlaceholder}
                       style={styles.input}
                     />
                   </View>
@@ -250,7 +252,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                         setForm((current) => ({ ...current, category: value }))
                       }
                       placeholder={t.common.examples.produce}
-                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      placeholderTextColor={colors.darkNavyPlaceholder}
                       style={styles.input}
                     />
                   </View>
@@ -263,7 +265,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                         setForm((current) => ({ ...current, unit: value }))
                       }
                       placeholder={t.common.examples.unit}
-                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      placeholderTextColor={colors.darkNavyPlaceholder}
                       style={styles.input}
                     />
                   </View>
@@ -276,7 +278,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                         setForm((current) => ({ ...current, price: value }))
                       }
                       placeholder={t.common.examples.price}
-                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      placeholderTextColor={colors.darkNavyPlaceholder}
                       keyboardType="decimal-pad"
                       style={styles.input}
                     />
@@ -293,7 +295,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                         }))
                       }
                       placeholder={t.common.examples.supermarket}
-                      placeholderTextColor="rgba(31, 41, 55, 0.5)"
+                      placeholderTextColor={colors.darkNavyPlaceholder}
                       style={styles.input}
                     />
                   </View>
@@ -324,7 +326,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
               </Pressable>
             )}
           </Pressable>
-        </Pressable>
+        </View>
       </Modal>
     </View>
   );
@@ -356,10 +358,17 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     paddingBottom: 16,
   },
-  modalBackdrop: {
+  modalContainer: {
     flex: 1,
-    backgroundColor: "rgba(17, 24, 39, 0.35)",
     justifyContent: "flex-end",
+  },
+  modalBackdrop: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.blackSoft,
   },
   sheet: {
     backgroundColor: colors.offWhite,
@@ -397,7 +406,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   valueText: {
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.dividerGray,
     borderRadius: 12,
@@ -407,7 +416,7 @@ const styles = StyleSheet.create({
     color: colors.darkNavy,
   },
   input: {
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.dividerGray,
     borderRadius: 12,
@@ -428,7 +437,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   submitButtonText: {
-    color: "#ffffff",
+    color: colors.white,
     fontSize: 16,
     fontWeight: "700",
   },

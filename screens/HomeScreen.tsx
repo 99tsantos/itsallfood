@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.dividerGray,
     flexDirection: "row",
     alignItems: "stretch",
-    shadowColor: "#000",
+    shadowColor: colors.black,
     shadowOpacity: 0.05,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: -4 },
@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
     borderLeftColor: colors.dividerGray,
   },
   navIngredientActive: {
-    backgroundColor: colors.vividOrange + "1A",
+    backgroundColor: colors.orangeSoftTint,
   },
 });

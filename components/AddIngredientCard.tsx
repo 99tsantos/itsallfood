@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     minWidth: 110,
     minHeight: 84,
     height: 84,
-    backgroundColor: "#fff7f1",
+    backgroundColor: colors.paleOrange,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.vividOrange + "55",

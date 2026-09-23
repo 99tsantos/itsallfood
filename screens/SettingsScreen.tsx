@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.white,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: colors.dividerGray,
