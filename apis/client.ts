@@ -5,12 +5,20 @@ const rawApiBaseUrl =
 export const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, "");
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers ?? {});
+  const body = init?.body;
+
+  if (
+    body != null &&
+    !(body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
     ...init,
+    headers,
   });
 
   if (!response.ok) {
