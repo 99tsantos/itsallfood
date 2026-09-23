@@ -33,6 +33,13 @@ export const pt = {
     submit: "Enviar",
     saveChanges: "Guardar alterações",
     saving: "Guardar...",
+    loading: "A carregar...",
+    searchIngredients: "Procurar ingredientes...",
+    noIngredientsFound: "Nenhum ingrediente corresponde à sua pesquisa.",
+    createIngredient: "Criar",
+    ingredientFallback: "Ingrediente",
+    uncategorized: "Sem categoria",
+    remove: "Remover",
     examples: {
       tomato: "ex.: Tomate",
       produce: "ex.: Frutas",
@@ -40,5 +47,11 @@ export const pt = {
       price: "ex.: 2,49",
       supermarket: "ex.: Continente",
     },
+  },
+  shoppingList: {
+    defaultName: "Lista de compras",
+    sectionTitle: "A minha lista",
+    emptyState: "A sua lista de compras está vazia.",
+    createWithName: "Criar '{name}'",
   },
 } as const;

@@ -16,12 +16,14 @@ type IngredientCardProps = {
   ingredient: IngredientCardData;
   onPress?: () => void;
   onEditPress?: () => void;
+  t?: { common: { uncategorized: string } };
 };
 
 export default function IngredientCard({
   ingredient,
   onPress,
   onEditPress,
+  t,
 }: IngredientCardProps) {
   return (
     <Pressable style={styles.card} onPress={onPress}>
@@ -37,9 +39,11 @@ export default function IngredientCard({
       </Pressable>
 
       <View style={styles.content}>
-        <Text style={styles.name}>{ingredient.name}</Text>
-        <Text style={styles.category}>
-          {ingredient.category || "Uncategorized"}
+        <Text style={styles.name} numberOfLines={2} ellipsizeMode="tail">
+          {ingredient.name}
+        </Text>
+        <Text style={styles.category} numberOfLines={1} ellipsizeMode="tail">
+          {ingredient.category || t?.common?.uncategorized}
         </Text>
       </View>
     </Pressable>
@@ -65,13 +69,16 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     marginRight: 8,
     position: "relative",
+    overflow: "hidden",
   },
   content: {
     flex: 1,
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 12,
+    paddingRight: 36,
     justifyContent: "center",
+    overflow: "hidden",
   },
   editButton: {
     position: "absolute",
@@ -90,10 +97,14 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "700",
     marginBottom: 4,
+    flexShrink: 1,
+    overflow: "hidden",
   },
   category: {
     color: colors.mutedGray,
     fontSize: 12,
     fontWeight: "500",
+    flexShrink: 1,
+    overflow: "hidden",
   },
 });

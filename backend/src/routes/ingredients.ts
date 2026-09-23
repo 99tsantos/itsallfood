@@ -28,13 +28,30 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       supermarket?: string | null;
     };
 
-    if (!name || !name.trim()) {
+    const normalizedName = name?.trim();
+
+    if (!normalizedName) {
       return reply.code(400).send({ error: "Name is required" });
+    }
+
+    const existingIngredient = await prisma.ingredient.findFirst({
+      where: {
+        name: {
+          equals: normalizedName,
+          mode: "insensitive",
+        },
+      },
+    });
+
+    if (existingIngredient) {
+      return reply.code(409).send({
+        error: "Ingredient already exists",
+      });
     }
 
     return prisma.ingredient.create({
       data: {
-        name: name.trim(),
+        name: normalizedName,
         unit: unit?.trim() || null,
         category: category?.trim() || null,
         price: typeof price === "number" ? price : null,
@@ -61,10 +78,31 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Ingredient not found" });
     }
 
+    const nextName = name?.trim();
+    if (nextName && nextName !== existingIngredient.name) {
+      const duplicateIngredient = await prisma.ingredient.findFirst({
+        where: {
+          name: {
+            equals: nextName,
+            mode: "insensitive",
+          },
+          id: {
+            not: id,
+          },
+        },
+      });
+
+      if (duplicateIngredient) {
+        return reply.code(409).send({
+          error: "Ingredient already exists",
+        });
+      }
+    }
+
     return prisma.ingredient.update({
       where: { id },
       data: {
-        name: name?.trim() || existingIngredient.name,
+        name: nextName || existingIngredient.name,
         unit:
           unit === undefined ? existingIngredient.unit : unit.trim() || null,
         category:

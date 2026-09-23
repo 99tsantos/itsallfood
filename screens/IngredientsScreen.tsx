@@ -173,6 +173,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
               <IngredientCard
                 key={ingredient.id}
                 ingredient={ingredient}
+                t={t}
                 onPress={() => handleOpenIngredientDetails(ingredient)}
                 onEditPress={() => handleOpenIngredientEdit(ingredient)}
               />

@@ -1,3 +1,4 @@
+import { MaterialIcons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -5,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 
@@ -17,11 +17,14 @@ import {
   updateCartIngredient,
   type CartEntry,
 } from "../apis/cart";
-import { getIngredients, type Ingredient } from "../apis/ingredients";
+import {
+  createIngredient,
+  getIngredients,
+  type Ingredient,
+} from "../apis/ingredients";
+import IngredientTypeahead from "../components/IngredientTypeahead";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
-
-const DEFAULT_SHOPPING_LIST_NAME = "Shopping list";
 
 export default function ShoppingListScreen({
   t,
@@ -49,7 +52,7 @@ export default function ShoppingListScreen({
       const existingList = shoppingLists[0];
       const currentList =
         existingList ??
-        (await createCart({ name: DEFAULT_SHOPPING_LIST_NAME }));
+        (await createCart({ name: t.shoppingList.defaultName }));
 
       setShoppingListId(currentList.id);
       setEntries(currentList.entries ?? []);
@@ -69,18 +72,29 @@ export default function ShoppingListScreen({
     [entries],
   );
 
-  const filteredIngredients = useMemo(() => {
-    const normalizedQuery = searchText.trim().toLowerCase();
-    const baseIngredients = normalizedQuery
-      ? ingredients.filter((ingredient) =>
-          ingredient.name.toLowerCase().includes(normalizedQuery),
-        )
-      : ingredients;
+  const handleCreateIngredient = async (
+    ingredientName: string,
+  ): Promise<Ingredient | null> => {
+    const trimmedName = ingredientName.trim();
+    if (!trimmedName) {
+      return null;
+    }
 
-    return baseIngredients
-      .filter((ingredient) => !knownIngredientIds.has(ingredient.id))
-      .slice(0, 10);
-  }, [ingredients, knownIngredientIds, searchText]);
+    try {
+      return await createIngredient({ name: trimmedName });
+    } catch (error) {
+      const existingIngredient = ingredients.find(
+        (ingredient) =>
+          ingredient.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+
+      if (existingIngredient) {
+        return existingIngredient;
+      }
+
+      throw error;
+    }
+  };
 
   const handleAddIngredient = async (ingredient: Ingredient) => {
     if (!shoppingListId) {
@@ -139,69 +153,24 @@ export default function ShoppingListScreen({
     <View style={styles.container}>
       <Text style={styles.title}>{t.screenTitles.shoppingList}</Text>
 
-      <View style={styles.searchCard}>
-        <TextInput
-          value={searchText}
-          onChangeText={setSearchText}
-          placeholder="Search ingredients..."
-          placeholderTextColor={colors.darkNavyPlaceholder}
-          style={styles.searchInput}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
+      <IngredientTypeahead
+        t={t}
+        ingredients={ingredients}
+        value={searchText}
+        onChangeText={setSearchText}
+        onCreate={handleCreateIngredient}
+        onSelect={async (ingredient) => {
+          if (knownIngredientIds.has(ingredient.id)) {
+            return;
+          }
 
-        <View style={styles.searchResults}>
-          {loading ? (
-            <View style={styles.loadingRow}>
-              <ActivityIndicator size="small" color={colors.vividOrange} />
-            </View>
-          ) : filteredIngredients.length > 0 ? (
-            filteredIngredients.map((ingredient) => {
-              const alreadyAdded = knownIngredientIds.has(ingredient.id);
-              const isAdding = submittingId === ingredient.id;
-
-              return (
-                <Pressable
-                  key={ingredient.id}
-                  onPress={() =>
-                    !alreadyAdded && handleAddIngredient(ingredient)
-                  }
-                  disabled={alreadyAdded || isAdding}
-                  style={[
-                    styles.searchRow,
-                    alreadyAdded && styles.searchRowMuted,
-                  ]}
-                >
-                  <View style={styles.searchRowText}>
-                    <Text style={styles.searchName}>{ingredient.name}</Text>
-                    {ingredient.category ? (
-                      <Text style={styles.searchMeta}>
-                        {ingredient.category}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  <Text
-                    style={[
-                      styles.actionPill,
-                      alreadyAdded && styles.actionPillAdded,
-                    ]}
-                  >
-                    {alreadyAdded ? "Added" : isAdding ? "..." : "+"}
-                  </Text>
-                </Pressable>
-              );
-            })
-          ) : (
-            <Text style={styles.emptyText}>
-              No ingredients match your search.
-            </Text>
-          )}
-        </View>
-      </View>
+          await handleAddIngredient(ingredient);
+        }}
+        excludeIds={[...knownIngredientIds]}
+      />
 
       <View style={styles.listContainer}>
-        <Text style={styles.sectionTitle}>On my list</Text>
+        <Text style={styles.sectionTitle}>{t.shoppingList.sectionTitle}</Text>
 
         {loading ? (
           <View style={styles.emptyState}>
@@ -209,7 +178,7 @@ export default function ShoppingListScreen({
           </View>
         ) : entries.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>Your shopping list is empty.</Text>
+            <Text style={styles.emptyText}>{t.shoppingList.emptyState}</Text>
           </View>
         ) : (
           <ScrollView
@@ -232,17 +201,23 @@ export default function ShoppingListScreen({
 
                 <View style={styles.listItemText}>
                   <Text style={styles.listItemName}>
-                    {entry.ingredient?.name ?? "Ingredient"}
+                    {entry.ingredient?.name ?? t.common.ingredientFallback}
                   </Text>
-                  {entry.ingredient?.category ? (
-                    <Text style={styles.listItemMeta}>
-                      {entry.ingredient.category}
-                    </Text>
-                  ) : null}
+                  <Text style={styles.listItemMeta}>
+                    {entry.ingredient?.category || t.common.uncategorized}
+                  </Text>
                 </View>
 
-                <Pressable onPress={() => handleRemoveEntry(entry.id)}>
-                  <Text style={styles.removeText}>Remove</Text>
+                <Pressable
+                  onPress={() => handleRemoveEntry(entry.id)}
+                  hitSlop={8}
+                  style={styles.removeButton}
+                >
+                  <MaterialIcons
+                    name="close"
+                    size={18}
+                    color={colors.vividOrange}
+                  />
                 </Pressable>
               </View>
             ))}
@@ -266,74 +241,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.darkNavy,
     marginBottom: 16,
-  },
-  searchCard: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    padding: 12,
-    marginBottom: 18,
-  },
-  searchInput: {
-    backgroundColor: colors.offWhite,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: colors.darkNavy,
-  },
-  searchResults: {
-    marginTop: 10,
-    gap: 8,
-  },
-  searchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: colors.white,
-  },
-  searchRowMuted: {
-    opacity: 0.65,
-  },
-  searchRowText: {
-    flex: 1,
-    marginRight: 12,
-  },
-  searchName: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
-  },
-  searchMeta: {
-    marginTop: 2,
-    fontSize: 12,
-    color: colors.mutedGray,
-  },
-  actionPill: {
-    minWidth: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.vividOrange,
-    color: colors.white,
-    textAlign: "center",
-    textAlignVertical: "center",
-    fontSize: 22,
-    fontWeight: "700",
-    lineHeight: 34,
-  },
-  actionPillAdded: {
-    backgroundColor: colors.softGreen,
-    color: colors.successGreen,
-    fontSize: 12,
-    fontWeight: "700",
   },
   listContainer: {
     flex: 1,
@@ -393,10 +300,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.mutedGray,
   },
-  removeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.mildBrown,
+  removeButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
     marginLeft: 8,
   },
   emptyState: {
