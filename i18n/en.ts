@@ -19,6 +19,7 @@ export const en = {
     languageLabel: "Language",
     pt: "PT",
     en: "EN",
+    es: "ES",
   },
   common: {
     addIngredient: "Add ingredient",
