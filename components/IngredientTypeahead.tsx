@@ -5,6 +5,14 @@ import { type Ingredient } from "../apis/ingredients";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
+type IngredientStatusMap = Record<
+  string,
+  {
+    inPantry?: boolean;
+    inCart?: boolean;
+  }
+>;
+
 type IngredientTypeaheadProps = {
   t: TranslationDictionary;
   ingredients: Ingredient[];
@@ -15,6 +23,7 @@ type IngredientTypeaheadProps = {
   maxResults?: number;
   disabled?: boolean;
   excludeIds?: string[];
+  statusMap?: IngredientStatusMap;
 };
 
 export default function IngredientTypeahead({
@@ -27,6 +36,7 @@ export default function IngredientTypeahead({
   maxResults = 10,
   disabled = false,
   excludeIds = [],
+  statusMap = {},
 }: IngredientTypeaheadProps) {
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const lastCreatedNameRef = useRef<string | null>(null);
@@ -44,9 +54,8 @@ export default function IngredientTypeahead({
       .filter((ingredient) =>
         ingredient.name.toLowerCase().includes(normalizedQuery),
       )
-      .filter((ingredient) => !excludedIds.has(ingredient.id))
       .slice(0, maxResults);
-  }, [excludedIds, ingredients, maxResults, normalizedQuery]);
+  }, [ingredients, maxResults, normalizedQuery]);
 
   const shouldShowCreateOption =
     normalizedQuery.length > 0 &&
@@ -89,23 +98,44 @@ export default function IngredientTypeahead({
       {normalizedQuery.length > 0 ? (
         <View style={styles.searchResults}>
           {filteredIngredients.length > 0
-            ? filteredIngredients.map((ingredient) => (
-                <Pressable
-                  key={ingredient.id}
-                  onPress={() => onSelect(ingredient)}
-                  disabled={disabled}
-                  style={styles.searchRow}
-                >
-                  <View style={styles.searchRowText}>
-                    <Text style={styles.searchName}>{ingredient.name}</Text>
-                    <Text style={styles.searchMeta}>
-                      {ingredient.category || t.common.uncategorized}
-                    </Text>
-                  </View>
+            ? filteredIngredients.map((ingredient) => {
+                const ingredientStatus = statusMap[ingredient.id];
+                const statusLabel = ingredientStatus?.inCart
+                  ? t.shoppingList.alreadyInList
+                  : ingredientStatus?.inPantry
+                    ? t.pantry.alreadyInPantry
+                    : null;
+                const alreadyAdded =
+                  Boolean(statusLabel) || excludedIds.has(ingredient.id);
 
-                  <Text style={styles.actionPill}>+</Text>
-                </Pressable>
-              ))
+                return (
+                  <Pressable
+                    key={ingredient.id}
+                    onPress={() => {
+                      if (alreadyAdded || disabled) {
+                        return;
+                      }
+
+                      onSelect(ingredient);
+                    }}
+                    disabled={disabled}
+                    style={styles.searchRow}
+                  >
+                    <View style={styles.searchRowText}>
+                      <Text style={styles.searchName}>{ingredient.name}</Text>
+                      <Text style={styles.searchMeta}>
+                        {ingredient.category || t.common.uncategorized}
+                      </Text>
+                    </View>
+
+                    {statusLabel ? (
+                      <Text style={styles.statusPill}>{statusLabel}</Text>
+                    ) : (
+                      <Text style={styles.actionPill}>+</Text>
+                    )}
+                  </Pressable>
+                );
+              })
             : null}
 
           {shouldShowCreateOption ? (
@@ -192,6 +222,18 @@ const styles = StyleSheet.create({
     color: colors.vividOrange,
     minWidth: 18,
     textAlign: "center",
+  },
+  statusPill: {
+    backgroundColor: colors.offWhite,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    color: colors.darkNavy,
+    fontSize: 11,
+    fontWeight: "700",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    overflow: "hidden",
   },
   emptyText: {
     color: colors.mutedGray,

@@ -53,5 +53,11 @@ export const en = {
     sectionTitle: "On my list",
     emptyState: "Your shopping list is empty.",
     createWithName: "Create '{name}'",
+    alreadyInList: "On list",
+  },
+  pantry: {
+    sectionTitle: "In my pantry",
+    emptyState: "Your pantry is empty.",
+    alreadyInPantry: "In pantry",
   },
 } as const;

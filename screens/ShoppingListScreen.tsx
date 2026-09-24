@@ -23,6 +23,7 @@ import {
   getIngredients,
   type Ingredient,
 } from "../apis/ingredients";
+import { getPantry, type PantryEntry } from "../apis/pantry";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
@@ -38,6 +39,44 @@ const emptyCreateForm: IngredientFormState = {
   supermarket: "",
 };
 
+type IngredientStatus = {
+  inPantry: boolean;
+  inCart: boolean;
+};
+
+const buildIngredientStatusMap = (
+  pantryEntries: PantryEntry[],
+  cartEntries: CartEntry[],
+) => {
+  const statusMap = new Map<string, IngredientStatus>();
+
+  pantryEntries.forEach((entry) => {
+    const current = statusMap.get(entry.ingredientId) ?? {
+      inPantry: false,
+      inCart: false,
+    };
+
+    statusMap.set(entry.ingredientId, {
+      ...current,
+      inPantry: true,
+    });
+  });
+
+  cartEntries.forEach((entry) => {
+    const current = statusMap.get(entry.ingredientId) ?? {
+      inPantry: false,
+      inCart: false,
+    };
+
+    statusMap.set(entry.ingredientId, {
+      ...current,
+      inCart: true,
+    });
+  });
+
+  return statusMap;
+};
+
 export default function ShoppingListScreen({
   t,
 }: {
@@ -45,6 +84,7 @@ export default function ShoppingListScreen({
 }) {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [entries, setEntries] = useState<CartEntry[]>([]);
+  const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
   const [shoppingListId, setShoppingListId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -59,12 +99,14 @@ export default function ShoppingListScreen({
     try {
       setLoading(true);
 
-      const [ingredientData, shoppingLists] = await Promise.all([
+      const [ingredientData, shoppingLists, pantryData] = await Promise.all([
         getIngredients(),
         getCart(),
+        getPantry(),
       ]);
 
       setIngredients(ingredientData);
+      setPantryEntries(pantryData);
 
       const existingList = shoppingLists[0];
       const currentList =
@@ -103,6 +145,11 @@ export default function ShoppingListScreen({
       friction: 12,
     }).start();
   }, [createSheetOpen, createSheetTranslateY]);
+
+  const ingredientStatusMap = useMemo(
+    () => Object.fromEntries(buildIngredientStatusMap(pantryEntries, entries)),
+    [entries, pantryEntries],
+  );
 
   const knownIngredientIds = useMemo(
     () => new Set(entries.map((entry) => entry.ingredientId)),
@@ -240,6 +287,7 @@ export default function ShoppingListScreen({
           await handleAddIngredient(ingredient);
         }}
         excludeIds={[...knownIngredientIds]}
+        statusMap={ingredientStatusMap}
       />
 
       <IngredientModal

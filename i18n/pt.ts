@@ -53,5 +53,11 @@ export const pt = {
     sectionTitle: "A minha lista",
     emptyState: "A sua lista de compras está vazia.",
     createWithName: "Criar '{name}'",
+    alreadyInList: "Na lista",
+  },
+  pantry: {
+    sectionTitle: "Na minha dispensa",
+    emptyState: "A sua dispensa está vazia.",
+    alreadyInPantry: "Na dispensa",
   },
 } as const;
