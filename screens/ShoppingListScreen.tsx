@@ -1,14 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
   addIngredientToCart,
@@ -24,6 +16,7 @@ import {
   type Ingredient,
 } from "../apis/ingredients";
 import { getPantry, type PantryEntry } from "../apis/pantry";
+import IngredientList from "../components/IngredientList";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
@@ -304,61 +297,48 @@ export default function ShoppingListScreen({
         sheetTranslateY={createSheetTranslateY}
       />
 
-      <View style={styles.listContainer}>
-        <Text style={styles.sectionTitle}>{t.shoppingList.sectionTitle}</Text>
+      <IngredientList
+        title={t.shoppingList.sectionTitle}
+        items={entries}
+        loading={loading}
+        emptyText={t.shoppingList.emptyState}
+        renderItem={(entry) => (
+          <View style={styles.listItem}>
+            <Pressable
+              onPress={() => handleToggleChecked(entry.id, entry.checked)}
+              style={[
+                styles.checkButton,
+                entry.checked && styles.checkButtonChecked,
+              ]}
+            >
+              <Text style={styles.checkButtonText}>
+                {entry.checked ? "✓" : ""}
+              </Text>
+            </Pressable>
 
-        {loading ? (
-          <View style={styles.emptyState}>
-            <ActivityIndicator size="small" color={colors.vividOrange} />
+            <View style={styles.listItemText}>
+              <Text style={styles.listItemName}>
+                {entry.ingredient?.name ?? t.common.ingredientFallback}
+              </Text>
+              <Text style={styles.listItemMeta}>
+                {entry.ingredient?.category || t.common.uncategorized}
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => handleRemoveEntry(entry.id)}
+              hitSlop={8}
+              style={styles.removeButton}
+            >
+              <MaterialIcons
+                name="close"
+                size={18}
+                color={colors.vividOrange}
+              />
+            </Pressable>
           </View>
-        ) : entries.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>{t.shoppingList.emptyState}</Text>
-          </View>
-        ) : (
-          <ScrollView
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {entries.map((entry) => (
-              <View key={entry.id} style={styles.listItem}>
-                <Pressable
-                  onPress={() => handleToggleChecked(entry.id, entry.checked)}
-                  style={[
-                    styles.checkButton,
-                    entry.checked && styles.checkButtonChecked,
-                  ]}
-                >
-                  <Text style={styles.checkButtonText}>
-                    {entry.checked ? "✓" : ""}
-                  </Text>
-                </Pressable>
-
-                <View style={styles.listItemText}>
-                  <Text style={styles.listItemName}>
-                    {entry.ingredient?.name ?? t.common.ingredientFallback}
-                  </Text>
-                  <Text style={styles.listItemMeta}>
-                    {entry.ingredient?.category || t.common.uncategorized}
-                  </Text>
-                </View>
-
-                <Pressable
-                  onPress={() => handleRemoveEntry(entry.id)}
-                  hitSlop={8}
-                  style={styles.removeButton}
-                >
-                  <MaterialIcons
-                    name="close"
-                    size={18}
-                    color={colors.vividOrange}
-                  />
-                </Pressable>
-              </View>
-            ))}
-          </ScrollView>
         )}
-      </View>
+      />
     </View>
   );
 }
@@ -376,24 +356,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.darkNavy,
     marginBottom: 16,
-  },
-  listContainer: {
-    flex: 1,
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    padding: 14,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginBottom: 12,
-  },
-  listContent: {
-    gap: 10,
-    paddingBottom: 8,
   },
   listItem: {
     flexDirection: "row",
@@ -442,18 +404,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 8,
-  },
-  emptyState: {
-    paddingVertical: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyText: {
-    fontSize: 14,
-    color: colors.mutedGray,
-  },
-  loadingRow: {
-    paddingVertical: 10,
-    alignItems: "center",
   },
 });

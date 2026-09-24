@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
 import { type LanguageCode, type TranslationDictionary } from "../i18n";
@@ -19,6 +20,7 @@ export default function SettingsScreen({
   const options: Array<{ value: LanguageCode; label: string }> = [
     { value: "pt", label: t.settings.pt },
     { value: "en", label: t.settings.en },
+    { value: "es", label: t.settings.es },
   ];
 
   return (
@@ -30,7 +32,17 @@ export default function SettingsScreen({
 
         {options.map((option) => {
           const isSelected = language === option.value;
-          const FlagIcon = option.value === "pt" ? PTFlagIcon : UKFlagIcon;
+          let FlagIcon = UKFlagIcon;
+          switch (option.value) {
+            case "pt":
+              FlagIcon = PTFlagIcon;
+              break;
+            case "es":
+              FlagIcon = ESFlagIcon;
+              break;
+            default:
+              FlagIcon = UKFlagIcon;
+          }
 
           return (
             <Pressable

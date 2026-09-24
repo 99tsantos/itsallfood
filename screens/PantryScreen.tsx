@@ -1,14 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { type CartEntry, getCart } from "../apis/cart";
 import {
@@ -23,6 +15,7 @@ import {
   type PantryEntry,
   updatePantryEntry,
 } from "../apis/pantry";
+import IngredientList from "../components/IngredientList";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
@@ -298,79 +291,62 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
         sheetTranslateY={createSheetTranslateY}
       />
 
-      <View style={styles.listContainer}>
-        <Text style={styles.sectionTitle}>{t.pantry.sectionTitle}</Text>
+      <IngredientList
+        title={t.pantry.sectionTitle}
+        items={entries}
+        loading={loading}
+        emptyText={t.pantry.emptyState}
+        renderItem={(entry) => (
+          <View style={styles.listItem}>
+            <View style={styles.quantityControls}>
+              <Pressable
+                onPress={() =>
+                  handleAdjustQuantity(entry.id, entry.quantity - 1)
+                }
+                hitSlop={8}
+                style={styles.quantityButton}
+              >
+                <MaterialIcons
+                  name="remove"
+                  size={16}
+                  color={colors.darkNavy}
+                />
+              </Pressable>
+              <Text style={styles.quantityValue}>{entry.quantity}</Text>
+              <Pressable
+                onPress={() =>
+                  handleAdjustQuantity(entry.id, entry.quantity + 1)
+                }
+                hitSlop={8}
+                style={styles.quantityButton}
+              >
+                <MaterialIcons name="add" size={16} color={colors.darkNavy} />
+              </Pressable>
+            </View>
 
-        {loading ? (
-          <View style={styles.emptyState}>
-            <ActivityIndicator size="small" color={colors.vividOrange} />
+            <View style={styles.listItemText}>
+              <Text style={styles.listItemName}>
+                {entry.ingredient?.name ?? t.common.ingredientFallback}
+              </Text>
+              <Text style={styles.listItemMeta}>
+                {entry.ingredient?.category || t.common.uncategorized}
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => handleRemoveEntry(entry.id)}
+              hitSlop={8}
+              style={styles.removeButton}
+            >
+              <MaterialIcons
+                name="close"
+                size={18}
+                color={colors.vividOrange}
+              />
+            </Pressable>
           </View>
-        ) : entries.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>{t.pantry.emptyState}</Text>
-          </View>
-        ) : (
-          <ScrollView
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {entries.map((entry) => (
-              <View key={entry.id} style={styles.listItem}>
-                <View style={styles.quantityControls}>
-                  <Pressable
-                    onPress={() =>
-                      handleAdjustQuantity(entry.id, entry.quantity - 1)
-                    }
-                    hitSlop={8}
-                    style={styles.quantityButton}
-                  >
-                    <MaterialIcons
-                      name="remove"
-                      size={16}
-                      color={colors.darkNavy}
-                    />
-                  </Pressable>
-                  <Text style={styles.quantityValue}>{entry.quantity}</Text>
-                  <Pressable
-                    onPress={() =>
-                      handleAdjustQuantity(entry.id, entry.quantity + 1)
-                    }
-                    hitSlop={8}
-                    style={styles.quantityButton}
-                  >
-                    <MaterialIcons
-                      name="add"
-                      size={16}
-                      color={colors.darkNavy}
-                    />
-                  </Pressable>
-                </View>
-
-                <View style={styles.listItemText}>
-                  <Text style={styles.listItemName}>
-                    {entry.ingredient?.name ?? t.common.ingredientFallback}
-                  </Text>
-                  <Text style={styles.listItemMeta}>
-                    {entry.ingredient?.category || t.common.uncategorized}
-                  </Text>
-                </View>
-
-                <Pressable
-                  onPress={() => handleRemoveEntry(entry.id)}
-                  hitSlop={8}
-                  style={styles.removeButton}
-                >
-                  <MaterialIcons
-                    name="close"
-                    size={18}
-                    color={colors.vividOrange}
-                  />
-                </Pressable>
-              </View>
-            ))}
-          </ScrollView>
         )}
-      </View>
+      />
     </View>
   );
 }
@@ -388,24 +364,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.darkNavy,
     marginBottom: 16,
-  },
-  listContainer: {
-    flex: 1,
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    padding: 14,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginBottom: 12,
-  },
-  listContent: {
-    gap: 10,
-    paddingBottom: 8,
   },
   listItem: {
     flexDirection: "row",
@@ -461,14 +419,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 8,
-  },
-  emptyState: {
-    paddingVertical: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  emptyText: {
-    fontSize: 14,
-    color: colors.mutedGray,
   },
 });
