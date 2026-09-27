@@ -7,12 +7,15 @@ import PantryScreen from "./screens/PantryScreen";
 import RecipesScreen from "./screens/RecipesScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import ShoppingListScreen from "./screens/ShoppingListScreen";
+import { inject } from "@vercel/analytics";
 
 export default function App() {
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [activeTab, setActiveTab] = useState<
     "ingredients" | "shopping-list" | "pantry" | "recipes" | "settings"
   >("ingredients");
+
+  inject();
 
   const t = useMemo(() => getTranslations(language), [language]);
 
