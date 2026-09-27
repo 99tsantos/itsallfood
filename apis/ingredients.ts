@@ -1,20 +1,33 @@
 import { request } from "./client";
 
+export type IngredientPrice = {
+  id: string;
+  ingredientId: string;
+  supermarket: string;
+  price: number;
+  updatedAt?: string;
+};
+
 export type Ingredient = {
   id: string;
   name: string;
   category?: string | null;
   unit?: string | null;
-  price?: number | null;
-  supermarket?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  prices?: IngredientPrice[];
+};
+
+export type IngredientPriceInput = {
+  supermarket: string;
+  price: number;
 };
 
 export type IngredientInput = {
   name: string;
   unit?: string | null;
   category?: string | null;
+  prices?: IngredientPriceInput[];
   price?: number | null;
   supermarket?: string | null;
 };
@@ -24,6 +37,24 @@ export const getIngredients = async (): Promise<Ingredient[]> =>
 
 export const getIngredientById = async (id: string): Promise<Ingredient> =>
   request<Ingredient>(`/ingredients/${id}`);
+
+export const getIngredientPrices = async (
+  ingredientId: string,
+): Promise<IngredientPrice[]> =>
+  request<IngredientPrice[]>(`/ingredients/${ingredientId}/prices`);
+
+export const upsertIngredientPrice = async (
+  ingredientId: string,
+  supermarket: string,
+  price: number,
+): Promise<IngredientPrice> =>
+  request<IngredientPrice>(
+    `/ingredients/${ingredientId}/prices/${encodeURIComponent(supermarket)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ price }),
+    },
+  );
 
 export const createIngredient = async (
   payload: IngredientInput,

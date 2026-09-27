@@ -12,6 +12,7 @@
     "web": {
       "favicon": "./assets/icon.png"
     },
+    "plugins": ["expo-router"],
     "android": {
       "package": "com.anonymous.itsallfood"
     },
@@ -20,6 +21,7 @@
         "projectId": "3bd1a18f-74d2-4459-9843-6b69221f879b"
       }
     },
-    "owner": "its-all-food"
+    "owner": "its-all-food",
+    "plugins": ["expo-router"]
   }
 }

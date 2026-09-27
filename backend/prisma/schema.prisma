@@ -11,14 +11,25 @@ model Ingredient {
   name        String   @unique
   unit        String?
   category    String?
-  price       Float?
-  supermarket String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  prices              IngredientPrice[]
   pantryEntries       PantryEntry[]
   shoppingListEntries ShoppingListEntry[]
   recipeIngredients  RecipeIngredient[]
+}
+
+model IngredientPrice {
+  id          String   @id @default(cuid())
+  ingredientId String
+  supermarket String
+  price       Float
+  updatedAt   DateTime @updatedAt
+
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@unique([ingredientId, supermarket])
 }
 
 model PantryEntry {

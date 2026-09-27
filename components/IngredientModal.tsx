@@ -12,19 +12,61 @@ import {
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
+export type IngredientPriceFormEntry = {
+  supermarket: string;
+  price: string;
+};
+
 export type IngredientFormState = {
   name: string;
   unit: string;
   category: string;
   price: string;
   supermarket: string;
+  prices: IngredientPriceFormEntry[];
+};
+
+export const getIngredientPriceEntriesFromForm = (
+  form: IngredientFormState,
+): IngredientPriceFormEntry[] => {
+  const entries = new Map<string, IngredientPriceFormEntry>();
+
+  for (const entry of form.prices) {
+    const supermarket = entry.supermarket.trim();
+    const price = entry.price.trim();
+    if (!supermarket || !price) {
+      continue;
+    }
+
+    entries.set(supermarket.toLowerCase(), {
+      supermarket,
+      price,
+    });
+  }
+
+  const draftSupermarket = form.supermarket.trim();
+  const draftPrice = form.price.trim();
+  if (draftSupermarket && draftPrice) {
+    entries.set(draftSupermarket.toLowerCase(), {
+      supermarket: draftSupermarket,
+      price: draftPrice,
+    });
+  }
+
+  return [...entries.values()].map((entry) => ({
+    supermarket: entry.supermarket,
+    price: entry.price,
+  }));
 };
 
 type IngredientModalProps = {
   visible: boolean;
   mode: "create" | "edit" | "details";
   form: IngredientFormState;
-  onChangeField: (field: keyof IngredientFormState, value: string) => void;
+  onChangeField: (
+    field: keyof IngredientFormState,
+    value: string | IngredientPriceFormEntry[],
+  ) => void;
   onClose: () => void;
   onSubmit: () => void;
   submitting?: boolean;
@@ -57,6 +99,44 @@ export default function IngredientModal({
     : mode === "edit"
       ? t.common.saveChanges
       : t.common.submit;
+
+  const priceEntries = form.prices.length
+    ? form.prices
+    : form.supermarket && form.price
+      ? [{ supermarket: form.supermarket, price: form.price }]
+      : [];
+
+  const handleAddPriceEntry = () => {
+    const supermarket = form.supermarket.trim();
+    const price = form.price.trim();
+    const numericPrice = Number(price);
+
+    if (!supermarket || !price || !Number.isFinite(numericPrice)) {
+      return;
+    }
+
+    const nextEntries = [...form.prices];
+    const existingIndex = nextEntries.findIndex(
+      (entry) => entry.supermarket.toLowerCase() === supermarket.toLowerCase(),
+    );
+
+    if (existingIndex >= 0) {
+      nextEntries[existingIndex] = { supermarket, price };
+    } else {
+      nextEntries.push({ supermarket, price });
+    }
+
+    onChangeField("prices", nextEntries);
+    onChangeField("supermarket", "");
+    onChangeField("price", "");
+  };
+
+  const handleRemovePriceEntry = (supermarket: string) => {
+    const nextEntries = form.prices.filter(
+      (entry) => entry.supermarket.toLowerCase() !== supermarket.toLowerCase(),
+    );
+    onChangeField("prices", nextEntries);
+  };
 
   return (
     <Modal
@@ -107,16 +187,20 @@ export default function IngredientModal({
 
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.price}</Text>
-                    <Text style={styles.readOnlyValueText}>
-                      {form.price ? `€${form.price}` : "—"}
-                    </Text>
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.supermarket}</Text>
-                    <Text style={styles.readOnlyValueText}>
-                      {form.supermarket || "—"}
-                    </Text>
+                    {priceEntries.length > 0 ? (
+                      priceEntries.map((entry) => (
+                        <Text
+                          key={`${entry.supermarket}-${entry.price}`}
+                          style={styles.readOnlyValueText}
+                        >
+                          {entry.supermarket
+                            ? `${entry.supermarket}: €${entry.price}`
+                            : `€${entry.price}`}
+                        </Text>
+                      ))
+                    ) : (
+                      <Text style={styles.readOnlyValueText}>—</Text>
+                    )}
                   </View>
                 </>
               ) : (
@@ -156,27 +240,62 @@ export default function IngredientModal({
 
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.price}</Text>
-                    <TextInput
-                      value={form.price}
-                      onChangeText={(value) => onChangeField("price", value)}
-                      placeholder={t.common.examples.price}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      keyboardType="decimal-pad"
-                      style={styles.input}
-                    />
-                  </View>
+                    <View style={styles.priceList}>
+                      {form.prices.length === 0 ? (
+                        <Text style={styles.emptyPriceText}>
+                          No store prices yet
+                        </Text>
+                      ) : (
+                        form.prices.map((entry) => (
+                          <View
+                            key={`${entry.supermarket}-${entry.price}`}
+                            style={styles.priceEntryRow}
+                          >
+                            <Text style={styles.priceEntryText}>
+                              {entry.supermarket}: €{entry.price}
+                            </Text>
+                            <Pressable
+                              onPress={() =>
+                                handleRemovePriceEntry(entry.supermarket)
+                              }
+                              hitSlop={8}
+                              style={styles.removePriceButton}
+                            >
+                              <Text style={styles.removePriceButtonText}>
+                                ×
+                              </Text>
+                            </Pressable>
+                          </View>
+                        ))
+                      )}
+                    </View>
 
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.supermarket}</Text>
-                    <TextInput
-                      value={form.supermarket}
-                      onChangeText={(value) =>
-                        onChangeField("supermarket", value)
-                      }
-                      placeholder={t.common.examples.supermarket}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      style={styles.input}
-                    />
+                    <View style={styles.inlinePriceInputs}>
+                      <TextInput
+                        value={form.supermarket}
+                        onChangeText={(value) =>
+                          onChangeField("supermarket", value)
+                        }
+                        placeholder={t.common.examples.supermarket}
+                        placeholderTextColor={colors.darkNavyPlaceholder}
+                        style={[styles.input, styles.inlineInput]}
+                      />
+                      <TextInput
+                        value={form.price}
+                        onChangeText={(value) => onChangeField("price", value)}
+                        placeholder={t.common.examples.price}
+                        placeholderTextColor={colors.darkNavyPlaceholder}
+                        keyboardType="decimal-pad"
+                        style={[styles.input, styles.inlineInputShort]}
+                      />
+                    </View>
+
+                    <Pressable
+                      style={styles.addPriceButton}
+                      onPress={handleAddPriceEntry}
+                    >
+                      <Text style={styles.addPriceButtonText}>Add price</Text>
+                    </Pressable>
                   </View>
                 </>
               )}
@@ -258,6 +377,69 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.darkNavy,
     paddingVertical: 4,
+  },
+  priceList: {
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    borderRadius: 12,
+    backgroundColor: colors.white,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+  },
+  emptyPriceText: {
+    color: colors.mutedGray,
+    fontSize: 13,
+  },
+  priceEntryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.offWhite,
+  },
+  priceEntryText: {
+    color: colors.darkNavy,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  removePriceButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.darkNavySoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  removePriceButtonText: {
+    color: colors.darkNavy,
+    fontSize: 18,
+    fontWeight: "700",
+    lineHeight: 18,
+  },
+  inlinePriceInputs: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 10,
+  },
+  inlineInput: {
+    flex: 1,
+  },
+  inlineInputShort: {
+    width: 90,
+  },
+  addPriceButton: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.vividOrange,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  addPriceButtonText: {
+    color: colors.white,
+    fontWeight: "700",
+    fontSize: 12,
   },
   input: {
     backgroundColor: colors.white,

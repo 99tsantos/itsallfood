@@ -17,6 +17,7 @@ import {
 import AddIngredientCard from "../components/AddIngredientCard";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
+  getIngredientPriceEntriesFromForm,
   type IngredientFormState,
 } from "../components/IngredientModal";
 import { type TranslationDictionary } from "../i18n";
@@ -30,14 +31,20 @@ const emptyForm: IngredientFormState = {
   category: "",
   price: "",
   supermarket: "",
+  prices: [],
 };
 
 const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   name: ingredient?.name ?? "",
   unit: ingredient?.unit ?? "",
   category: ingredient?.category ?? "",
-  price: ingredient?.price == null ? "" : String(ingredient.price),
-  supermarket: ingredient?.supermarket ?? "",
+  price: "",
+  supermarket: "",
+  prices:
+    ingredient?.prices?.map((entry) => ({
+      supermarket: entry.supermarket,
+      price: String(entry.price),
+    })) ?? [],
 });
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
@@ -124,11 +131,27 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setSubmitting(true);
 
     try {
+      const normalizedPriceEntries = getIngredientPriceEntriesFromForm(form)
+        .map(({ supermarket, price }) => ({
+          supermarket: supermarket.trim(),
+          price: Number(price),
+        }))
+        .filter(
+          (entry) =>
+            entry.supermarket &&
+            Number.isFinite(entry.price) &&
+            entry.price >= 0,
+        );
+
       const payload = {
         name: form.name.trim(),
         unit: form.unit.trim() || undefined,
         category: form.category.trim() || undefined,
-        price: form.price === "" ? undefined : Number(form.price),
+        prices: normalizedPriceEntries,
+        price:
+          form.price.trim() && Number.isFinite(Number(form.price))
+            ? Number(form.price)
+            : undefined,
         supermarket: form.supermarket.trim() || undefined,
       };
 

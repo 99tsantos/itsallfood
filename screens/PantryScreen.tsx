@@ -17,6 +17,7 @@ import {
 } from "../apis/pantry";
 import IngredientList from "../components/IngredientList";
 import IngredientModal, {
+  getIngredientPriceEntriesFromForm,
   type IngredientFormState,
 } from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -29,6 +30,7 @@ const emptyCreateForm: IngredientFormState = {
   category: "",
   price: "",
   supermarket: "",
+  prices: [],
 };
 
 type IngredientStatus = {
@@ -158,11 +160,29 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     setSubmittingIngredient(true);
 
     try {
+      const normalizedPriceEntries = getIngredientPriceEntriesFromForm(
+        createForm,
+      )
+        .map(({ supermarket, price }) => ({
+          supermarket: supermarket.trim(),
+          price: Number(price),
+        }))
+        .filter(
+          (entry) =>
+            entry.supermarket &&
+            Number.isFinite(entry.price) &&
+            entry.price >= 0,
+        );
+
       const payload = {
         name: createForm.name.trim(),
         unit: createForm.unit.trim() || undefined,
         category: createForm.category.trim() || undefined,
-        price: createForm.price === "" ? undefined : Number(createForm.price),
+        prices: normalizedPriceEntries,
+        price:
+          createForm.price.trim() && Number.isFinite(Number(createForm.price))
+            ? Number(createForm.price)
+            : undefined,
         supermarket: createForm.supermarket.trim() || undefined,
       };
 
