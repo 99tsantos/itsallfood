@@ -31,48 +31,51 @@ export default function TabLayout() {
           : "ingredients";
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { display: "none" },
-      }}
-    >
-      <View style={styles.container}>
-        <View style={styles.screenContent}>
+    <View style={styles.container}>
+      <View style={styles.screenContent}>
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarStyle: { display: "none" },
+          }}
+        >
           <Tabs.Screen name="ingredients" />
           <Tabs.Screen name="shopping-list" />
           <Tabs.Screen name="pantry" />
           <Tabs.Screen name="recipes" />
           <Tabs.Screen name="settings" />
-        </View>
-
-        <View style={styles.bottomNav}>
-          {tabItems.map((tab, index) => {
-            const isActive = activeTab === tab.id;
-
-            return (
-              <Pressable
-                key={tab.id}
-                style={[
-                  styles.navItem,
-                  isActive && styles.navItemActive,
-                  index > 0 && styles.navItemWithDivider,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={t.nav[tab.labelKey]}
-                onPress={() => router.replace(`/${tab.id}`)}
-              >
-                <MaterialCommunityIcons
-                  name={tab.icon as any}
-                  size={22}
-                  color={isActive ? colors.vividOrange : colors.mutedGray}
-                />
-              </Pressable>
-            );
-          })}
-        </View>
+          <Tabs.Screen name="recipes/[id]" options={{ href: null }} />
+          <Tabs.Screen name="recipes/new" options={{ href: null }} />
+          <Tabs.Screen name="recipes/[id]/edit" options={{ href: null }} />
+        </Tabs>
       </View>
-    </Tabs>
+
+      <View style={styles.bottomNav}>
+        {tabItems.map((tab, index) => {
+          const isActive = activeTab === tab.id;
+
+          return (
+            <Pressable
+              key={tab.id}
+              style={[
+                styles.navItem,
+                isActive && styles.navItemActive,
+                index > 0 && styles.navItemWithDivider,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t.nav[tab.labelKey]}
+              onPress={() => router.replace(`/${tab.id}`)}
+            >
+              <MaterialCommunityIcons
+                name={tab.icon as any}
+                size={22}
+                color={isActive ? colors.vividOrange : colors.mutedGray}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
