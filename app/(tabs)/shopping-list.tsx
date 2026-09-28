@@ -1,5 +1,5 @@
 import { useAppLanguage } from "../_layout";
-import ShoppingListScreen from "../../screens/ShoppingListScreen";
+import ShoppingListScreen from "@/screens/ShoppingListScreen";
 
 export default function ShoppingListRoute() {
   const { t } = useAppLanguage();

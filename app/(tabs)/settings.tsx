@@ -1,5 +1,5 @@
 import { useAppLanguage } from "../_layout";
-import SettingsScreen from "../../screens/SettingsScreen";
+import SettingsScreen from "@/screens/SettingsScreen";
 
 export default function SettingsRoute() {
   const { language, setLanguage, t } = useAppLanguage();

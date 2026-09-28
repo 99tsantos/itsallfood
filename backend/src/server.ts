@@ -5,6 +5,7 @@ import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
 import { cartRoutes } from "./routes/cart.js";
 import { recipesRoutes } from "./routes/recipes.js";
+import { categoriesRoutes } from "./routes/categories.js";
 
 dotenv.config();
 
@@ -38,6 +39,7 @@ await server.register(ingredientsRoutes);
 await server.register(pantryRoutes);
 await server.register(cartRoutes);
 await server.register(recipesRoutes);
+await server.register(categoriesRoutes);
 
 const port = Number(process.env.PORT ?? 4000);
 
