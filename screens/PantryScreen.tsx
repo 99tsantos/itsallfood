@@ -21,6 +21,7 @@ import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
@@ -31,44 +32,6 @@ const emptyCreateForm: IngredientFormState = {
   price: "",
   supermarket: "",
   prices: [],
-};
-
-type IngredientStatus = {
-  inPantry: boolean;
-  inCart: boolean;
-};
-
-const buildIngredientStatusMap = (
-  pantryEntries: PantryEntry[],
-  cartEntries: CartEntry[],
-) => {
-  const statusMap = new Map<string, IngredientStatus>();
-
-  pantryEntries.forEach((entry) => {
-    const current = statusMap.get(entry.ingredientId) ?? {
-      inPantry: false,
-      inCart: false,
-    };
-
-    statusMap.set(entry.ingredientId, {
-      ...current,
-      inPantry: true,
-    });
-  });
-
-  cartEntries.forEach((entry) => {
-    const current = statusMap.get(entry.ingredientId) ?? {
-      inPantry: false,
-      inCart: false,
-    };
-
-    statusMap.set(entry.ingredientId, {
-      ...current,
-      inCart: true,
-    });
-  });
-
-  return statusMap;
 };
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
@@ -128,10 +91,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     }).start();
   }, [createSheetOpen, createSheetTranslateY]);
 
-  const ingredientStatusMap = useMemo(
-    () => Object.fromEntries(buildIngredientStatusMap(entries, cartEntries)),
-    [cartEntries, entries],
-  );
+  const ingredientStatusMap = useIngredientStatusMap(entries, cartEntries);
 
   const knownIngredientIds = useMemo(
     () => new Set(entries.map((entry) => entry.ingredientId)),
