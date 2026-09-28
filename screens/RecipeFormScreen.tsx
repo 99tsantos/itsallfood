@@ -1,5 +1,5 @@
-import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -11,20 +11,6 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import {
-  PanGestureHandler,
-  GestureDetector,
-  Gesture,
-} from "react-native-gesture-handler";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSpring,
-  withTiming,
-  runOnJS,
-  type SharedValue,
-} from "react-native-reanimated";
-
 import { createRecipe, updateRecipe, getRecipeById } from "../apis/recipes";
 import { getCategories, createCategory } from "../apis/categories";
 import type { Category } from "../apis/types";
@@ -61,16 +47,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const [loading, setLoading] = useState(mode === "edit");
   const [saving, setSaving] = useState(false);
   const [imageError, setImageError] = useState(false);
-
-  // Drag and drop state
-  const dragIndices = useSharedValue<{ from: number; to: number } | null>(null);
-  const itemHeights = useRef<Map<number, number>>(new Map());
-  const animatedPositions = useRef<SharedValue<number>[]>([]);
-
-  // Initialize animated positions
-  useEffect(() => {
-    animatedPositions.current = steps.map((_, i) => useSharedValue(i));
-  }, [steps.length]);
 
   // Load categories and recipe data (for edit mode)
   useEffect(() => {
@@ -123,21 +99,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     });
   };
 
-  const handleDragStart = (fromIndex: number) => {
-    dragIndices.value = { from: fromIndex, to: fromIndex };
-  };
-
-  const handleDragEnd = (fromIndex: number, toIndex: number) => {
-    if (fromIndex === toIndex) return;
-    setSteps((prev) => {
-      const next = [...prev];
-      const [removed] = next.splice(fromIndex, 1);
-      next.splice(toIndex, 0, removed);
-      return next;
-    });
-    dragIndices.value = null;
-  };
-
   const handleSubmit = async () => {
     if (!title.trim()) return;
     if (steps.some((s) => !s.text.trim())) return;
@@ -179,88 +140,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     } catch (error) {
       console.error(error);
     }
-  };
-
-  const renderStepItem = ({ item, index }: { item: StepInput; index: number }) => {
-    const translateY = animatedPositions.current[index]?.value ?? 0;
-    const animatedStyle = useAnimatedStyle(() => ({
-      transform: [{ translateY: withSpring(translateY) }],
-    }));
-
-    return (
-      <GestureDetector
-        gesture={Gesture.Pan()
-          .onBegin(() => {
-            handleDragStart(index);
-          })
-          .onUpdate((event) => {
-            const currentIndex = dragIndices.value?.from ?? index;
-            const deltaY = event.translationY;
-            const itemHeight = itemHeights.current.get(currentIndex) ?? 60;
-            const moveThreshold = itemHeight / 2;
-
-            let targetIndex = currentIndex;
-            if (deltaY < -moveThreshold && currentIndex > 0) {
-              targetIndex = currentIndex - 1;
-            } else if (deltaY > moveThreshold && currentIndex < steps.length - 1) {
-              targetIndex = currentIndex + 1;
-            }
-
-            if (targetIndex !== dragIndices.value?.to) {
-              dragIndices.value = { from: currentIndex, to: targetIndex };
-              runOnJS(() => {
-                animatedPositions.current[targetIndex].value = withTiming(
-                  (currentIndex - targetIndex) * itemHeight,
-                  { duration: 150 },
-                );
-                animatedPositions.current[currentIndex].value = withTiming(
-                  (targetIndex - currentIndex) * itemHeight,
-                  { duration: 150 },
-                );
-              })();
-            }
-          })
-          .onEnd(() => {
-            const { from, to } = dragIndices.value ?? { from: index, to: index };
-            if (from !== to) {
-              handleDragEnd(from, to);
-              // Reset animated positions
-              animatedPositions.current.forEach((pos, i) => {
-                pos.value = withTiming(0, { duration: 150 });
-              });
-            } else {
-              animatedPositions.current[index].value = withTiming(0, { duration: 150 });
-            }
-            dragIndices.value = null;
-          })
-        }
-      >
-        <Animated.View
-          style={[styles.stepItem, animatedStyle]}
-          onLayout={(e) => {
-            itemHeights.current.set(index, e.nativeEvent.layout.height);
-          }}
-        >
-          <View style={styles.dragHandle}>
-            <MaterialIcons name="drag-indicator" size={24} color={colors.mutedGray} />
-          </View>
-          <TextInput
-            style={styles.stepInput}
-            value={item.text}
-            onChangeText={(text) => handleStepTextChange(index, text)}
-            placeholder={`${index + 1}. ${t.recipes.stepPlaceholder}`}
-            autoCapitalize="sentences"
-            multiline
-            numberOfLines={2}
-          />
-          {steps.length > 1 && (
-            <Pressable onPress={() => handleRemoveStep(index)} style={styles.removeStep}>
-              <MaterialIcons name="close" size={20} color={colors.vividOrange} />
-            </Pressable>
-          )}
-        </Animated.View>
-      </GestureDetector>
-    );
   };
 
   if (loading) {
@@ -386,7 +265,24 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               </Pressable>
             </View>
             <View style={styles.stepsList}>
-              {steps.map((step, index) => renderStepItem({ item: step, index }))}
+              {steps.map((step, index) => (
+                <View key={step.id ?? `step-${index}`} style={styles.stepItem}>
+                  <TextInput
+                    style={styles.stepInput}
+                    value={step.text}
+                    onChangeText={(text) => handleStepTextChange(index, text)}
+                    placeholder={`${index + 1}. ${t.recipes.stepPlaceholder}`}
+                    autoCapitalize="sentences"
+                    multiline
+                    numberOfLines={2}
+                  />
+                  {steps.length > 1 && (
+                    <Pressable onPress={() => handleRemoveStep(index)} style={styles.removeStep}>
+                      <MaterialIcons name="close" size={20} color={colors.vividOrange} />
+                    </Pressable>
+                  )}
+                </View>
+              ))}
             </View>
           </View>
         </View>
@@ -551,9 +447,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
-  },
-  dragHandle: {
-    padding: 4,
   },
   stepInput: {
     flex: 1,
