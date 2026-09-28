@@ -41,6 +41,8 @@ export const es = {
     ingredientFallback: "Ingrediente",
     uncategorized: "Sin categoría",
     remove: "Eliminar",
+    instructions: "Instrucciones",
+    servings: "Raciones",
     examples: {
       tomato: "ej.: Tomate",
       produce: "ej.: Verdura",
@@ -60,5 +62,15 @@ export const es = {
     sectionTitle: "En mi despensa",
     emptyState: "Tu despensa está vacía.",
     alreadyInPantry: "En la despensa",
+  },
+  recipes: {
+    sectionTitle: "Mis recetas",
+    emptyState: "No hay recetas aún. ¡Crea una para empezar!",
+    matchStatus: "{matched}/{total} ingredientes",
+    missingPrefix: " — faltan: ",
+    addMissingToList: "Añadir faltantes a la lista",
+    addAllToList: "Añadir todos a la lista",
+    canMake: "¡Se puede hacer!",
+    noRecipes: "No hay recetas aún. ¡Crea una para empezar!",
   },
 } as const;

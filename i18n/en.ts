@@ -41,6 +41,8 @@ export const en = {
     ingredientFallback: "Ingredient",
     uncategorized: "Uncategorized",
     remove: "Remove",
+    instructions: "Instructions",
+    servings: "Servings",
     examples: {
       tomato: "e.g. Tomato",
       produce: "e.g. Produce",
@@ -60,5 +62,15 @@ export const en = {
     sectionTitle: "In my pantry",
     emptyState: "Your pantry is empty.",
     alreadyInPantry: "In pantry",
+  },
+  recipes: {
+    sectionTitle: "My recipes",
+    emptyState: "No recipes yet. Create one to get started!",
+    matchStatus: "{matched}/{total} ingredients",
+    missingPrefix: " — missing: ",
+    addMissingToList: "Add missing to shopping list",
+    addAllToList: "Add all to shopping list",
+    canMake: "Can make!",
+    noRecipes: "No recipes yet. Create one to get started!",
   },
 } as const;
