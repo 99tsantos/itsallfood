@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { getTranslations, type LanguageCode } from "./i18n";
+import type { TabId } from "./apis/types";
 import HomeScreen from "./screens/HomeScreen";
 import IngredientsScreen from "./screens/IngredientsScreen";
 import PantryScreen from "./screens/PantryScreen";
@@ -11,9 +12,7 @@ import { inject } from "@vercel/analytics";
 
 export default function App() {
   const [language, setLanguage] = useState<LanguageCode>("en");
-  const [activeTab, setActiveTab] = useState<
-    "ingredients" | "shopping-list" | "pantry" | "recipes" | "settings"
-  >("ingredients");
+  const [activeTab, setActiveTab] = useState<TabId>("ingredients");
 
   inject();
 

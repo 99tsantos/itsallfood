@@ -62,9 +62,14 @@ model ShoppingListEntry {
 }
 
 // NEW: Category model (shared with ingredients later)
+enum CategoryType {
+  INGREDIENT
+  RECIPE
+}
+
 model Category {
-  id        String   @id @default(cuid())
-  type      String   // "INGREDIENT" | "RECIPE"
+  id        String       @id @default(cuid())
+  type      CategoryType
   name      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

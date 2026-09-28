@@ -2,19 +2,18 @@ import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View, Image, FlatList } from "react-native";
 
-import { getCart } from "../apis/cart";
+import { getShoppingLists } from "../apis/shoppingLists";
 import { getPantry, type PantryEntry } from "../apis/pantry";
 import {
   deleteRecipe,
   getRecipes,
   type Recipe,
-  type RecipeIngredient,
 } from "../apis/recipes";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { formatTotalTime } from "../lib/formatTime";
-import { useWindowDimensions } from "../hooks/useWindowDimensions";
+import { useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 
 const CARD_WIDTH = 170;
@@ -29,8 +28,8 @@ export default function RecipesScreen({ t }: Props) {
   const { width } = useWindowDimensions();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
-  const [cartEntries, setCartEntries] = useState<
-    Awaited<ReturnType<typeof getCart>>[number]["entries"]
+  const [shoppingListEntries, setShoppingListEntries] = useState<
+    Awaited<ReturnType<typeof getShoppingLists>>[number]["entries"]
   >([]);
   const [loading, setLoading] = useState(true);
 
@@ -39,14 +38,14 @@ export default function RecipesScreen({ t }: Props) {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [recipeData, pantryData, cartData] = await Promise.all([
+      const [recipeData, pantryData, shoppingLists] = await Promise.all([
         getRecipes(),
         getPantry(),
-        getCart(),
+        getShoppingLists(),
       ]);
       setRecipes(recipeData);
       setPantryEntries(pantryData);
-      setCartEntries(cartData[0]?.entries ?? []);
+      setShoppingListEntries(shoppingLists[0]?.entries ?? []);
     } catch (error) {
       console.error(error);
     } finally {
@@ -58,7 +57,7 @@ export default function RecipesScreen({ t }: Props) {
     void loadData();
   }, []);
 
-  const ingredientStatusMap = useIngredientStatusMap(pantryEntries, cartEntries);
+  const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 
   const recipeCards = useMemo(() => {
     return recipes.map((recipe) => {

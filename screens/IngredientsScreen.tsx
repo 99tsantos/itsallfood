@@ -17,22 +17,18 @@ import {
 import AddIngredientCard from "../components/AddIngredientCard";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
-  getIngredientPriceEntriesFromForm,
   type IngredientFormState,
 } from "../components/IngredientModal";
 import { type TranslationDictionary } from "../i18n";
+import {
+  emptyIngredientForm,
+  normalizeIngredientPayload,
+} from "../lib/ingredientForm";
 import { colors } from "../theme/colors";
 
 type IngredientSheetMode = "create" | "edit" | "details";
 
-const emptyForm: IngredientFormState = {
-  name: "",
-  unit: "",
-  category: "",
-  price: "",
-  supermarket: "",
-  prices: [],
-};
+const emptyForm: IngredientFormState = emptyIngredientForm;
 
 const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   name: ingredient?.name ?? "",
@@ -131,29 +127,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setSubmitting(true);
 
     try {
-      const normalizedPriceEntries = getIngredientPriceEntriesFromForm(form)
-        .map(({ supermarket, price }) => ({
-          supermarket: supermarket.trim(),
-          price: Number(price),
-        }))
-        .filter(
-          (entry) =>
-            entry.supermarket &&
-            Number.isFinite(entry.price) &&
-            entry.price >= 0,
-        );
-
-      const payload = {
-        name: form.name.trim(),
-        unit: form.unit.trim() || undefined,
-        category: form.category.trim() || undefined,
-        prices: normalizedPriceEntries,
-        price:
-          form.price.trim() && Number.isFinite(Number(form.price))
-            ? Number(form.price)
-            : undefined,
-        supermarket: form.supermarket.trim() || undefined,
-      };
+      const payload = normalizeIngredientPayload(form);
 
       if (sheetMode === "edit" && selectedIngredientId) {
         await updateIngredient(selectedIngredientId, payload);

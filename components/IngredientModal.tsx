@@ -243,7 +243,7 @@ export default function IngredientModal({
                     <View style={styles.priceList}>
                       {form.prices.length === 0 ? (
                         <Text style={styles.emptyPriceText}>
-                          No store prices yet
+                          {t.common.noStorePrices}
                         </Text>
                       ) : (
                         form.prices.map((entry) => (
@@ -294,7 +294,7 @@ export default function IngredientModal({
                       style={styles.addPriceButton}
                       onPress={handleAddPriceEntry}
                     >
-                      <Text style={styles.addPriceButtonText}>Add price</Text>
+                      <Text style={styles.addPriceButtonText}>{t.common.addPrice}</Text>
                     </Pressable>
                   </View>
                 </>

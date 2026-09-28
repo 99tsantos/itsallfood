@@ -9,7 +9,7 @@ export { useAppLanguage } from "../_layout";
 
 const tabItems = [
   { id: "ingredients", icon: "chef-hat", labelKey: "ingredients" },
-  { id: "shopping-list", icon: "cart-outline", labelKey: "cart" },
+  { id: "shopping-list", icon: "cart-outline", labelKey: "shoppingList" },
   { id: "pantry", icon: "silverware-fork-knife", labelKey: "pantry" },
   { id: "recipes", icon: "notebook-edit-outline", labelKey: "recipes" },
   { id: "settings", icon: "cog-outline", labelKey: "settings" },

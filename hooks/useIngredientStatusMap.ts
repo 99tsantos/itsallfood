@@ -1,15 +1,13 @@
 import { useMemo } from "react";
 import { type PantryEntry } from "../apis/pantry";
-import { type CartEntry } from "../apis/cart";
+import { type ShoppingListEntry } from "../apis/shoppingLists";
+import type { IngredientStatus } from "../apis/types";
 
-type IngredientStatus = {
-  inPantry: boolean;
-  inCart: boolean;
-};
+export type { IngredientStatus };
 
 export function useIngredientStatusMap(
   pantryEntries: PantryEntry[],
-  cartEntries: CartEntry[],
+  shoppingListEntries: ShoppingListEntry[],
 ): Record<string, IngredientStatus> {
   return useMemo(() => {
     const statusMap = new Map<string, IngredientStatus>();
@@ -17,19 +15,19 @@ export function useIngredientStatusMap(
     pantryEntries.forEach((entry) => {
       const current = statusMap.get(entry.ingredientId) ?? {
         inPantry: false,
-        inCart: false,
+        inShoppingList: false,
       };
       statusMap.set(entry.ingredientId, { ...current, inPantry: true });
     });
 
-    cartEntries.forEach((entry) => {
+    shoppingListEntries.forEach((entry) => {
       const current = statusMap.get(entry.ingredientId) ?? {
         inPantry: false,
-        inCart: false,
+        inShoppingList: false,
       };
-      statusMap.set(entry.ingredientId, { ...current, inCart: true });
+      statusMap.set(entry.ingredientId, { ...current, inShoppingList: true });
     });
 
     return Object.fromEntries(statusMap);
-  }, [pantryEntries, cartEntries]);
+  }, [pantryEntries, shoppingListEntries]);
 }

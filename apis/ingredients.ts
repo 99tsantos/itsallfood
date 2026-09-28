@@ -1,4 +1,5 @@
 import { request } from "./client";
+import type { BaseIngredient } from "./types";
 
 export type IngredientPrice = {
   id: string;
@@ -8,11 +9,7 @@ export type IngredientPrice = {
   updatedAt?: string;
 };
 
-export type Ingredient = {
-  id: string;
-  name: string;
-  category?: string | null;
-  unit?: string | null;
+export type Ingredient = BaseIngredient & {
   createdAt?: string;
   updatedAt?: string;
   prices?: IngredientPrice[];

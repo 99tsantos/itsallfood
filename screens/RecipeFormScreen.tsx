@@ -25,8 +25,9 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { createRecipe, updateRecipe, getRecipeById, type Recipe, type RecipeStep } from "../apis/recipes";
-import { getCategories, createCategory, type Category } from "../apis/categories";
+import { createRecipe, updateRecipe, getRecipeById } from "../apis/recipes";
+import { getCategories, createCategory } from "../apis/categories";
+import type { Category } from "../apis/types";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { useRouter } from "expo-router";
@@ -605,7 +606,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: colors.blackSoft,
     justifyContent: "center",
     paddingHorizontal: 16,
     zIndex: 10,

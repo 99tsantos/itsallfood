@@ -2,15 +2,9 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
+import type { BaseIngredient } from "../apis/types";
 
-export type IngredientCardData = {
-  id: string;
-  name: string;
-  category?: string | null;
-  unit?: string | null;
-  price?: number | null;
-  supermarket?: string | null;
-};
+export type IngredientCardData = BaseIngredient;
 
 type IngredientCardProps = {
   ingredient: IngredientCardData;

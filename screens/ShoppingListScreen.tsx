@@ -1,39 +1,29 @@
-import { MaterialIcons } from "@expo/vector-icons";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import {
-  addIngredientToCart,
-  createCart,
-  deleteCartIngredient,
-  getCart,
-  updateCartIngredient,
-  type CartEntry,
-} from "../apis/cart";
 import {
   createIngredient,
   getIngredients,
   type Ingredient,
 } from "../apis/ingredients";
 import { getPantry, type PantryEntry } from "../apis/pantry";
+import {
+  addIngredientToShoppingList,
+  createShoppingList,
+  deleteShoppingListEntry,
+  getShoppingLists,
+  updateShoppingListEntry,
+  type ShoppingListEntry,
+} from "../apis/shoppingLists";
 import IngredientList from "../components/IngredientList";
-import IngredientModal, {
-  getIngredientPriceEntriesFromForm,
-  type IngredientFormState,
-} from "../components/IngredientModal";
+import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import InventoryEntryRow from "../components/InventoryEntryRow";
+import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { type TranslationDictionary } from "../i18n";
+import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { colors } from "../theme/colors";
-
-const emptyCreateForm: IngredientFormState = {
-  name: "",
-  unit: "",
-  category: "",
-  price: "",
-  supermarket: "",
-  prices: [],
-};
 
 export default function ShoppingListScreen({
   t,
@@ -41,17 +31,21 @@ export default function ShoppingListScreen({
   t: TranslationDictionary;
 }) {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [entries, setEntries] = useState<CartEntry[]>([]);
+  const [entries, setEntries] = useState<ShoppingListEntry[]>([]);
   const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
   const [shoppingListId, setShoppingListId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(true);
-  const [submittingId, setSubmittingId] = useState<string | null>(null);
-  const [createSheetOpen, setCreateSheetOpen] = useState(false);
-  const [createForm, setCreateForm] =
-    useState<IngredientFormState>(emptyCreateForm);
-  const [submittingIngredient, setSubmittingIngredient] = useState(false);
-  const createSheetTranslateY = useRef(new Animated.Value(360)).current;
+  const {
+    createForm,
+    setCreateForm,
+    createSheetOpen,
+    submittingIngredient,
+    setSubmittingIngredient,
+    createSheetTranslateY,
+    resetCreateSheet,
+    openCreateSheet,
+  } = useIngredientCreateSheet();
 
   const loadShoppingListData = async () => {
     try {
@@ -59,7 +53,7 @@ export default function ShoppingListScreen({
 
       const [ingredientData, shoppingLists, pantryData] = await Promise.all([
         getIngredients(),
-        getCart(),
+        getShoppingLists(),
         getPantry(),
       ]);
 
@@ -69,7 +63,7 @@ export default function ShoppingListScreen({
       const existingList = shoppingLists[0];
       const currentList =
         existingList ??
-        (await createCart({ name: t.shoppingList.defaultName }));
+        (await createShoppingList({ name: t.shoppingList.defaultName }));
 
       setShoppingListId(currentList.id);
       setEntries(currentList.entries ?? []);
@@ -84,46 +78,12 @@ export default function ShoppingListScreen({
     void loadShoppingListData();
   }, []);
 
-  useEffect(() => {
-    if (!createSheetOpen) {
-      Animated.spring(createSheetTranslateY, {
-        toValue: 360,
-        useNativeDriver: true,
-        tension: 80,
-        friction: 12,
-      }).start();
-      return;
-    }
-
-    createSheetTranslateY.setValue(360);
-    Animated.spring(createSheetTranslateY, {
-      toValue: 0,
-      useNativeDriver: true,
-      tension: 80,
-      friction: 12,
-    }).start();
-  }, [createSheetOpen, createSheetTranslateY]);
-
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, entries);
 
   const knownIngredientIds = useMemo(
     () => new Set(entries.map((entry) => entry.ingredientId)),
     [entries],
   );
-
-  const resetCreateSheet = () => {
-    setCreateSheetOpen(false);
-    setCreateForm(emptyCreateForm);
-  };
-
-  const handleOpenCreateIngredientSheet = (ingredientName: string) => {
-    const trimmedName = ingredientName.trim();
-    setCreateForm({
-      ...emptyCreateForm,
-      name: trimmedName,
-    });
-    setCreateSheetOpen(true);
-  };
 
   const handleSubmitCreateIngredient = async () => {
     if (!createForm.name.trim()) {
@@ -133,32 +93,7 @@ export default function ShoppingListScreen({
     setSubmittingIngredient(true);
 
     try {
-      const normalizedPriceEntries = getIngredientPriceEntriesFromForm(
-        createForm,
-      )
-        .map(({ supermarket, price }) => ({
-          supermarket: supermarket.trim(),
-          price: Number(price),
-        }))
-        .filter(
-          (entry) =>
-            entry.supermarket &&
-            Number.isFinite(entry.price) &&
-            entry.price >= 0,
-        );
-
-      const payload = {
-        name: createForm.name.trim(),
-        unit: createForm.unit.trim() || undefined,
-        category: createForm.category.trim() || undefined,
-        prices: normalizedPriceEntries,
-        price:
-          createForm.price.trim() && Number.isFinite(Number(createForm.price))
-            ? Number(createForm.price)
-            : undefined,
-        supermarket: createForm.supermarket.trim() || undefined,
-      };
-
+      const payload = normalizeIngredientPayload(createForm);
       const createdIngredient = await createIngredient(payload);
       setIngredients((currentIngredients) => [
         createdIngredient,
@@ -194,10 +129,8 @@ export default function ShoppingListScreen({
       return;
     }
 
-    setSubmittingId(ingredient.id);
-
     try {
-      const createdEntry = await addIngredientToCart({
+      const createdEntry = await addIngredientToShoppingList({
         shoppingListId,
         ingredientId: ingredient.id,
         quantity: 1,
@@ -208,14 +141,12 @@ export default function ShoppingListScreen({
       setSearchText("");
     } catch (error) {
       console.error(error);
-    } finally {
-      setSubmittingId(null);
     }
   };
 
   const handleToggleChecked = async (entryId: string, checked: boolean) => {
     try {
-      const updatedEntry = await updateCartIngredient(entryId, {
+      const updatedEntry = await updateShoppingListEntry(entryId, {
         checked: !checked,
       });
 
@@ -233,7 +164,7 @@ export default function ShoppingListScreen({
 
   const handleRemoveEntry = async (entryId: string) => {
     try {
-      await deleteCartIngredient(entryId);
+      await deleteShoppingListEntry(entryId);
       setEntries((currentEntries) =>
         currentEntries.filter((entry) => entry.id !== entryId),
       );
@@ -251,7 +182,7 @@ export default function ShoppingListScreen({
         ingredients={ingredients}
         value={searchText}
         onChangeText={setSearchText}
-        onCreate={handleOpenCreateIngredientSheet}
+        onCreate={openCreateSheet}
         onSelect={async (ingredient) => {
           if (knownIngredientIds.has(ingredient.id)) {
             return;
@@ -283,40 +214,25 @@ export default function ShoppingListScreen({
         loading={loading}
         emptyText={t.shoppingList.emptyState}
         renderItem={(entry) => (
-          <View style={styles.listItem}>
-            <Pressable
-              onPress={() => handleToggleChecked(entry.id, entry.checked)}
-              style={[
-                styles.checkButton,
-                entry.checked && styles.checkButtonChecked,
-              ]}
-            >
-              <Text style={styles.checkButtonText}>
-                {entry.checked ? "✓" : ""}
-              </Text>
-            </Pressable>
-
-            <View style={styles.listItemText}>
-              <Text style={styles.listItemName}>
-                {entry.ingredient?.name ?? t.common.ingredientFallback}
-              </Text>
-              <Text style={styles.listItemMeta}>
-                {entry.ingredient?.category || t.common.uncategorized}
-              </Text>
-            </View>
-
-            <Pressable
-              onPress={() => handleRemoveEntry(entry.id)}
-              hitSlop={8}
-              style={styles.removeButton}
-            >
-              <MaterialIcons
-                name="close"
-                size={18}
-                color={colors.vividOrange}
-              />
-            </Pressable>
-          </View>
+          <InventoryEntryRow
+            name={entry.ingredient?.name ?? t.common.ingredientFallback}
+            meta={entry.ingredient?.category}
+            metaFallback={t.common.uncategorized}
+            onRemove={() => handleRemoveEntry(entry.id)}
+            leading={
+              <Pressable
+                onPress={() => handleToggleChecked(entry.id, entry.checked)}
+                style={[
+                  styles.checkButton,
+                  entry.checked && styles.checkButtonChecked,
+                ]}
+              >
+                <Text style={styles.checkButtonText}>
+                  {entry.checked ? "✓" : ""}
+                </Text>
+              </Pressable>
+            }
+          />
         )}
       />
     </View>
@@ -337,14 +253,6 @@ const styles = StyleSheet.create({
     color: colors.darkNavy,
     marginBottom: 16,
   },
-  listItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.offWhite,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
   checkButton: {
     width: 22,
     height: 22,
@@ -363,26 +271,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: colors.white,
-  },
-  listItemText: {
-    flex: 1,
-  },
-  listItemName: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
-  },
-  listItemMeta: {
-    marginTop: 2,
-    fontSize: 12,
-    color: colors.mutedGray,
-  },
-  removeButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: 8,
   },
 });

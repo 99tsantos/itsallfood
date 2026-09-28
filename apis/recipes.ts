@@ -1,4 +1,8 @@
 import { request } from "./client";
+import type { BaseIngredient, Category } from "./types";
+
+export type { Category };
+export type Ingredient = BaseIngredient;
 
 export type RecipeIngredient = {
   id: string;
@@ -8,26 +12,11 @@ export type RecipeIngredient = {
   ingredient?: Ingredient | null;
 };
 
-export type Ingredient = {
-  id: string;
-  name: string;
-  category?: string | null;
-  unit?: string | null;
-  price?: number | null;
-  supermarket?: string | null;
-};
-
 export type RecipeStep = {
   id: string;
   recipeId: string;
   order: number;
   text: string;
-};
-
-export type Category = {
-  id: string;
-  type: "INGREDIENT" | "RECIPE";
-  name: string;
 };
 
 export type Recipe = {

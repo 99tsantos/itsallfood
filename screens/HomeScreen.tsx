@@ -3,14 +3,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { type TranslationDictionary } from "../i18n";
+import type { TabId } from "../apis/types";
 import { colors } from "../theme/colors";
-
-type TabId =
-  | "ingredients"
-  | "shopping-list"
-  | "pantry"
-  | "recipes"
-  | "settings";
 
 type HomeScreenProps = {
   activeTab: TabId;
@@ -25,9 +19,9 @@ export default function HomeScreen({
   children,
   t,
 }: HomeScreenProps) {
-  const navIngredients: Array<{ id: TabId; icon: string; label: string }> = [
+  const navItems: Array<{ id: TabId; icon: string; label: string }> = [
     { id: "ingredients", icon: "chef-hat", label: t.nav.ingredients },
-    { id: "shopping-list", icon: "cart-outline", label: t.nav.cart },
+    { id: "shopping-list", icon: "cart-outline", label: t.nav.shoppingList },
     { id: "pantry", icon: "silverware-fork-knife", label: t.nav.pantry },
     { id: "recipes", icon: "notebook-edit-outline", label: t.nav.recipes },
     { id: "settings", icon: "cog-outline", label: t.nav.settings },
@@ -40,23 +34,23 @@ export default function HomeScreen({
       <View style={styles.screenContent}>{children}</View>
 
       <View style={styles.bottomNav}>
-        {navIngredients.map((ingredient, index) => (
+        {navItems.map((item, index) => (
           <Pressable
-            key={ingredient.id}
+            key={item.id}
             style={[
               styles.navIngredient,
-              activeTab === ingredient.id && styles.navIngredientActive,
+              activeTab === item.id && styles.navIngredientActive,
               index > 0 && styles.navIngredientWithDivider,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={ingredient.label}
-            onPress={() => onTabChange(ingredient.id)}
+            accessibilityLabel={item.label}
+            onPress={() => onTabChange(item.id)}
           >
             <MaterialCommunityIcons
-              name={ingredient.icon as any}
+              name={item.icon as any}
               size={22}
               color={
-                activeTab === ingredient.id
+                activeTab === item.id
                   ? colors.vividOrange
                   : colors.mutedGray
               }

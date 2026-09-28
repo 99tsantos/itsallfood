@@ -1,4 +1,7 @@
 import { request } from "./client";
+import type { BaseIngredient } from "./types";
+
+export type Ingredient = BaseIngredient;
 
 export type PantryEntry = {
   id: string;
@@ -6,15 +9,6 @@ export type PantryEntry = {
   quantity: number;
   addedAt: string;
   ingredient?: Ingredient | null;
-};
-
-export type Ingredient = {
-  id: string;
-  name: string;
-  category?: string | null;
-  unit?: string | null;
-  price?: number | null;
-  supermarket?: string | null;
 };
 
 export const getPantry = async (): Promise<PantryEntry[]> =>

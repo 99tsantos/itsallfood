@@ -1,18 +1,17 @@
 export const pt = {
   nav: {
     ingredients: "Ingredientes",
-    cart: "Carrinho",
+    shoppingList: "Lista de compras",
     pantry: "Dispensa",
     recipes: "Receitas",
     settings: "Definições",
   },
   screenTitles: {
     ingredients: "Ingredientes",
-    cart: "Carrinho",
+    shoppingList: "Lista de compras",
     pantry: "Dispensa",
     recipes: "Receitas",
     settings: "Definições",
-    shoppingList: "Carrinho",
   },
   settings: {
     title: "Definições",
@@ -43,6 +42,8 @@ export const pt = {
     remove: "Remover",
     instructions: "Instruções",
     servings: "Porções",
+    noStorePrices: "Sem preços de lojas ainda",
+    addPrice: "Adicionar preço",
     examples: {
       tomato: "ex.: Tomate",
       produce: "ex.: Frutas",

@@ -10,13 +10,15 @@ import {
   ActivityIndicator,
 } from "react-native";
 
-import { addIngredientToCart, getCart } from "../apis/cart";
+import {
+  addIngredientToShoppingList,
+  getShoppingLists,
+} from "../apis/shoppingLists";
 import { getPantry, type PantryEntry } from "../apis/pantry";
 import {
   deleteRecipe,
   getRecipeById,
   type Recipe,
-  type RecipeIngredient,
   updateRecipe,
 } from "../apis/recipes";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
@@ -36,8 +38,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const router = useRouter();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
-  const [cartEntries, setCartEntries] = useState<
-    Awaited<ReturnType<typeof getCart>>[number]["entries"]
+  const [shoppingListEntries, setShoppingListEntries] = useState<
+    Awaited<ReturnType<typeof getShoppingLists>>[number]["entries"]
   >([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
@@ -46,14 +48,14 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [recipeData, pantryData, cartData] = await Promise.all([
+      const [recipeData, pantryData, shoppingLists] = await Promise.all([
         getRecipeById(recipeId),
         getPantry(),
-        getCart(),
+        getShoppingLists(),
       ]);
       setRecipe(recipeData);
       setPantryEntries(pantryData);
-      setCartEntries(cartData[0]?.entries ?? []);
+      setShoppingListEntries(shoppingLists[0]?.entries ?? []);
     } catch (error) {
       console.error(error);
     } finally {
@@ -65,7 +67,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     void loadData();
   }, [recipeId]);
 
-  const ingredientStatusMap = useIngredientStatusMap(pantryEntries, cartEntries);
+  const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 
   const handleAddMissingToList = async (missing: string[]) => {
     if (!recipe) return;
@@ -76,8 +78,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
       );
       if (isMissing) {
         try {
-          await addIngredientToCart({
-            shoppingListId: cartEntries[0]?.shoppingListId ?? "",
+          await addIngredientToShoppingList({
+            shoppingListId: shoppingListEntries[0]?.shoppingListId ?? "",
             ingredientId: ri.ingredientId,
             quantity: ri.quantity ?? 1,
             checked: false,
@@ -214,7 +216,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                       <MaterialIcons name="check-circle" size={14} color={colors.successGreen} />
                     </View>
                   )}
-                  {ingredientStatusMap[ri.ingredientId]?.inCart && !ingredientStatusMap[ri.ingredientId]?.inPantry && (
+                  {ingredientStatusMap[ri.ingredientId]?.inShoppingList && !ingredientStatusMap[ri.ingredientId]?.inPantry && (
                     <View style={styles.badge}>
                       <MaterialIcons name="shopping-cart" size={14} color={colors.vividOrange} />
                     </View>

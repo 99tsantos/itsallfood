@@ -1,19 +1,16 @@
 import { request } from "./client";
+import type { Category, CategoryType } from "./types";
 
-export type Category = {
-  id: string;
-  type: "INGREDIENT" | "RECIPE";
-  name: string;
-};
+export type { Category, CategoryType };
 
-export const getCategories = async (type?: "INGREDIENT" | "RECIPE"): Promise<Category[]> => {
+export const getCategories = async (type?: CategoryType): Promise<Category[]> => {
   const params = type ? `?type=${type}` : "";
   return request<Category[]>(`/categories${params}`);
 };
 
 export const createCategory = async (payload: {
   name: string;
-  type: "INGREDIENT" | "RECIPE";
+  type: CategoryType;
 }): Promise<Category> =>
   request<Category>("/categories", {
     method: "POST",

@@ -2,16 +2,11 @@ import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { type Ingredient } from "../apis/ingredients";
+import type { IngredientStatus } from "../apis/types";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
-type IngredientStatusMap = Record<
-  string,
-  {
-    inPantry?: boolean;
-    inCart?: boolean;
-  }
->;
+type IngredientStatusMap = Record<string, IngredientStatus>;
 
 type IngredientTypeaheadProps = {
   t: TranslationDictionary;
@@ -100,7 +95,7 @@ export default function IngredientTypeahead({
           {filteredIngredients.length > 0
             ? filteredIngredients.map((ingredient) => {
                 const ingredientStatus = statusMap[ingredient.id];
-                const statusLabel = ingredientStatus?.inCart
+                const statusLabel = ingredientStatus?.inShoppingList
                   ? t.shoppingList.alreadyInList
                   : ingredientStatus?.inPantry
                     ? t.pantry.alreadyInPantry
