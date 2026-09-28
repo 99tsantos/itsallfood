@@ -1,12 +1,19 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../lib/prisma.js";
+import { Prisma } from "@prisma/client";
+
+const recipeInclude = {
+  ingredients: { include: { ingredient: true } },
+  steps: { orderBy: { order: Prisma.SortOrder.asc } },
+  category: true,
+};
 
 export async function recipesRoutes(server: FastifyInstance) {
   server.get("/recipes", async () =>
     prisma.recipe.findMany({
-      include: { ingredients: { include: { ingredient: true } } },
+      include: recipeInclude,
       orderBy: { createdAt: "desc" },
-    }),
+    })
   );
 
   server.get("/recipes/:id", async (request, reply) => {
@@ -14,7 +21,7 @@ export async function recipesRoutes(server: FastifyInstance) {
 
     const recipe = await prisma.recipe.findUnique({
       where: { id },
-      include: { ingredients: { include: { ingredient: true } } },
+      include: recipeInclude,
     });
 
     if (!recipe) {
@@ -25,36 +32,89 @@ export async function recipesRoutes(server: FastifyInstance) {
   });
 
   server.post("/recipes", async (request, reply) => {
-    const { title, instructions, servings } = (request.body ?? {}) as {
+    const {
+      title,
+      description,
+      imageUrl,
+      prepTimeMin,
+      cookTimeMin,
+      servings,
+      categoryId,
+      steps,
+    } = (request.body ?? {}) as {
       title?: string;
-      instructions?: string;
+      description?: string;
+      imageUrl?: string;
+      prepTimeMin?: number;
+      cookTimeMin?: number;
       servings?: number;
+      categoryId?: string;
+      steps?: { text: string }[];
     };
 
     if (!title || !title.trim()) {
       return reply.code(400).send({ error: "title is required" });
     }
 
-    if (!instructions || !instructions.trim()) {
-      return reply.code(400).send({ error: "instructions are required" });
+    if (!steps || steps.length === 0) {
+      return reply.code(400).send({ error: "at least one step is required" });
+    }
+
+    for (const step of steps) {
+      if (!step.text || !step.text.trim()) {
+        return reply.code(400).send({ error: "step text cannot be empty" });
+      }
+    }
+
+    if (categoryId) {
+      const category = await prisma.category.findUnique({
+        where: { id: categoryId },
+      });
+      if (!category || category.type !== "RECIPE") {
+        return reply.code(400).send({ error: "invalid category" });
+      }
     }
 
     return prisma.recipe.create({
       data: {
         title: title.trim(),
-        instructions: instructions.trim(),
+        description: description?.trim() || null,
+        imageUrl: imageUrl?.trim() || null,
+        prepTimeMin: prepTimeMin ?? null,
+        cookTimeMin: cookTimeMin ?? null,
         servings: servings ?? 2,
+        categoryId: categoryId || null,
+        steps: {
+          create: steps.map((step, index) => ({
+            text: step.text.trim(),
+            order: index,
+          })),
+        },
       },
-      include: { ingredients: { include: { ingredient: true } } },
+      include: recipeInclude,
     });
   });
 
   server.patch("/recipes/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { title, instructions, servings } = (request.body ?? {}) as {
+    const {
+      title,
+      description,
+      imageUrl,
+      prepTimeMin,
+      cookTimeMin,
+      servings,
+      categoryId,
+      steps,
+    } = (request.body ?? {}) as {
       title?: string;
-      instructions?: string;
+      description?: string;
+      imageUrl?: string;
+      prepTimeMin?: number;
+      cookTimeMin?: number;
       servings?: number;
+      categoryId?: string | null;
+      steps?: { id?: string; text: string }[];
     };
 
     const existingRecipe = await prisma.recipe.findUnique({ where: { id } });
@@ -62,20 +122,37 @@ export async function recipesRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Recipe not found" });
     }
 
+    if (categoryId) {
+      const category = await prisma.category.findUnique({
+        where: { id: categoryId },
+      });
+      if (!category || category.type !== "RECIPE") {
+        return reply.code(400).send({ error: "invalid category" });
+      }
+    }
+
     return prisma.recipe.update({
       where: { id },
       data: {
-        title:
-          title === undefined
-            ? existingRecipe.title
-            : title.trim() || existingRecipe.title,
-        instructions:
-          instructions === undefined
-            ? existingRecipe.instructions
-            : instructions.trim() || existingRecipe.instructions,
+        title: title?.trim() ?? existingRecipe.title,
+        description: description?.trim() ?? existingRecipe.description,
+        imageUrl: imageUrl?.trim() ?? existingRecipe.imageUrl,
+        prepTimeMin: prepTimeMin ?? existingRecipe.prepTimeMin,
+        cookTimeMin: cookTimeMin ?? existingRecipe.cookTimeMin,
         servings: servings ?? existingRecipe.servings,
+        categoryId: categoryId ?? existingRecipe.categoryId,
+        steps:
+          steps !== undefined
+            ? {
+                deleteMany: {},
+                create: steps.map((step, index) => ({
+                  text: step.text.trim(),
+                  order: index,
+                })),
+              }
+            : undefined,
       },
-      include: { ingredients: { include: { ingredient: true } } },
+      include: recipeInclude,
     });
   });
 

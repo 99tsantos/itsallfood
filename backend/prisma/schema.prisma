@@ -61,14 +61,52 @@ model ShoppingListEntry {
   ingredient         Ingredient         @relation(fields: [ingredientId], references: [id])
 }
 
-model Recipe {
-  id          String   @id @default(cuid())
-  title       String
-  instructions String
-  servings    Int      @default(2)
-  createdAt   DateTime @default(now())
+// NEW: Category model (shared with ingredients later)
+model Category {
+  id        String   @id @default(cuid())
+  type      String   // "INGREDIENT" | "RECIPE"
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  recipes   Recipe[]
 
-  ingredients RecipeIngredient[]
+  @@unique([type, name])
+  @@index([type])
+}
+
+// NEW: RecipeStep model (replaces old instructions string)
+model RecipeStep {
+  id        String   @id @default(cuid())
+  recipeId  String
+  order     Int
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId])
+  @@unique([recipeId, order])
+}
+
+// UPDATED: Recipe model
+model Recipe {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?        // NEW: short blurb for hub cards
+  imageUrl     String?        // NEW: optional image URL
+  prepTimeMin  Int?           // NEW: prep time in minutes
+  cookTimeMin  Int?           // NEW: cook time in minutes
+  servings     Int      @default(2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt  // NEW
+  
+  categoryId   String?        // NEW: FK to Category
+  category     Category?      @relation(fields: [categoryId], references: [id])
+  
+  ingredients  RecipeIngredient[]
+  steps        RecipeStep[]   // NEW: replaces old instructions string
 }
 
 model RecipeIngredient {
