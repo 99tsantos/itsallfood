@@ -50,6 +50,7 @@ export const createRecipe = async (payload: {
   servings?: number;
   categoryId?: string;
   steps: { text: string }[];
+  ingredients?: { ingredientId: string; quantity?: number }[];
 }): Promise<Recipe> =>
   request<Recipe>("/recipes", {
     method: "POST",
@@ -67,6 +68,7 @@ export const updateRecipe = async (
     servings?: number;
     categoryId?: string | null;
     steps?: { id?: string; text: string }[];
+    ingredients?: { ingredientId: string; quantity?: number }[];
   },
 ): Promise<Recipe> =>
   request<Recipe>(`/recipes/${id}`, {

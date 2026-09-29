@@ -8,6 +8,58 @@ const recipeInclude = {
   category: true,
 };
 
+type RecipeIngredientInput = {
+  ingredientId?: string;
+  quantity?: number;
+};
+
+const validateRecipeIngredientInputs = async (
+  ingredients: unknown,
+): Promise<
+  | { valid: false; error: string }
+  | { valid: true; value: Array<{ ingredientId: string; quantity: number }> }
+> => {
+  if (!Array.isArray(ingredients)) {
+    return { valid: false, error: "ingredients must be an array" };
+  }
+
+  const seenIngredientIds = new Set<string>();
+  const normalized: Array<{ ingredientId: string; quantity: number }> = [];
+
+  for (const item of ingredients) {
+    const ingredientId = (item as RecipeIngredientInput)?.ingredientId;
+    const quantity = (item as RecipeIngredientInput)?.quantity ?? 1;
+
+    if (!ingredientId) {
+      return { valid: false, error: "ingredientId is required" };
+    }
+
+    if (
+      typeof quantity !== "number" ||
+      !Number.isFinite(quantity) ||
+      quantity <= 0
+    ) {
+      return { valid: false, error: "quantity must be a number greater than 0" };
+    }
+
+    if (seenIngredientIds.has(ingredientId)) {
+      return { valid: false, error: "duplicate ingredient in recipe" };
+    }
+    seenIngredientIds.add(ingredientId);
+
+    const ingredient = await prisma.ingredient.findUnique({
+      where: { id: ingredientId },
+    });
+    if (!ingredient) {
+      return { valid: false, error: "ingredient not found" };
+    }
+
+    normalized.push({ ingredientId, quantity });
+  }
+
+  return { valid: true, value: normalized };
+};
+
 export async function recipesRoutes(server: FastifyInstance) {
   server.get("/recipes", async () =>
     prisma.recipe.findMany({
@@ -41,6 +93,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       servings,
       categoryId,
       steps,
+      ingredients,
     } = (request.body ?? {}) as {
       title?: string;
       description?: string;
@@ -50,6 +103,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       servings?: number;
       categoryId?: string;
       steps?: { text: string }[];
+      ingredients?: RecipeIngredientInput[];
     };
 
     if (!title || !title.trim()) {
@@ -75,6 +129,17 @@ export async function recipesRoutes(server: FastifyInstance) {
       }
     }
 
+    let normalizedIngredients:
+      | Array<{ ingredientId: string; quantity: number }>
+      | undefined;
+    if (ingredients !== undefined) {
+      const result = await validateRecipeIngredientInputs(ingredients);
+      if (!result.valid) {
+        return reply.code(400).send({ error: result.error });
+      }
+      normalizedIngredients = result.value;
+    }
+
     return prisma.recipe.create({
       data: {
         title: title.trim(),
@@ -90,6 +155,9 @@ export async function recipesRoutes(server: FastifyInstance) {
             order: index,
           })),
         },
+        ingredients: normalizedIngredients
+          ? { create: normalizedIngredients }
+          : undefined,
       },
       include: recipeInclude,
     });
@@ -106,6 +174,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       servings,
       categoryId,
       steps,
+      ingredients,
     } = (request.body ?? {}) as {
       title?: string;
       description?: string;
@@ -115,6 +184,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       servings?: number;
       categoryId?: string | null;
       steps?: { id?: string; text: string }[];
+      ingredients?: RecipeIngredientInput[];
     };
 
     const existingRecipe = await prisma.recipe.findUnique({ where: { id } });
@@ -129,6 +199,17 @@ export async function recipesRoutes(server: FastifyInstance) {
       if (!category || category.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
       }
+    }
+
+    let normalizedIngredients:
+      | Array<{ ingredientId: string; quantity: number }>
+      | undefined;
+    if (ingredients !== undefined) {
+      const result = await validateRecipeIngredientInputs(ingredients);
+      if (!result.valid) {
+        return reply.code(400).send({ error: result.error });
+      }
+      normalizedIngredients = result.value;
     }
 
     return prisma.recipe.update({
@@ -151,6 +232,13 @@ export async function recipesRoutes(server: FastifyInstance) {
                 })),
               }
             : undefined,
+        ingredients:
+          normalizedIngredients !== undefined
+            ? {
+                deleteMany: {},
+                create: normalizedIngredients,
+              }
+            : undefined,
       },
       include: recipeInclude,
     });
@@ -160,7 +248,10 @@ export async function recipesRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
 
     try {
-      await prisma.recipe.delete({ where: { id } });
+      await prisma.$transaction([
+        prisma.recipeIngredient.deleteMany({ where: { recipeId: id } }),
+        prisma.recipe.delete({ where: { id } }),
+      ]);
       return reply.code(204).send();
     } catch {
       return reply.code(404).send({ error: "Recipe not found" });

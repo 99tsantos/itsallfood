@@ -1,5 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -12,8 +12,16 @@ import {
   Platform,
 } from "react-native";
 import { createRecipe, updateRecipe, getRecipeById } from "../apis/recipes";
+import {
+  createIngredient,
+  getIngredients,
+  type Ingredient,
+} from "../apis/ingredients";
 import { getCategories, createCategory } from "../apis/categories";
 import type { Category } from "../apis/types";
+import IngredientModal from "../components/IngredientModal";
+import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
+import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { useRouter } from "expo-router";
@@ -31,6 +39,14 @@ type StepInput = {
   text: string;
 };
 
+type IngredientRow = {
+  key: string;
+  ingredientId: string | null;
+  name: string;
+  unit?: string;
+  quantity: string;
+};
+
 export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -44,11 +60,32 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [steps, setSteps] = useState<StepInput[]>([{ text: "" }]);
+  const [ingredientCatalog, setIngredientCatalog] = useState<Ingredient[]>([]);
+  const [recipeIngredients, setRecipeIngredients] = useState<IngredientRow[]>([
+    { key: "row-0", ingredientId: null, name: "", quantity: "1" },
+  ]);
+  const [focusedIngredientRow, setFocusedIngredientRow] = useState<
+    string | null
+  >(null);
+  const [pendingIngredientRowKey, setPendingIngredientRowKey] = useState<
+    string | null
+  >(null);
+  const nextIngredientRowKey = useRef(1);
   const [loading, setLoading] = useState(mode === "edit");
   const [saving, setSaving] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const {
+    createForm,
+    setCreateForm,
+    createSheetOpen,
+    submittingIngredient,
+    setSubmittingIngredient,
+    createSheetTranslateY,
+    resetCreateSheet,
+    openCreateSheet,
+  } = useIngredientCreateSheet();
 
-  // Load categories and recipe data (for edit mode)
+  // Load categories, ingredient catalog, and recipe data (for edit mode)
   useEffect(() => {
     const loadCategories = async () => {
       try {
@@ -59,6 +96,16 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
       }
     };
     loadCategories();
+
+    const loadIngredientCatalog = async () => {
+      try {
+        const ingredientData = await getIngredients();
+        setIngredientCatalog(ingredientData);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    loadIngredientCatalog();
 
     if (mode === "edit" && recipeId) {
       const loadRecipe = async () => {
@@ -72,6 +119,19 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           setServings(recipe.servings.toString());
           setCategoryId(recipe.categoryId ?? undefined);
           setSteps(recipe.steps.map((s) => ({ id: s.id, text: s.text })));
+          const loadedIngredients = recipe.ingredients.map((ri, index) => ({
+            key: `row-${index}`,
+            ingredientId: ri.ingredientId,
+            name: ri.ingredient?.name ?? "",
+            unit: ri.ingredient?.unit ?? undefined,
+            quantity: ri.quantity.toString(),
+          }));
+          setRecipeIngredients(
+            loadedIngredients.length > 0
+              ? loadedIngredients
+              : [{ key: "row-0", ingredientId: null, name: "", quantity: "1" }],
+          );
+          nextIngredientRowKey.current = loadedIngredients.length + 1;
         } catch (error) {
           console.error(error);
         } finally {
@@ -99,9 +159,129 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     });
   };
 
+  const handleAddIngredientRow = () => {
+    const key = `row-${nextIngredientRowKey.current++}`;
+    setRecipeIngredients((prev) => [
+      ...prev,
+      { key, ingredientId: null, name: "", quantity: "1" },
+    ]);
+  };
+
+  const handleRemoveIngredientRow = (key: string) => {
+    setRecipeIngredients((prev) => prev.filter((row) => row.key !== key));
+  };
+
+  const handleIngredientNameChange = (key: string, name: string) => {
+    setRecipeIngredients((prev) =>
+      prev.map((row) =>
+        row.key === key ? { ...row, name, ingredientId: null } : row,
+      ),
+    );
+  };
+
+  const handleIngredientSelect = (key: string, ingredient: Ingredient) => {
+    setRecipeIngredients((prev) =>
+      prev.map((row) =>
+        row.key === key
+          ? {
+              ...row,
+              ingredientId: ingredient.id,
+              name: ingredient.name,
+              unit: ingredient.unit ?? undefined,
+            }
+          : row,
+      ),
+    );
+    setFocusedIngredientRow(null);
+  };
+
+  const handleIngredientQuantityChange = (key: string, quantity: string) => {
+    setRecipeIngredients((prev) =>
+      prev.map((row) => (row.key === key ? { ...row, quantity } : row)),
+    );
+  };
+
+  const getIngredientSuggestions = (row: IngredientRow): Ingredient[] => {
+    const query = row.name.trim().toLowerCase();
+    if (!query) {
+      return [];
+    }
+
+    const selectedIds = new Set(
+      recipeIngredients
+        .map((item) => item.ingredientId)
+        .filter((id): id is string => id !== null),
+    );
+
+    return ingredientCatalog
+      .filter(
+        (ingredient) =>
+          ingredient.name.toLowerCase().includes(query) &&
+          !selectedIds.has(ingredient.id),
+      )
+      .slice(0, 5);
+  };
+
+  const handleCreateIngredientForRow = (key: string, name: string) => {
+    setPendingIngredientRowKey(key);
+    openCreateSheet(name);
+    setFocusedIngredientRow(null);
+  };
+
+  const handleSubmitCreateIngredient = async () => {
+    if (!createForm.name.trim()) {
+      return;
+    }
+
+    setSubmittingIngredient(true);
+
+    try {
+      const payload = normalizeIngredientPayload(createForm);
+      const createdIngredient = await createIngredient(payload);
+      setIngredientCatalog((currentIngredients) => [
+        createdIngredient,
+        ...currentIngredients.filter(
+          (ingredient) => ingredient.id !== createdIngredient.id,
+        ),
+      ]);
+      if (pendingIngredientRowKey) {
+        handleIngredientSelect(pendingIngredientRowKey, createdIngredient);
+      }
+      setPendingIngredientRowKey(null);
+      resetCreateSheet();
+    } catch (error) {
+      const existingIngredient = ingredientCatalog.find(
+        (ingredient) =>
+          ingredient.name.trim().toLowerCase() ===
+          createForm.name.trim().toLowerCase(),
+      );
+
+      if (existingIngredient) {
+        if (pendingIngredientRowKey) {
+          handleIngredientSelect(pendingIngredientRowKey, existingIngredient);
+        }
+        setPendingIngredientRowKey(null);
+        resetCreateSheet();
+        return;
+      }
+
+      console.error(error);
+    } finally {
+      setSubmittingIngredient(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!title.trim()) return;
     if (steps.some((s) => !s.text.trim())) return;
+    if (recipeIngredients.some((row) => !row.ingredientId)) return;
+    if (
+      recipeIngredients.some((row) => {
+        const quantity = parseFloat(row.quantity);
+        return !Number.isFinite(quantity) || quantity <= 0;
+      })
+    )
+      return;
 
     setSaving(true);
     try {
@@ -114,6 +294,10 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         servings: parseInt(servings, 10) || 2,
         categoryId: categoryId || undefined,
         steps: steps.map((s) => ({ text: s.text.trim() })),
+        ingredients: recipeIngredients.map((row) => ({
+          ingredientId: row.ingredientId as string,
+          quantity: parseFloat(row.quantity),
+        })),
       };
 
       if (mode === "create") {
@@ -132,7 +316,10 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const handleCreateCategory = async () => {
     if (!newCategoryName.trim()) return;
     try {
-      const cat = await createCategory({ name: newCategoryName.trim(), type: "RECIPE" });
+      const cat = await createCategory({
+        name: newCategoryName.trim(),
+        type: "RECIPE",
+      });
       setCategories((prev) => [...prev, cat]);
       setCategoryId(cat.id);
       setNewCategoryName("");
@@ -165,10 +352,18 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           {(imageUrl || imageError) && (
             <View style={styles.imagePreview}>
               {imageUrl && !imageError ? (
-                <Image source={{ uri: imageUrl }} style={styles.imagePreviewImg} resizeMode="cover" />
+                <Image
+                  source={{ uri: imageUrl }}
+                  style={styles.imagePreviewImg}
+                  resizeMode="cover"
+                />
               ) : (
                 <View style={styles.imagePlaceholder}>
-                  <MaterialIcons name="image" size={32} color={colors.mutedGray} />
+                  <MaterialIcons
+                    name="image"
+                    size={32}
+                    color={colors.mutedGray}
+                  />
                 </View>
               )}
             </View>
@@ -181,6 +376,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             value={title}
             onChangeText={setTitle}
             placeholder={t.common.examples.tomato}
+            placeholderTextColor={colors.darkNavyPlaceholder}
             autoCapitalize="words"
             autoCorrect={false}
           />
@@ -192,6 +388,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             value={description}
             onChangeText={setDescription}
             placeholder="Short description for recipe cards..."
+            placeholderTextColor={colors.darkNavyPlaceholder}
             multiline
             numberOfLines={3}
             autoCapitalize="sentences"
@@ -207,6 +404,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               setImageError(false);
             }}
             placeholder="https://example.com/image.jpg"
+            placeholderTextColor={colors.darkNavyPlaceholder}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -221,6 +419,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 value={prepTimeMin}
                 onChangeText={setPrepTimeMin}
                 placeholder="20"
+                placeholderTextColor={colors.darkNavyPlaceholder}
                 keyboardType="numeric"
               />
             </View>
@@ -231,6 +430,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 value={cookTimeMin}
                 onChangeText={setCookTimeMin}
                 placeholder="45"
+                placeholderTextColor={colors.darkNavyPlaceholder}
                 keyboardType="numeric"
               />
             </View>
@@ -241,27 +441,165 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             value={servings}
             onChangeText={setServings}
             placeholder="2"
+            placeholderTextColor={colors.darkNavyPlaceholder}
             keyboardType="numeric"
           />
 
           {/* Category */}
           <Text style={styles.label}>{t.recipes.category}</Text>
-          <Pressable style={styles.categoryInput} onPress={() => setShowCategoryModal(true)}>
-            <Text style={categoryId ? styles.categoryInputText : styles.categoryInputPlaceholder}>
+          <Pressable
+            style={styles.categoryInput}
+            onPress={() => setShowCategoryModal(true)}
+          >
+            <Text
+              style={
+                categoryId
+                  ? styles.categoryInputText
+                  : styles.categoryInputPlaceholder
+              }
+            >
               {categoryId
-                ? categories.find((c) => c.id === categoryId)?.name ?? ""
+                ? (categories.find((c) => c.id === categoryId)?.name ?? "")
                 : t.common.uncategorized}
             </Text>
-            <MaterialIcons name="chevron-right" size={20} color={colors.mutedGray} />
+            <MaterialIcons
+              name="chevron-right"
+              size={20}
+              color={colors.mutedGray}
+            />
           </Pressable>
+
+          {/* Ingredients */}
+          <View style={styles.stepsSection}>
+            <View style={styles.stepsHeader}>
+              <Text style={styles.sectionTitle}>{t.recipes.ingredients}</Text>
+              <Pressable
+                onPress={handleAddIngredientRow}
+                style={styles.addStepButton}
+              >
+                <MaterialIcons
+                  name="add"
+                  size={20}
+                  color={colors.vividOrange}
+                />
+                <Text style={styles.addStepButtonText}>
+                  {t.recipes.addIngredient}
+                </Text>
+              </Pressable>
+            </View>
+            <View style={styles.stepsList}>
+              {recipeIngredients.length === 0 ? (
+                <Text style={styles.emptyIngredients}>
+                  {t.recipes.noIngredients}
+                </Text>
+              ) : (
+                recipeIngredients.map((row) => {
+                  const suggestions = getIngredientSuggestions(row);
+                  const trimmedName = row.name.trim();
+                  const showCreateOption =
+                    trimmedName.length > 0 &&
+                    !ingredientCatalog.some(
+                      (ingredient) =>
+                        ingredient.name.toLowerCase() ===
+                        trimmedName.toLowerCase(),
+                    );
+                  const showSuggestions =
+                    focusedIngredientRow === row.key && trimmedName.length > 0;
+
+                  return (
+                    <View key={row.key} style={styles.ingredientItem}>
+                      <View style={styles.ingredientRow}>
+                        <TextInput
+                          style={styles.ingredientInput}
+                          value={row.name}
+                          onChangeText={(text) =>
+                            handleIngredientNameChange(row.key, text)
+                          }
+                          onFocus={() => setFocusedIngredientRow(row.key)}
+                          placeholder={t.recipes.ingredientPlaceholder}
+                          placeholderTextColor={colors.darkNavyPlaceholder}
+                          autoCapitalize="words"
+                          autoCorrect={false}
+                        />
+                        <TextInput
+                          style={styles.quantityInput}
+                          value={row.quantity}
+                          onChangeText={(text) =>
+                            handleIngredientQuantityChange(row.key, text)
+                          }
+                          placeholder={t.recipes.quantity}
+                          placeholderTextColor={colors.darkNavyPlaceholder}
+                          keyboardType="decimal-pad"
+                        />
+                        <Pressable
+                          onPress={() => handleRemoveIngredientRow(row.key)}
+                          style={styles.removeStep}
+                        >
+                          <MaterialIcons
+                            name="close"
+                            size={20}
+                            color={colors.vividOrange}
+                          />
+                        </Pressable>
+                      </View>
+                      {showSuggestions &&
+                        (suggestions.length > 0 || showCreateOption) && (
+                          <View style={styles.suggestions}>
+                            {suggestions.map((ingredient) => (
+                              <Pressable
+                                key={ingredient.id}
+                                onPress={() =>
+                                  handleIngredientSelect(row.key, ingredient)
+                                }
+                                style={styles.suggestionRow}
+                              >
+                                <Text style={styles.suggestionName}>
+                                  {ingredient.name}
+                                </Text>
+                                {ingredient.unit ? (
+                                  <Text style={styles.suggestionMeta}>
+                                    {ingredient.unit}
+                                  </Text>
+                                ) : null}
+                              </Pressable>
+                            ))}
+                            {showCreateOption && (
+                              <Pressable
+                                onPress={() =>
+                                  handleCreateIngredientForRow(
+                                    row.key,
+                                    trimmedName,
+                                  )
+                                }
+                                style={[styles.suggestionRow, styles.createRow]}
+                              >
+                                <Text style={styles.suggestionName}>
+                                  + {t.common.createIngredient} '{trimmedName}'
+                                </Text>
+                              </Pressable>
+                            )}
+                          </View>
+                        )}
+                    </View>
+                  );
+                })
+              )}
+            </View>
+          </View>
 
           {/* Steps */}
           <View style={styles.stepsSection}>
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
               <Pressable onPress={handleAddStep} style={styles.addStepButton}>
-                <MaterialIcons name="add" size={20} color={colors.vividOrange} />
-                <Text style={styles.addStepButtonText}>{t.recipes.addStep}</Text>
+                <MaterialIcons
+                  name="add"
+                  size={20}
+                  color={colors.vividOrange}
+                />
+                <Text style={styles.addStepButtonText}>
+                  {t.recipes.addStep}
+                </Text>
               </Pressable>
             </View>
             <View style={styles.stepsList}>
@@ -272,13 +610,21 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                     value={step.text}
                     onChangeText={(text) => handleStepTextChange(index, text)}
                     placeholder={`${index + 1}. ${t.recipes.stepPlaceholder}`}
+                    placeholderTextColor={colors.darkNavyPlaceholder}
                     autoCapitalize="sentences"
                     multiline
                     numberOfLines={2}
                   />
                   {steps.length > 1 && (
-                    <Pressable onPress={() => handleRemoveStep(index)} style={styles.removeStep}>
-                      <MaterialIcons name="close" size={20} color={colors.vividOrange} />
+                    <Pressable
+                      onPress={() => handleRemoveStep(index)}
+                      style={styles.removeStep}
+                    >
+                      <MaterialIcons
+                        name="close"
+                        size={20}
+                        color={colors.vividOrange}
+                      />
                     </Pressable>
                   )}
                 </View>
@@ -292,9 +638,17 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           <Pressable onPress={() => router.back()} style={styles.cancelButton}>
             <Text style={styles.cancelButtonText}>{t.common.close}</Text>
           </Pressable>
-          <Pressable onPress={handleSubmit} style={styles.submitButton} disabled={saving || !title.trim()}>
+          <Pressable
+            onPress={handleSubmit}
+            style={styles.submitButton}
+            disabled={saving || !title.trim()}
+          >
             <Text style={styles.submitButtonText}>
-              {saving ? t.common.saving : mode === "create" ? t.recipes.createRecipe : t.recipes.saveRecipe}
+              {saving
+                ? t.common.saving
+                : mode === "create"
+                  ? t.recipes.createRecipe
+                  : t.recipes.saveRecipe}
             </Text>
           </Pressable>
         </View>
@@ -310,20 +664,48 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               value={newCategoryName}
               onChangeText={setNewCategoryName}
               placeholder="New category name..."
+              placeholderTextColor={colors.darkNavyPlaceholder}
               autoCapitalize="words"
               autoFocus
             />
             <View style={styles.modalButtons}>
-              <Pressable onPress={() => setShowCategoryModal(false)} style={styles.cancelButton}>
+              <Pressable
+                onPress={() => setShowCategoryModal(false)}
+                style={styles.cancelButton}
+              >
                 <Text style={styles.cancelButtonText}>{t.common.close}</Text>
               </Pressable>
-              <Pressable onPress={handleCreateCategory} style={styles.submitButton} disabled={!newCategoryName.trim()}>
-                <Text style={styles.submitButtonText}>{t.common.createIngredient}</Text>
+              <Pressable
+                onPress={handleCreateCategory}
+                style={styles.submitButton}
+                disabled={!newCategoryName.trim()}
+              >
+                <Text style={styles.submitButtonText}>
+                  {t.common.createIngredient}
+                </Text>
               </Pressable>
             </View>
           </View>
         </View>
       )}
+
+      {/* Create-ingredient sheet */}
+      <IngredientModal
+        visible={createSheetOpen}
+        mode="create"
+        form={createForm}
+        onChangeField={(field, value) =>
+          setCreateForm((current) => ({ ...current, [field]: value }))
+        }
+        onClose={() => {
+          resetCreateSheet();
+          setPendingIngredientRowKey(null);
+        }}
+        onSubmit={handleSubmitCreateIngredient}
+        submitting={submittingIngredient}
+        t={t}
+        sheetTranslateY={createSheetTranslateY}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -455,6 +837,72 @@ const styles = StyleSheet.create({
   },
   removeStep: {
     padding: 4,
+  },
+  ingredientItem: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  ingredientRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  ingredientInput: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.darkNavy,
+  },
+  quantityInput: {
+    width: 64,
+    fontSize: 14,
+    color: colors.darkNavy,
+    textAlign: "center",
+    backgroundColor: colors.offWhite,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  suggestions: {
+    marginTop: 8,
+    gap: 6,
+  },
+  suggestionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    backgroundColor: colors.offWhite,
+  },
+  createRow: {
+    borderColor: colors.vividOrange,
+    backgroundColor: colors.paleOrange,
+  },
+  suggestionName: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.darkNavy,
+    flex: 1,
+  },
+  suggestionMeta: {
+    fontSize: 12,
+    color: colors.mutedGray,
+  },
+  emptyIngredients: {
+    fontSize: 14,
+    color: colors.mutedGray,
+    fontStyle: "italic",
+    textAlign: "center",
+    paddingVertical: 8,
   },
   submitButtons: {
     position: "absolute",

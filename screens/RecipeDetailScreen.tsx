@@ -200,30 +200,34 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             )}
           </View>
           <View style={styles.ingredientsList}>
-            {recipe.ingredients.map((ri) => (
-              <View key={ri.id} style={styles.ingredientRow}>
-                <View style={styles.ingredientInfo}>
-                  <Text style={styles.ingredientName}>
-                    {ri.ingredient?.name ?? t.common.ingredientFallback}
-                  </Text>
-                  <Text style={styles.ingredientQuantity}>
-                    {ri.quantity} {ri.ingredient?.unit ?? ""}
-                  </Text>
+            {recipe.ingredients.length === 0 ? (
+              <Text style={styles.noSteps}>{t.recipes.noIngredients}</Text>
+            ) : (
+              recipe.ingredients.map((ri) => (
+                <View key={ri.id} style={styles.ingredientRow}>
+                  <View style={styles.ingredientInfo}>
+                    <Text style={styles.ingredientName}>
+                      {ri.ingredient?.name ?? t.common.ingredientFallback}
+                    </Text>
+                    <Text style={styles.ingredientQuantity}>
+                      {ri.quantity} {ri.ingredient?.unit ?? ""}
+                    </Text>
+                  </View>
+                  <View style={styles.ingredientBadges}>
+                    {ingredientStatusMap[ri.ingredientId]?.inPantry && (
+                      <View style={styles.badge}>
+                        <MaterialIcons name="check-circle" size={14} color={colors.successGreen} />
+                      </View>
+                    )}
+                    {ingredientStatusMap[ri.ingredientId]?.inShoppingList && !ingredientStatusMap[ri.ingredientId]?.inPantry && (
+                      <View style={styles.badge}>
+                        <MaterialIcons name="shopping-cart" size={14} color={colors.vividOrange} />
+                      </View>
+                    )}
+                  </View>
                 </View>
-                <View style={styles.ingredientBadges}>
-                  {ingredientStatusMap[ri.ingredientId]?.inPantry && (
-                    <View style={styles.badge}>
-                      <MaterialIcons name="check-circle" size={14} color={colors.successGreen} />
-                    </View>
-                  )}
-                  {ingredientStatusMap[ri.ingredientId]?.inShoppingList && !ingredientStatusMap[ri.ingredientId]?.inPantry && (
-                    <View style={styles.badge}>
-                      <MaterialIcons name="shopping-cart" size={14} color={colors.vividOrange} />
-                    </View>
-                  )}
-                </View>
-              </View>
-            ))}
+              ))
+            )}
           </View>
         </View>
 
