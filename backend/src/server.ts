@@ -1,15 +1,46 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
-import dotenv from "dotenv";
+import { z } from "zod";
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
 import { shoppingListRoutes } from "./routes/shoppingLists.js";
 import { recipesRoutes } from "./routes/recipes.js";
 import { categoriesRoutes } from "./routes/categories.js";
 
-dotenv.config();
-
 const server = Fastify({ logger: true });
+
+const prismaErrorCode = (error: unknown): string | null => {
+  if (error instanceof Error && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === "string" ? code : null;
+  }
+  return null;
+};
+
+server.setErrorHandler((error, _request, reply) => {
+  if (error instanceof z.ZodError) {
+    return reply.code(400).send({
+      error: "Invalid request",
+      issues: error.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const code = prismaErrorCode(error);
+  if (code === "P2025") {
+    return reply.code(404).send({ error: "Not found" });
+  }
+  if (code === "P2002") {
+    return reply.code(409).send({ error: "Already exists" });
+  }
+  if (code === "P2003") {
+    return reply.code(400).send({ error: "Invalid reference" });
+  }
+
+  throw error;
+});
 
 await server.register(cors, {
   origin: (origin: string | undefined, cb) => {

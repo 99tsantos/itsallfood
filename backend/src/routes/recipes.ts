@@ -1,6 +1,16 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { Prisma } from "@prisma/client";
+
+const createRecipeIngredientSchema = z.object({
+  ingredientId: z.string().min(1),
+  quantity: z.number().positive().default(1),
+});
+
+const updateRecipeIngredientSchema = z.object({
+  quantity: z.number().positive(),
+});
 
 const recipeInclude = {
   ingredients: { include: { ingredient: true } },
@@ -247,33 +257,21 @@ export async function recipesRoutes(server: FastifyInstance) {
   server.delete("/recipes/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.$transaction([
-        prisma.recipeIngredient.deleteMany({ where: { recipeId: id } }),
-        prisma.recipe.delete({ where: { id } }),
-      ]);
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Recipe not found" });
-    }
+    await prisma.recipe.delete({ where: { id } });
+    return reply.code(204).send();
   });
 
-  server.post("/recipes/:recipeId/ingredients", async (request, reply) => {
+  server.post("/recipes/:recipeId/ingredients", async (request) => {
     const { recipeId } = request.params as { recipeId: string };
-    const { ingredientId, quantity } = (request.body ?? {}) as {
-      ingredientId?: string;
-      quantity?: number;
-    };
-
-    if (!ingredientId) {
-      return reply.code(400).send({ error: "ingredientId is required" });
-    }
+    const { ingredientId, quantity } = createRecipeIngredientSchema.parse(
+      request.body ?? {},
+    );
 
     return prisma.recipeIngredient.create({
       data: {
         recipeId,
         ingredientId,
-        quantity: quantity ?? 1,
+        quantity,
       },
       include: { ingredient: true },
     });
@@ -281,11 +279,9 @@ export async function recipesRoutes(server: FastifyInstance) {
 
   server.patch("/recipe-ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { quantity } = (request.body ?? {}) as { quantity?: number };
-
-    if (typeof quantity !== "number") {
-      return reply.code(400).send({ error: "quantity must be a number" });
-    }
+    const { quantity } = updateRecipeIngredientSchema.parse(
+      request.body ?? {},
+    );
 
     const existingIngredient = await prisma.recipeIngredient.findUnique({
       where: { id },
@@ -305,11 +301,7 @@ export async function recipesRoutes(server: FastifyInstance) {
   server.delete("/recipe-ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.recipeIngredient.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Recipe ingredient not found" });
-    }
+    await prisma.recipeIngredient.delete({ where: { id } });
+    return reply.code(204).send();
   });
 }

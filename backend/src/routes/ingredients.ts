@@ -12,37 +12,26 @@ type IngredientPriceInput = {
   price?: number | string;
 };
 
-const normalizePriceInputs = (
-  prices: IngredientPriceInput[] | undefined,
-  fallbackPriceValue?: number | null,
-  fallbackSupermarketValue?: string | null,
-) => {
+export const parsePriceValue = (value: unknown): number | null => {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const normalized = String(value).trim().replace(",", ".");
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+};
+
+const normalizePriceInputs = (prices: IngredientPriceInput[] | undefined) => {
   const entries: Array<{ supermarket: string; price: number }> = [];
 
   for (const item of prices ?? []) {
     const supermarket = item.supermarket?.trim();
-    const numericPrice = Number(item.price);
+    const numericPrice = parsePriceValue(item.price);
 
-    if (!supermarket || !Number.isFinite(numericPrice)) {
+    if (!supermarket || numericPrice === null) {
       continue;
     }
 
     entries.push({ supermarket, price: numericPrice });
-  }
-
-  const normalizedFallbackSupermarket = fallbackSupermarketValue?.trim();
-  const fallbackNumber =
-    typeof fallbackPriceValue === "number" ? fallbackPriceValue : null;
-
-  if (
-    normalizedFallbackSupermarket &&
-    fallbackNumber !== null &&
-    Number.isFinite(fallbackNumber)
-  ) {
-    entries.push({
-      supermarket: normalizedFallbackSupermarket,
-      price: fallbackNumber,
-    });
   }
 
   return entries;
@@ -114,10 +103,10 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       supermarket: string;
     };
     const { price } = (request.body ?? {}) as { price?: number | string };
-    const parsedPrice = Number(price);
+    const parsedPrice = parsePriceValue(price);
     const normalizedSupermarket = supermarket.trim();
 
-    if (!normalizedSupermarket || !Number.isFinite(parsedPrice)) {
+    if (!normalizedSupermarket || parsedPrice === null) {
       return reply
         .code(400)
         .send({ error: "A valid supermarket and price are required" });
@@ -145,14 +134,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   });
 
   server.post("/ingredients", async (request, reply) => {
-    const { name, unit, category, categoryId, price, supermarket, prices } =
+    const { name, unit, category, categoryId, prices } =
       (request.body ?? {}) as {
         name?: string;
-        unit?: string;
-        category?: string;
+        unit?: string | null;
+        category?: string | null;
         categoryId?: string | null;
-        price?: number | null;
-        supermarket?: string | null;
         prices?: IngredientPriceInput[];
       };
 
@@ -195,11 +182,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
         include: { prices: { orderBy: { supermarket: "asc" } } },
       });
 
-      const normalizedPrices = normalizePriceInputs(
-        prices,
-        price ?? null,
-        supermarket ?? null,
-      );
+      const normalizedPrices = normalizePriceInputs(prices);
 
       if (normalizedPrices.length > 0) {
         await saveIngredientPrices(createdIngredient.id, normalizedPrices);
@@ -219,14 +202,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
   server.patch("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name, unit, category, categoryId, price, supermarket, prices } =
+    const { name, unit, category, categoryId, prices } =
       (request.body ?? {}) as {
         name?: string;
-        unit?: string;
-        category?: string;
+        unit?: string | null;
+        category?: string | null;
         categoryId?: string | null;
-        price?: number | null;
-        supermarket?: string | null;
         prices?: IngredientPriceInput[];
       };
 
@@ -268,14 +249,23 @@ export async function ingredientsRoutes(server: FastifyInstance) {
           name: nextName || existingIngredient.name,
           nameKey: nextNameKey ?? existingIngredient.nameKey,
           unit:
-            unit === undefined || unit === null
+            unit === undefined
               ? existingIngredient.unit
-              : unit.trim() || null,
+              : unit === null
+                ? null
+                : unit.trim() || null,
           category:
-            category === undefined || category === null
+            category === undefined
               ? existingIngredient.category
-              : category.trim() || null,
-          categoryId: categoryId === undefined ? existingIngredient.categoryId : categoryId,
+              : category === null
+                ? null
+                : category.trim() || null,
+          categoryId:
+            categoryId === undefined
+              ? existingIngredient.categoryId
+              : categoryId === null || categoryId === ""
+                ? null
+                : categoryId,
         },
         include: { prices: { orderBy: { supermarket: "asc" } } },
       });
@@ -286,11 +276,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       throw error;
     }
 
-    const normalizedPrices = normalizePriceInputs(
-      prices,
-      price ?? null,
-      supermarket ?? null,
-    );
+    const normalizedPrices = normalizePriceInputs(prices);
 
     if (normalizedPrices.length > 0) {
       await saveIngredientPrices(id, normalizedPrices);
@@ -309,6 +295,13 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       await prisma.ingredient.delete({ where: { id } });
       return reply.code(204).send();
     } catch (error) {
+      if (
+        error instanceof Error &&
+        "code" in error &&
+        (error as { code: string }).code === "P2025"
+      ) {
+        return reply.code(404).send({ error: "Ingredient not found" });
+      }
       return reply.code(400).send({
         error:
           "Ingredient could not be deleted because it is still linked to other data.",

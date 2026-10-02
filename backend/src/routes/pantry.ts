@@ -1,5 +1,15 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+
+const createPantryEntrySchema = z.object({
+  ingredientId: z.string().min(1),
+  quantity: z.number().positive().default(1),
+});
+
+const updatePantryEntrySchema = z.object({
+  quantity: z.number().positive(),
+});
 
 export async function pantryRoutes(server: FastifyInstance) {
   server.get("/pantry", async () =>
@@ -24,29 +34,20 @@ export async function pantryRoutes(server: FastifyInstance) {
     return entry;
   });
 
-  server.post("/pantry", async (request, reply) => {
-    const { ingredientId, quantity } = (request.body ?? {}) as {
-      ingredientId?: string;
-      quantity?: number;
-    };
-
-    if (!ingredientId) {
-      return reply.code(400).send({ error: "ingredientId is required" });
-    }
+  server.post("/pantry", async (request) => {
+    const { ingredientId, quantity } = createPantryEntrySchema.parse(
+      request.body ?? {},
+    );
 
     return prisma.pantryEntry.create({
-      data: { ingredientId, quantity: quantity ?? 1 },
+      data: { ingredientId, quantity },
       include: { ingredient: true },
     });
   });
 
   server.patch("/pantry/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { quantity } = (request.body ?? {}) as { quantity?: number };
-
-    if (typeof quantity !== "number") {
-      return reply.code(400).send({ error: "quantity must be a number" });
-    }
+    const { quantity } = updatePantryEntrySchema.parse(request.body ?? {});
 
     const existingEntry = await prisma.pantryEntry.findUnique({
       where: { id },
@@ -65,11 +66,7 @@ export async function pantryRoutes(server: FastifyInstance) {
   server.delete("/pantry/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.pantryEntry.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Pantry entry not found" });
-    }
+    await prisma.pantryEntry.delete({ where: { id } });
+    return reply.code(204).send();
   });
 }

@@ -1,5 +1,12 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+
+const createShoppingListEntrySchema = z.object({
+  shoppingListId: z.string().min(1),
+  ingredientId: z.string().min(1),
+  quantity: z.number().positive().default(1),
+});
 
 export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists", async () =>
@@ -62,33 +69,19 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   server.delete("/shopping-lists/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.shoppingList.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Shopping list not found" });
-    }
+    await prisma.shoppingList.delete({ where: { id } });
+    return reply.code(204).send();
   });
 
-  server.post("/shopping-list-entries", async (request, reply) => {
-    const { shoppingListId, ingredientId, quantity } = (request.body ??
-      {}) as {
-      shoppingListId?: string;
-      ingredientId?: string;
-      quantity?: number;
-    };
-
-    if (!shoppingListId || !ingredientId) {
-      return reply
-        .code(400)
-        .send({ error: "shoppingListId and ingredientId are required" });
-    }
+  server.post("/shopping-list-entries", async (request) => {
+    const { shoppingListId, ingredientId, quantity } =
+      createShoppingListEntrySchema.parse(request.body ?? {});
 
     return prisma.shoppingListEntry.create({
       data: {
         shoppingListId,
         ingredientId,
-        quantity: quantity ?? 1,
+        quantity,
         checked: false,
       },
       include: { ingredient: true },
@@ -127,11 +120,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   server.delete("/shopping-list-entries/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.shoppingListEntry.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Shopping list entry not found" });
-    }
+    await prisma.shoppingListEntry.delete({ where: { id } });
+    return reply.code(204).send();
   });
 }
