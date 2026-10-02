@@ -28,7 +28,7 @@ import InventoryEntryRow from "../components/InventoryEntryRow";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { normalizeName } from "../lib/normalizeName";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { colors } from "../theme/colors";
 

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { type PantryEntry } from "../apis/pantry";
-import { type ShoppingListEntry } from "../apis/shoppingLists";
+import type { PantryEntry } from "../apis/pantry";
+import type { ShoppingListEntry } from "../apis/shoppingLists";
 import type { IngredientStatus } from "../apis/types";
 
 export type { IngredientStatus };

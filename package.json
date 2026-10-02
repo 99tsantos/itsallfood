@@ -14,7 +14,7 @@
     "dev:be:db": "npm run db:setup && npm run dev:be",
     "start:all": "node scripts/start-all.js",
     "lint": "biome lint .",
-    "lint:fix": "biome lint . --apply",
+    "lint:fix": "biome lint . --write",
     "format": "biome format . --write",
     "check": "biome check ."
   },

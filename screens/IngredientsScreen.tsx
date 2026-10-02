@@ -19,7 +19,7 @@ import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import {
   emptyIngredientForm,
   normalizeIngredientPayload,

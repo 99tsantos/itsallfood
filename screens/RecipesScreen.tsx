@@ -10,7 +10,7 @@ import {
   type Recipe,
 } from "../apis/recipes";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { formatTotalTime } from "../lib/formatTime";
 import { useWindowDimensions } from "react-native";

@@ -24,7 +24,7 @@ import IngredientTypeahead from "../components/IngredientTypeahead";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { useRouter } from "expo-router";
 

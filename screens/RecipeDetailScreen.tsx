@@ -22,7 +22,7 @@ import {
   updateRecipe,
 } from "../apis/recipes";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { formatTotalTime } from "../lib/formatTime";
 import { useRouter } from "expo-router";

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
-import { type LanguageCode, type TranslationDictionary } from "../i18n";
+import type { LanguageCode, TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 type SettingsScreenProps = {

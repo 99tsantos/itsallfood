@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import CategoryCombobox from "./CategoryCombobox";
 
