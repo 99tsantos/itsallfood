@@ -58,6 +58,8 @@ export const en = {
     emptyState: "Your shopping list is empty.",
     createWithName: "Create '{name}'",
     alreadyInList: "On list",
+    finishList: "Finish",
+    finishing: "Finishing...",
   },
   pantry: {
     sectionTitle: "In my pantry",

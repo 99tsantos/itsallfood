@@ -14,18 +14,13 @@ import {
   addIngredientToShoppingList,
   getShoppingLists,
 } from "../apis/shoppingLists";
-import {
-  createPantryEntry,
-  getPantry,
-  type PantryEntry,
-} from "../apis/pantry";
+import { getPantry, type PantryEntry } from "../apis/pantry";
 import {
   deleteRecipe,
   getRecipeById,
   type Recipe,
   updateRecipe,
 } from "../apis/recipes";
-import IngredientStatusIcon from "../components/IngredientStatusIcon";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
@@ -97,35 +92,6 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
       }
     }
     void loadData();
-  };
-
-  const handleQuickAddToPantry = async (ingredientId: string) => {
-    try {
-      const createdEntry = await createPantryEntry({
-        ingredientId,
-        quantity: 1,
-      });
-      setPantryEntries((current) => [createdEntry, ...current]);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const handleQuickAddToShoppingList = async (
-    ingredientId: string,
-    quantity?: number,
-  ) => {
-    if (!shoppingListId) return;
-    try {
-      const createdEntry = await addIngredientToShoppingList({
-        shoppingListId,
-        ingredientId,
-        quantity: quantity ?? 1,
-      });
-      setShoppingListEntries((current) => [createdEntry, ...current]);
-    } catch (error) {
-      console.error(error);
-    }
   };
 
   const handleDeleteRecipe = async () => {
@@ -249,23 +215,6 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                       {ri.quantity} {ri.ingredient?.unit ?? ""}
                     </Text>
                   </View>
-                  <IngredientStatusIcon
-                    status={
-                      ingredientStatusMap[ri.ingredientId] ?? {
-                        inPantry: false,
-                        inShoppingList: false,
-                      }
-                    }
-                    onAddToPantry={() =>
-                      handleQuickAddToPantry(ri.ingredientId)
-                    }
-                    onAddToShoppingList={() =>
-                      handleQuickAddToShoppingList(
-                        ri.ingredientId,
-                        ri.quantity ?? 1,
-                      )
-                    }
-                  />
                 </View>
               ))
             )}

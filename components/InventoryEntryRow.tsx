@@ -7,10 +7,10 @@ import { colors } from "../theme/colors";
 type InventoryEntryRowProps = {
   name: string;
   meta?: string | null;
-  metaFallback: string;
+  metaFallback?: string;
   onRemove: () => void;
   leading?: ReactNode;
-  trailing?: ReactNode;
+  checked?: boolean;
 };
 
 export default function InventoryEntryRow({
@@ -19,16 +19,16 @@ export default function InventoryEntryRow({
   metaFallback,
   onRemove,
   leading,
-  trailing,
+  checked = false,
 }: InventoryEntryRowProps) {
+  const metaText = meta || metaFallback;
   return (
     <View style={styles.listItem}>
       {leading}
       <View style={styles.listItemText}>
-        <Text style={styles.listItemName}>{name}</Text>
-        <Text style={styles.listItemMeta}>{meta || metaFallback}</Text>
+        <Text style={[styles.listItemName, checked && styles.listItemNameChecked]}>{name}</Text>
+        {metaText ? <Text style={styles.listItemMeta}>{metaText}</Text> : null}
       </View>
-      {trailing}
       <Pressable onPress={onRemove} hitSlop={8} style={styles.removeButton}>
         <MaterialIcons name="close" size={18} color={colors.vividOrange} />
       </Pressable>
@@ -52,6 +52,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     color: colors.darkNavy,
+  },
+  listItemNameChecked: {
+    textDecorationLine: "line-through",
+    color: colors.mutedGray,
   },
   listItemMeta: {
     marginTop: 2,

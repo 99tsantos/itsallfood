@@ -6,7 +6,12 @@ import {
   getIngredients,
   type Ingredient,
 } from "../apis/ingredients";
-import { createPantryEntry, getPantry, type PantryEntry } from "../apis/pantry";
+import {
+  createPantryEntry,
+  getPantry,
+  updatePantryEntry,
+  type PantryEntry,
+} from "../apis/pantry";
 import {
   addIngredientToShoppingList,
   createShoppingList,
@@ -17,7 +22,6 @@ import {
 } from "../apis/shoppingLists";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
-import IngredientStatusIcon from "../components/IngredientStatusIcon";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
@@ -38,6 +42,7 @@ export default function ShoppingListScreen({
   const [shoppingListId, setShoppingListId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(true);
+  const [finishing, setFinishing] = useState(false);
   const {
     createForm,
     setCreateForm,
@@ -174,21 +179,82 @@ export default function ShoppingListScreen({
     }
   };
 
-  const handleQuickAddToPantry = async (ingredientId: string) => {
+  const checkedCount = entries.filter((entry) => entry.checked).length;
+
+  const handleFinishList = async () => {
+    const checkedEntries = entries.filter((entry) => entry.checked);
+    if (checkedEntries.length === 0 || finishing) {
+      return;
+    }
+
+    setFinishing(true);
+
     try {
-      const createdEntry = await createPantryEntry({
-        ingredientId,
-        quantity: 1,
-      });
-      setPantryEntries((current) => [createdEntry, ...current]);
+      let nextPantry = [...pantryEntries];
+
+      for (const entry of checkedEntries) {
+        const quantity = entry.quantity ?? 1;
+        const existingIndex = nextPantry.findIndex(
+          (pantryEntry) => pantryEntry.ingredientId === entry.ingredientId,
+        );
+
+        if (existingIndex >= 0) {
+          const updatedEntry = await updatePantryEntry(
+            nextPantry[existingIndex].id,
+            { quantity: nextPantry[existingIndex].quantity + quantity },
+          );
+          nextPantry[existingIndex] = updatedEntry;
+        } else {
+          const createdEntry = await createPantryEntry({
+            ingredientId: entry.ingredientId,
+            quantity,
+          });
+          nextPantry = [createdEntry, ...nextPantry];
+        }
+      }
+
+      for (const entry of checkedEntries) {
+        await deleteShoppingListEntry(entry.id);
+      }
+
+      setPantryEntries(nextPantry);
+      setEntries((currentEntries) =>
+        currentEntries.filter((entry) => !entry.checked),
+      );
     } catch (error) {
       console.error(error);
+    } finally {
+      setFinishing(false);
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.screenTitles.shoppingList}</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>{t.screenTitles.shoppingList}</Text>
+        <Pressable
+          onPress={handleFinishList}
+          disabled={checkedCount === 0 || finishing}
+          style={[
+            styles.finishButton,
+            (checkedCount === 0 || finishing) && styles.finishButtonDisabled,
+          ]}
+        >
+          <Text
+            style={[
+              styles.finishButtonText,
+              (checkedCount === 0 || finishing) &&
+                styles.finishButtonTextDisabled,
+            ]}
+          >
+            {finishing
+              ? t.shoppingList.finishing
+              : checkedCount > 0
+                ? `${t.shoppingList.finishList} (${checkedCount})`
+                : t.shoppingList.finishList}
+          </Text>
+        </Pressable>
+      </View>
 
       <IngredientTypeahead
         t={t}
@@ -230,22 +296,8 @@ export default function ShoppingListScreen({
         renderItem={(entry) => (
           <InventoryEntryRow
             name={entry.ingredient?.name ?? t.common.ingredientFallback}
-            meta={entry.ingredient?.category}
-            metaFallback={t.common.uncategorized}
             onRemove={() => handleRemoveEntry(entry.id)}
-            trailing={
-              <IngredientStatusIcon
-                status={
-                  ingredientStatusMap[entry.ingredientId] ?? {
-                    inPantry: false,
-                    inShoppingList: true,
-                  }
-                }
-                onAddToPantry={() =>
-                  handleQuickAddToPantry(entry.ingredientId)
-                }
-              />
-            }
+            checked={entry.checked}
             leading={
               <Pressable
                 onPress={() => handleToggleChecked(entry.id, entry.checked)}
@@ -278,12 +330,34 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "700",
     color: colors.darkNavy,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 16,
+  },
+  finishButton: {
+    backgroundColor: colors.vividOrange,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  finishButtonDisabled: {
+    backgroundColor: colors.dividerGray,
+  },
+  finishButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.white,
+  },
+  finishButtonTextDisabled: {
+    color: colors.mutedGray,
   },
   checkButton: {
     width: 22,
     height: 22,
-    borderRadius: 11,
+    borderRadius: 6,
     borderWidth: 1.5,
     borderColor: colors.vividOrange,
     backgroundColor: colors.white,
