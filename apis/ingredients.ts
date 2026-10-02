@@ -27,8 +27,6 @@ export type IngredientInput = {
   category?: string | null;
   categoryId?: string | null;
   prices?: IngredientPriceInput[];
-  price?: number | null;
-  supermarket?: string | null;
 };
 
 export const getIngredients = async (): Promise<Ingredient[]> =>

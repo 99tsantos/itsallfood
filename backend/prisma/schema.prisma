@@ -46,6 +46,7 @@ model PantryEntry {
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
+  @@unique([ingredientId])
   @@index([ingredientId])
 }
 
@@ -65,9 +66,10 @@ model ShoppingListEntry {
   checked        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
-  shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id])
+  shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
   ingredient   Ingredient   @relation(fields: [ingredientId], references: [id])
 
+  @@unique([shoppingListId, ingredientId])
   @@index([shoppingListId])
   @@index([ingredientId])
 }
@@ -133,9 +135,10 @@ model RecipeIngredient {
   ingredientId String
   quantity     Float  @default(1)
 
-  recipe     Recipe     @relation(fields: [recipeId], references: [id])
+  recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
+  @@unique([recipeId, ingredientId])
   @@index([recipeId])
   @@index([ingredientId])
 }
