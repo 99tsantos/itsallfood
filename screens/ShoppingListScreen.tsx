@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 
 import {
   createIngredient,
@@ -54,7 +55,7 @@ export default function ShoppingListScreen({
     openCreateSheet,
   } = useIngredientCreateSheet();
 
-  const loadShoppingListData = async () => {
+  const loadShoppingListData = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -79,11 +80,13 @@ export default function ShoppingListScreen({
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
-  useEffect(() => {
-    void loadShoppingListData();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      void loadShoppingListData();
+    }, [loadShoppingListData]),
+  );
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, entries);
 
@@ -190,7 +193,8 @@ export default function ShoppingListScreen({
     setFinishing(true);
 
     try {
-      let nextPantry = [...pantryEntries];
+      const freshPantry = await getPantry();
+      let nextPantry = [...freshPantry];
 
       for (const entry of checkedEntries) {
         const quantity = entry.quantity ?? 1;

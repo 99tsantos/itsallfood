@@ -1,6 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect } from "expo-router";
 
 import {
   createIngredient,
@@ -47,7 +48,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     openCreateSheet,
   } = useIngredientCreateSheet();
 
-  const loadPantryData = async () => {
+  const loadPantryData = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -65,11 +66,13 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    void loadPantryData();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadPantryData();
+    }, [loadPantryData]),
+  );
 
   const ingredientStatusMap = useIngredientStatusMap(
     entries,
