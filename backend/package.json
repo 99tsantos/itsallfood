@@ -10,9 +10,10 @@
     "prestart": "node node_modules/.bin/prisma generate",
     "start": "node ./dist/server.js",
     "prisma:generate": "npx prisma generate",
+    "prisma:deploy": "npx prisma migrate deploy",
     "prisma:push": "npx prisma db push",
     "prisma:studio": "npx prisma studio",
-    "prisma:migrate": "npx prisma migrate dev --name init"
+    "prisma:migrate": "npx prisma migrate dev"
   },
   "dependencies": {
     "@types/node": "^22.10.2",
