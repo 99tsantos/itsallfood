@@ -7,6 +7,7 @@ export const emptyIngredientForm: IngredientFormState = {
   name: "",
   unit: "",
   category: "",
+  categoryId: "",
   price: "",
   supermarket: "",
   prices: [],
@@ -29,6 +30,7 @@ export const normalizeIngredientPayload = (form: IngredientFormState) => {
     name: form.name.trim(),
     unit: form.unit.trim() || undefined,
     category: form.category.trim() || undefined,
+    categoryId: form.categoryId.trim() || undefined,
     prices: normalizedPriceEntries,
     price:
       form.price.trim() && Number.isFinite(Number(form.price))

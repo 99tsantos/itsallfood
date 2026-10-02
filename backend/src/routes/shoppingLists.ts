@@ -71,12 +71,11 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   });
 
   server.post("/shopping-list-entries", async (request, reply) => {
-    const { shoppingListId, ingredientId, quantity, checked } = (request.body ??
+    const { shoppingListId, ingredientId, quantity } = (request.body ??
       {}) as {
       shoppingListId?: string;
       ingredientId?: string;
       quantity?: number;
-      checked?: boolean;
     };
 
     if (!shoppingListId || !ingredientId) {
@@ -90,7 +89,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         shoppingListId,
         ingredientId,
         quantity: quantity ?? 1,
-        checked: checked ?? false,
+        checked: false,
       },
       include: { ingredient: true },
     });

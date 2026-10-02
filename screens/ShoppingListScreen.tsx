@@ -6,7 +6,7 @@ import {
   getIngredients,
   type Ingredient,
 } from "../apis/ingredients";
-import { getPantry, type PantryEntry } from "../apis/pantry";
+import { createPantryEntry, getPantry, type PantryEntry } from "../apis/pantry";
 import {
   addIngredientToShoppingList,
   createShoppingList,
@@ -17,10 +17,12 @@ import {
 } from "../apis/shoppingLists";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
+import IngredientStatusIcon from "../components/IngredientStatusIcon";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
+import { normalizeName } from "../lib/normalizeName";
 import { type TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { colors } from "../theme/colors";
@@ -107,8 +109,8 @@ export default function ShoppingListScreen({
     } catch (error) {
       const existingIngredient = ingredients.find(
         (ingredient) =>
-          ingredient.name.trim().toLowerCase() ===
-          createForm.name.trim().toLowerCase(),
+          normalizeName(ingredient.name) ===
+          normalizeName(createForm.name),
       );
 
       if (existingIngredient) {
@@ -134,7 +136,6 @@ export default function ShoppingListScreen({
         shoppingListId,
         ingredientId: ingredient.id,
         quantity: 1,
-        checked: false,
       });
 
       setEntries((currentEntries) => [createdEntry, ...currentEntries]);
@@ -173,6 +174,18 @@ export default function ShoppingListScreen({
     }
   };
 
+  const handleQuickAddToPantry = async (ingredientId: string) => {
+    try {
+      const createdEntry = await createPantryEntry({
+        ingredientId,
+        quantity: 1,
+      });
+      setPantryEntries((current) => [createdEntry, ...current]);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{t.screenTitles.shoppingList}</Text>
@@ -183,6 +196,7 @@ export default function ShoppingListScreen({
         value={searchText}
         onChangeText={setSearchText}
         onCreate={openCreateSheet}
+        context="shopping-list"
         onSelect={async (ingredient) => {
           if (knownIngredientIds.has(ingredient.id)) {
             return;
@@ -219,6 +233,19 @@ export default function ShoppingListScreen({
             meta={entry.ingredient?.category}
             metaFallback={t.common.uncategorized}
             onRemove={() => handleRemoveEntry(entry.id)}
+            trailing={
+              <IngredientStatusIcon
+                status={
+                  ingredientStatusMap[entry.ingredientId] ?? {
+                    inPantry: false,
+                    inShoppingList: true,
+                  }
+                }
+                onAddToPantry={() =>
+                  handleQuickAddToPantry(entry.ingredientId)
+                }
+              />
+            }
             leading={
               <Pressable
                 onPress={() => handleToggleChecked(entry.id, entry.checked)}

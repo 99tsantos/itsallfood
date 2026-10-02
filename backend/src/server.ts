@@ -23,7 +23,7 @@ await server.register(cors, {
       return;
     }
 
-    cb(null, true);
+    cb(new Error("Not allowed by CORS"), false);
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Accept"],

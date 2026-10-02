@@ -34,6 +34,7 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   name: ingredient?.name ?? "",
   unit: ingredient?.unit ?? "",
   category: ingredient?.category ?? "",
+  categoryId: ingredient?.categoryId ?? "",
   price: "",
   supermarket: "",
   prices:

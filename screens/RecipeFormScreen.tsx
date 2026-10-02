@@ -20,8 +20,10 @@ import {
 import { getCategories, createCategory } from "../apis/categories";
 import type { Category } from "../apis/types";
 import IngredientModal from "../components/IngredientModal";
+import IngredientTypeahead from "../components/IngredientTypeahead";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
+import { normalizeName } from "../lib/normalizeName";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { useRouter } from "expo-router";
@@ -64,9 +66,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const [recipeIngredients, setRecipeIngredients] = useState<IngredientRow[]>([
     { key: "row-0", ingredientId: null, name: "", quantity: "1" },
   ]);
-  const [focusedIngredientRow, setFocusedIngredientRow] = useState<
-    string | null
-  >(null);
   const [pendingIngredientRowKey, setPendingIngredientRowKey] = useState<
     string | null
   >(null);
@@ -192,7 +191,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           : row,
       ),
     );
-    setFocusedIngredientRow(null);
   };
 
   const handleIngredientQuantityChange = (key: string, quantity: string) => {
@@ -201,31 +199,9 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     );
   };
 
-  const getIngredientSuggestions = (row: IngredientRow): Ingredient[] => {
-    const query = row.name.trim().toLowerCase();
-    if (!query) {
-      return [];
-    }
-
-    const selectedIds = new Set(
-      recipeIngredients
-        .map((item) => item.ingredientId)
-        .filter((id): id is string => id !== null),
-    );
-
-    return ingredientCatalog
-      .filter(
-        (ingredient) =>
-          ingredient.name.toLowerCase().includes(query) &&
-          !selectedIds.has(ingredient.id),
-      )
-      .slice(0, 5);
-  };
-
   const handleCreateIngredientForRow = (key: string, name: string) => {
     setPendingIngredientRowKey(key);
     openCreateSheet(name);
-    setFocusedIngredientRow(null);
   };
 
   const handleSubmitCreateIngredient = async () => {
@@ -252,8 +228,8 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     } catch (error) {
       const existingIngredient = ingredientCatalog.find(
         (ingredient) =>
-          ingredient.name.trim().toLowerCase() ===
-          createForm.name.trim().toLowerCase(),
+          normalizeName(ingredient.name) ===
+          normalizeName(createForm.name),
       );
 
       if (existingIngredient) {
@@ -494,33 +470,30 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 </Text>
               ) : (
                 recipeIngredients.map((row) => {
-                  const suggestions = getIngredientSuggestions(row);
-                  const trimmedName = row.name.trim();
-                  const showCreateOption =
-                    trimmedName.length > 0 &&
-                    !ingredientCatalog.some(
-                      (ingredient) =>
-                        ingredient.name.toLowerCase() ===
-                        trimmedName.toLowerCase(),
-                    );
-                  const showSuggestions =
-                    focusedIngredientRow === row.key && trimmedName.length > 0;
+                  const selectedIds = recipeIngredients
+                    .map((item) => item.ingredientId)
+                    .filter((id): id is string => id !== null);
 
                   return (
                     <View key={row.key} style={styles.ingredientItem}>
+                      <IngredientTypeahead
+                        t={t}
+                        ingredients={ingredientCatalog}
+                        value={row.name}
+                        onChangeText={(text) =>
+                          handleIngredientNameChange(row.key, text)
+                        }
+                        onSelect={(ingredient) =>
+                          handleIngredientSelect(row.key, ingredient)
+                        }
+                        onCreate={(name) =>
+                          handleCreateIngredientForRow(row.key, name)
+                        }
+                        excludeIds={selectedIds}
+                        context="recipe"
+                        maxResults={5}
+                      />
                       <View style={styles.ingredientRow}>
-                        <TextInput
-                          style={styles.ingredientInput}
-                          value={row.name}
-                          onChangeText={(text) =>
-                            handleIngredientNameChange(row.key, text)
-                          }
-                          onFocus={() => setFocusedIngredientRow(row.key)}
-                          placeholder={t.recipes.ingredientPlaceholder}
-                          placeholderTextColor={colors.darkNavyPlaceholder}
-                          autoCapitalize="words"
-                          autoCorrect={false}
-                        />
                         <TextInput
                           style={styles.quantityInput}
                           value={row.quantity}
@@ -542,44 +515,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                           />
                         </Pressable>
                       </View>
-                      {showSuggestions &&
-                        (suggestions.length > 0 || showCreateOption) && (
-                          <View style={styles.suggestions}>
-                            {suggestions.map((ingredient) => (
-                              <Pressable
-                                key={ingredient.id}
-                                onPress={() =>
-                                  handleIngredientSelect(row.key, ingredient)
-                                }
-                                style={styles.suggestionRow}
-                              >
-                                <Text style={styles.suggestionName}>
-                                  {ingredient.name}
-                                </Text>
-                                {ingredient.unit ? (
-                                  <Text style={styles.suggestionMeta}>
-                                    {ingredient.unit}
-                                  </Text>
-                                ) : null}
-                              </Pressable>
-                            ))}
-                            {showCreateOption && (
-                              <Pressable
-                                onPress={() =>
-                                  handleCreateIngredientForRow(
-                                    row.key,
-                                    trimmedName,
-                                  )
-                                }
-                                style={[styles.suggestionRow, styles.createRow]}
-                              >
-                                <Text style={styles.suggestionName}>
-                                  + {t.common.createIngredient} '{trimmedName}'
-                                </Text>
-                              </Pressable>
-                            )}
-                          </View>
-                        )}
                     </View>
                   );
                 })

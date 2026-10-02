@@ -10,6 +10,7 @@ type InventoryEntryRowProps = {
   metaFallback: string;
   onRemove: () => void;
   leading?: ReactNode;
+  trailing?: ReactNode;
 };
 
 export default function InventoryEntryRow({
@@ -18,6 +19,7 @@ export default function InventoryEntryRow({
   metaFallback,
   onRemove,
   leading,
+  trailing,
 }: InventoryEntryRowProps) {
   return (
     <View style={styles.listItem}>
@@ -26,6 +28,7 @@ export default function InventoryEntryRow({
         <Text style={styles.listItemName}>{name}</Text>
         <Text style={styles.listItemMeta}>{meta || metaFallback}</Text>
       </View>
+      {trailing}
       <Pressable onPress={onRemove} hitSlop={8} style={styles.removeButton}>
         <MaterialIcons name="close" size={18} color={colors.vividOrange} />
       </Pressable>

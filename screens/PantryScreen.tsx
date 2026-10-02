@@ -14,16 +14,19 @@ import {
   type PantryEntry,
 } from "../apis/pantry";
 import {
+  addIngredientToShoppingList,
   getShoppingLists,
   type ShoppingListEntry,
 } from "../apis/shoppingLists";
 import { updatePantryEntry } from "../apis/pantry";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
+import IngredientStatusIcon from "../components/IngredientStatusIcon";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
+import { normalizeName } from "../lib/normalizeName";
 import { type TranslationDictionary } from "../i18n";
 import {
   normalizeIngredientPayload,
@@ -36,6 +39,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   const [shoppingListEntries, setShoppingListEntries] = useState<
     ShoppingListEntry[]
   >([]);
+  const [shoppingListId, setShoppingListId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(true);
   const {
@@ -61,6 +65,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
 
       setIngredients(ingredientData);
       setEntries(pantryData);
+      setShoppingListId(shoppingLists[0]?.id ?? null);
       setShoppingListEntries(shoppingLists[0]?.entries ?? []);
     } catch (error) {
       console.error(error);
@@ -105,8 +110,8 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     } catch (error) {
       const existingIngredient = ingredients.find(
         (ingredient) =>
-          ingredient.name.trim().toLowerCase() ===
-          createForm.name.trim().toLowerCase(),
+          normalizeName(ingredient.name) ===
+          normalizeName(createForm.name),
       );
 
       if (existingIngredient) {
@@ -178,6 +183,20 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     }
   };
 
+  const handleQuickAddToShoppingList = async (ingredientId: string) => {
+    if (!shoppingListId) return;
+    try {
+      const createdEntry = await addIngredientToShoppingList({
+        shoppingListId,
+        ingredientId,
+        quantity: 1,
+      });
+      setShoppingListEntries((current) => [createdEntry, ...current]);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{t.screenTitles.pantry}</Text>
@@ -188,6 +207,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
         value={searchText}
         onChangeText={setSearchText}
         onCreate={openCreateSheet}
+        context="pantry"
         onSelect={async (ingredient) => {
           if (knownIngredientIds.has(ingredient.id)) {
             return;
@@ -224,6 +244,19 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
             meta={entry.ingredient?.category}
             metaFallback={t.common.uncategorized}
             onRemove={() => handleRemoveEntry(entry.id)}
+            trailing={
+              <IngredientStatusIcon
+                status={
+                  ingredientStatusMap[entry.ingredientId] ?? {
+                    inPantry: true,
+                    inShoppingList: false,
+                  }
+                }
+                onAddToShoppingList={() =>
+                  handleQuickAddToShoppingList(entry.ingredientId)
+                }
+              />
+            }
             leading={
               <View style={styles.quantityControls}>
                 <Pressable

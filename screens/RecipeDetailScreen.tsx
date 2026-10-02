@@ -14,13 +14,18 @@ import {
   addIngredientToShoppingList,
   getShoppingLists,
 } from "../apis/shoppingLists";
-import { getPantry, type PantryEntry } from "../apis/pantry";
+import {
+  createPantryEntry,
+  getPantry,
+  type PantryEntry,
+} from "../apis/pantry";
 import {
   deleteRecipe,
   getRecipeById,
   type Recipe,
   updateRecipe,
 } from "../apis/recipes";
+import IngredientStatusIcon from "../components/IngredientStatusIcon";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
@@ -42,6 +47,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     Awaited<ReturnType<typeof getShoppingLists>>[number]["entries"]
   >([]);
   const [loading, setLoading] = useState(true);
+  const [shoppingListId, setShoppingListId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [imageError, setImageError] = useState(false);
 
@@ -55,6 +61,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
       ]);
       setRecipe(recipeData);
       setPantryEntries(pantryData);
+      setShoppingListId(shoppingLists[0]?.id ?? null);
       setShoppingListEntries(shoppingLists[0]?.entries ?? []);
     } catch (error) {
       console.error(error);
@@ -69,27 +76,56 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 
-  const handleAddMissingToList = async (missing: string[]) => {
-    if (!recipe) return;
+  const handleAddMissingToList = async () => {
+    if (!recipe || !shoppingListId) return;
 
     for (const ri of recipe.ingredients) {
-      const isMissing = missing.includes(
-        ri.ingredient?.name ?? t.common.ingredientFallback,
-      );
-      if (isMissing) {
-        try {
-          await addIngredientToShoppingList({
-            shoppingListId: shoppingListEntries[0]?.shoppingListId ?? "",
-            ingredientId: ri.ingredientId,
-            quantity: ri.quantity ?? 1,
-            checked: false,
-          });
-        } catch (error) {
-          console.error(error);
-        }
+      if (ingredientStatusMap[ri.ingredientId]?.inPantry) {
+        continue;
+      }
+      if (ingredientStatusMap[ri.ingredientId]?.inShoppingList) {
+        continue;
+      }
+      try {
+        await addIngredientToShoppingList({
+          shoppingListId,
+          ingredientId: ri.ingredientId,
+          quantity: ri.quantity ?? 1,
+        });
+      } catch (error) {
+        console.error(error);
       }
     }
     void loadData();
+  };
+
+  const handleQuickAddToPantry = async (ingredientId: string) => {
+    try {
+      const createdEntry = await createPantryEntry({
+        ingredientId,
+        quantity: 1,
+      });
+      setPantryEntries((current) => [createdEntry, ...current]);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const handleQuickAddToShoppingList = async (
+    ingredientId: string,
+    quantity?: number,
+  ) => {
+    if (!shoppingListId) return;
+    try {
+      const createdEntry = await addIngredientToShoppingList({
+        shoppingListId,
+        ingredientId,
+        quantity: quantity ?? 1,
+      });
+      setShoppingListEntries((current) => [createdEntry, ...current]);
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   const handleDeleteRecipe = async () => {
@@ -213,18 +249,23 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                       {ri.quantity} {ri.ingredient?.unit ?? ""}
                     </Text>
                   </View>
-                  <View style={styles.ingredientBadges}>
-                    {ingredientStatusMap[ri.ingredientId]?.inPantry && (
-                      <View style={styles.badge}>
-                        <MaterialIcons name="check-circle" size={14} color={colors.successGreen} />
-                      </View>
-                    )}
-                    {ingredientStatusMap[ri.ingredientId]?.inShoppingList && !ingredientStatusMap[ri.ingredientId]?.inPantry && (
-                      <View style={styles.badge}>
-                        <MaterialIcons name="shopping-cart" size={14} color={colors.vividOrange} />
-                      </View>
-                    )}
-                  </View>
+                  <IngredientStatusIcon
+                    status={
+                      ingredientStatusMap[ri.ingredientId] ?? {
+                        inPantry: false,
+                        inShoppingList: false,
+                      }
+                    }
+                    onAddToPantry={() =>
+                      handleQuickAddToPantry(ri.ingredientId)
+                    }
+                    onAddToShoppingList={() =>
+                      handleQuickAddToShoppingList(
+                        ri.ingredientId,
+                        ri.quantity ?? 1,
+                      )
+                    }
+                  />
                 </View>
               ))
             )}
@@ -251,7 +292,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         {/* Actions */}
         <View style={styles.actions}>
           {missingIngredients.length > 0 && (
-            <Pressable onPress={() => handleAddMissingToList(missingIngredients)} style={styles.actionButton}>
+            <Pressable onPress={() => handleAddMissingToList()} style={styles.actionButton}>
               <Text style={styles.actionButtonText}>{t.recipes.addMissing}</Text>
             </Pressable>
           )}
@@ -400,13 +441,6 @@ const styles = StyleSheet.create({
   ingredientQuantity: {
     fontSize: 13,
     color: colors.mutedGray,
-  },
-  ingredientBadges: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  badge: {
-    padding: 2,
   },
   stepsList: {
     gap: 12,

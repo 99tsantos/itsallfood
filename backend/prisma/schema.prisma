@@ -7,38 +7,46 @@ datasource db {
 }
 
 model Ingredient {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  unit        String?
-  category    String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String   @id @default(cuid())
+  name       String
+  nameKey    String   @unique
+  unit       String?
+  category   String?
+  categoryId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
+  categoryRef         Category?           @relation("IngredientCategory", fields: [categoryId], references: [id], onDelete: SetNull)
   prices              IngredientPrice[]
   pantryEntries       PantryEntry[]
   shoppingListEntries ShoppingListEntry[]
-  recipeIngredients  RecipeIngredient[]
+  recipeIngredients   RecipeIngredient[]
+
+  @@index([categoryId])
 }
 
 model IngredientPrice {
-  id          String   @id @default(cuid())
+  id           String   @id @default(cuid())
   ingredientId String
-  supermarket String
-  price       Float
-  updatedAt   DateTime @updatedAt
+  supermarket  String
+  price        Float
+  updatedAt    DateTime @updatedAt
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
   @@unique([ingredientId, supermarket])
+  @@index([ingredientId])
 }
 
 model PantryEntry {
-  id       String   @id @default(cuid())
-  ingredientId   String
-  quantity Float    @default(1)
-  addedAt  DateTime @default(now())
+  id           String   @id @default(cuid())
+  ingredientId String
+  quantity     Float    @default(1)
+  addedAt      DateTime @default(now())
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@index([ingredientId])
 }
 
 model ShoppingList {
@@ -50,15 +58,18 @@ model ShoppingList {
 }
 
 model ShoppingListEntry {
-  id            String   @id @default(cuid())
+  id             String   @id @default(cuid())
   shoppingListId String
-  ingredientId        String
-  quantity      Float    @default(1)
-  checked       Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  ingredientId   String
+  quantity       Float    @default(1)
+  checked        Boolean  @default(false)
+  createdAt      DateTime @default(now())
 
   shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id])
-  ingredient         Ingredient         @relation(fields: [ingredientId], references: [id])
+  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id])
+
+  @@index([shoppingListId])
+  @@index([ingredientId])
 }
 
 // NEW: Category model (shared with ingredients later)
@@ -71,12 +82,14 @@ model Category {
   id        String       @id @default(cuid())
   type      CategoryType
   name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  
-  recipes   Recipe[]
+  nameKey   String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
-  @@unique([type, name])
+  recipes     Recipe[]
+  ingredients Ingredient[] @relation("IngredientCategory")
+
+  @@unique([type, nameKey])
   @@index([type])
 }
 
@@ -89,37 +102,40 @@ model RecipeStep {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
-  @@index([recipeId])
   @@unique([recipeId, order])
+  @@index([recipeId])
 }
 
 // UPDATED: Recipe model
 model Recipe {
-  id           String   @id @default(cuid())
-  title        String
-  description  String?        // NEW: short blurb for hub cards
-  imageUrl     String?        // NEW: optional image URL
-  prepTimeMin  Int?           // NEW: prep time in minutes
-  cookTimeMin  Int?           // NEW: cook time in minutes
-  servings     Int      @default(2)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt  // NEW
-  
-  categoryId   String?        // NEW: FK to Category
-  category     Category?      @relation(fields: [categoryId], references: [id])
-  
-  ingredients  RecipeIngredient[]
-  steps        RecipeStep[]   // NEW: replaces old instructions string
+  id          String   @id @default(cuid())
+  title       String
+  description String? // NEW: short blurb for hub cards
+  imageUrl    String? // NEW: optional image URL
+  prepTimeMin Int? // NEW: prep time in minutes
+  cookTimeMin Int? // NEW: cook time in minutes
+  servings    Int      @default(2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt // NEW
+
+  categoryId String? // NEW: FK to Category
+  category   Category? @relation(fields: [categoryId], references: [id])
+
+  ingredients RecipeIngredient[]
+  steps       RecipeStep[] // NEW: replaces old instructions string
 }
 
 model RecipeIngredient {
-  id       String @id @default(cuid())
-  recipeId String
-  ingredientId   String
-  quantity Float  @default(1)
+  id           String @id @default(cuid())
+  recipeId     String
+  ingredientId String
+  quantity     Float  @default(1)
 
-  recipe Recipe @relation(fields: [recipeId], references: [id])
-  ingredient   Ingredient   @relation(fields: [ingredientId], references: [id])
+  recipe     Recipe     @relation(fields: [recipeId], references: [id])
+  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+
+  @@index([recipeId])
+  @@index([ingredientId])
 }

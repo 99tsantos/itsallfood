@@ -12,6 +12,7 @@ export type IngredientPrice = {
 export type Ingredient = BaseIngredient & {
   createdAt?: string;
   updatedAt?: string;
+  categoryId?: string | null;
   prices?: IngredientPrice[];
 };
 
@@ -24,6 +25,7 @@ export type IngredientInput = {
   name: string;
   unit?: string | null;
   category?: string | null;
+  categoryId?: string | null;
   prices?: IngredientPriceInput[];
   price?: number | null;
   supermarket?: string | null;

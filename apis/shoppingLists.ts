@@ -52,7 +52,6 @@ export const addIngredientToShoppingList = async (payload: {
   shoppingListId: string;
   ingredientId: string;
   quantity?: number;
-  checked?: boolean;
 }): Promise<ShoppingListEntry> =>
   request<ShoppingListEntry>("/shopping-list-entries", {
     method: "POST",

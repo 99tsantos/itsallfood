@@ -11,6 +11,7 @@ import {
 
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
+import CategoryCombobox from "./CategoryCombobox";
 
 export type IngredientPriceFormEntry = {
   supermarket: string;
@@ -21,6 +22,7 @@ export type IngredientFormState = {
   name: string;
   unit: string;
   category: string;
+  categoryId: string;
   price: string;
   supermarket: string;
   prices: IngredientPriceFormEntry[];
@@ -218,12 +220,19 @@ export default function IngredientModal({
 
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.category}</Text>
-                    <TextInput
+                    <CategoryCombobox
+                      type="INGREDIENT"
                       value={form.category}
                       onChangeText={(value) => onChangeField("category", value)}
+                      selectedId={form.categoryId || null}
+                      onSelect={(category) => {
+                        onChangeField("category", category?.name ?? "");
+                        onChangeField("categoryId", category?.id ?? "");
+                      }}
                       placeholder={t.common.examples.produce}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      style={styles.input}
+                      createLabel={(name) =>
+                        `+ ${t.common.createIngredient} '${name}'`
+                      }
                     />
                   </View>
 

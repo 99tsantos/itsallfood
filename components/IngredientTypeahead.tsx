@@ -4,9 +4,12 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { type Ingredient } from "../apis/ingredients";
 import type { IngredientStatus } from "../apis/types";
 import { type TranslationDictionary } from "../i18n";
+import { normalizeName } from "../lib/normalizeName";
 import { colors } from "../theme/colors";
 
 type IngredientStatusMap = Record<string, IngredientStatus>;
+
+export type TypeaheadContext = "pantry" | "shopping-list" | "recipe";
 
 type IngredientTypeaheadProps = {
   t: TranslationDictionary;
@@ -19,6 +22,7 @@ type IngredientTypeaheadProps = {
   disabled?: boolean;
   excludeIds?: string[];
   statusMap?: IngredientStatusMap;
+  context?: TypeaheadContext;
 };
 
 export default function IngredientTypeahead({
@@ -32,31 +36,46 @@ export default function IngredientTypeahead({
   disabled = false,
   excludeIds = [],
   statusMap = {},
+  context = "pantry",
 }: IngredientTypeaheadProps) {
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const lastCreatedNameRef = useRef<string | null>(null);
 
-  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds]);
+  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds.join(",")]);
 
-  const normalizedQuery = value.trim().toLowerCase();
+  const normalizedQuery = normalizeName(value);
+
+  const exactMatchExists = useMemo(
+    () =>
+      normalizedQuery.length > 0 &&
+      ingredients.some(
+        (ingredient) => normalizeName(ingredient.name) === normalizedQuery,
+      ),
+    [ingredients, normalizedQuery],
+  );
 
   const filteredIngredients = useMemo(() => {
     if (!normalizedQuery) {
       return [];
     }
 
-    return ingredients
-      .filter((ingredient) =>
-        ingredient.name.toLowerCase().includes(normalizedQuery),
-      )
-      .slice(0, maxResults);
+    const matches = ingredients.filter((ingredient) =>
+      normalizeName(ingredient.name).includes(normalizedQuery),
+    );
+
+    matches.sort((a, b) => {
+      const aKey = normalizeName(a.name);
+      const bKey = normalizeName(b.name);
+      const aPrefix = aKey.startsWith(normalizedQuery) ? 0 : 1;
+      const bPrefix = bKey.startsWith(normalizedQuery) ? 0 : 1;
+      return aPrefix - bPrefix;
+    });
+
+    return matches.slice(0, maxResults);
   }, [ingredients, maxResults, normalizedQuery]);
 
   const shouldShowCreateOption =
-    normalizedQuery.length > 0 &&
-    !filteredIngredients.some(
-      (ingredient) => ingredient.name.toLowerCase() === normalizedQuery,
-    );
+    normalizedQuery.length > 0 && !exactMatchExists;
 
   const handleCreate = async () => {
     const trimmedName = value.trim();
@@ -95,13 +114,24 @@ export default function IngredientTypeahead({
           {filteredIngredients.length > 0
             ? filteredIngredients.map((ingredient) => {
                 const ingredientStatus = statusMap[ingredient.id];
-                const statusLabel = ingredientStatus?.inShoppingList
-                  ? t.shoppingList.alreadyInList
-                  : ingredientStatus?.inPantry
-                    ? t.pantry.alreadyInPantry
-                    : null;
-                const alreadyAdded =
-                  Boolean(statusLabel) || excludedIds.has(ingredient.id);
+                const inPantry = ingredientStatus?.inPantry ?? false;
+                const inShoppingList =
+                  ingredientStatus?.inShoppingList ?? false;
+                const statusLabel =
+                  context === "shopping-list"
+                    ? inShoppingList
+                      ? t.shoppingList.alreadyInList
+                      : inPantry
+                        ? t.pantry.alreadyInPantry
+                        : null
+                    : context === "recipe"
+                      ? null
+                      : inPantry
+                        ? t.pantry.alreadyInPantry
+                        : inShoppingList
+                          ? t.shoppingList.alreadyInList
+                          : null;
+                const alreadyAdded = excludedIds.has(ingredient.id);
 
                 return (
                   <Pressable
