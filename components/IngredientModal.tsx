@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Animated,
   Modal,
@@ -10,8 +11,10 @@ import {
 } from "react-native";
 
 import { type TranslationDictionary } from "../i18n";
+import { parsePriceInput } from "../lib/parsePrice";
 import { colors } from "../theme/colors";
 import CategoryCombobox from "./CategoryCombobox";
+import FormInput from "./FormInput";
 
 export type IngredientPriceFormEntry = {
   supermarket: string;
@@ -87,6 +90,9 @@ export default function IngredientModal({
   t,
   sheetTranslateY = new Animated.Value(360),
 }: IngredientModalProps) {
+  const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
+    null,
+  );
   const isReadOnly = mode === "details";
 
   const title =
@@ -111,11 +117,18 @@ export default function IngredientModal({
   const handleAddPriceEntry = () => {
     const supermarket = form.supermarket.trim();
     const price = form.price.trim();
-    const numericPrice = Number(price);
 
-    if (!supermarket || !price || !Number.isFinite(numericPrice)) {
+    if (!supermarket || !price) {
       return;
     }
+
+    const numericPrice = parsePriceInput(price);
+    if (numericPrice === null) {
+      setPriceErrorMessage(t.common.errors.invalidPrice);
+      return;
+    }
+
+    setPriceErrorMessage(null);
 
     const nextEntries = [...form.prices];
     const existingIndex = nextEntries.findIndex(
@@ -138,6 +151,24 @@ export default function IngredientModal({
       (entry) => entry.supermarket.toLowerCase() !== supermarket.toLowerCase(),
     );
     onChangeField("prices", nextEntries);
+  };
+
+  const handleSubmitPress = () => {
+    if (isReadOnly || submitting) return;
+    const draftSupermarket = form.supermarket.trim();
+    const draftPrice = form.price.trim();
+    if (draftSupermarket || draftPrice) {
+      if (!draftSupermarket || !draftPrice) {
+        onSubmit();
+        return;
+      }
+      if (parsePriceInput(draftPrice) === null) {
+        setPriceErrorMessage(t.common.errors.invalidPrice);
+        return;
+      }
+    }
+    setPriceErrorMessage(null);
+    onSubmit();
   };
 
   return (
@@ -280,23 +311,27 @@ export default function IngredientModal({
                     </View>
 
                     <View style={styles.inlinePriceInputs}>
-                      <TextInput
-                        value={form.supermarket}
-                        onChangeText={(value) =>
-                          onChangeField("supermarket", value)
-                        }
-                        placeholder={t.common.examples.supermarket}
-                        placeholderTextColor={colors.darkNavyPlaceholder}
-                        style={[styles.input, styles.inlineInput]}
-                      />
-                      <TextInput
-                        value={form.price}
-                        onChangeText={(value) => onChangeField("price", value)}
-                        placeholder={t.common.examples.price}
-                        placeholderTextColor={colors.darkNavyPlaceholder}
-                        keyboardType="decimal-pad"
-                        style={[styles.input, styles.inlineInputShort]}
-                      />
+                      <View style={styles.inlineInput}>
+                        <FormInput
+                          value={form.supermarket}
+                          onChangeText={(value) =>
+                            onChangeField("supermarket", value)
+                          }
+                          placeholder={t.common.examples.supermarket}
+                        />
+                      </View>
+                      <View style={styles.inlineInputShort}>
+                        <FormInput
+                          value={form.price}
+                          onChangeText={(value) => {
+                            onChangeField("price", value);
+                            if (priceErrorMessage) setPriceErrorMessage(null);
+                          }}
+                          placeholder={t.common.examples.price}
+                          keyboardType="decimal-pad"
+                          errorMessage={priceErrorMessage}
+                        />
+                      </View>
                     </View>
 
                     <Pressable
@@ -320,7 +355,7 @@ export default function IngredientModal({
                   styles.submitButton,
                   submitting && styles.submitButtonDisabled,
                 ]}
-                onPress={onSubmit}
+                onPress={handleSubmitPress}
                 disabled={submitting}
               >
                 <Text style={styles.submitButtonText}>{submitLabel}</Text>

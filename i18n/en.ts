@@ -44,6 +44,9 @@ export const en = {
     servings: "Servings",
     noStorePrices: "No store prices yet",
     addPrice: "Add price",
+    errors: {
+      invalidPrice: "Prices only take numbers (e.g. 2.49)",
+    },
     examples: {
       tomato: "e.g. Tomato",
       produce: "e.g. Produce",

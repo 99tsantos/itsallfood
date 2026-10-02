@@ -22,6 +22,7 @@ import IngredientModal, {
 import { type TranslationDictionary } from "../i18n";
 import {
   emptyIngredientForm,
+  getDraftPriceError,
   normalizeIngredientPayload,
 } from "../lib/ingredientForm";
 import { colors } from "../theme/colors";
@@ -125,10 +126,17 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       return;
     }
 
+    if (getDraftPriceError(form)) {
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const payload = normalizeIngredientPayload(form);
+      const payload = normalizeIngredientPayload(
+        form,
+        sheetMode === "edit" ? "edit" : "create",
+      );
 
       if (sheetMode === "edit" && selectedIngredientId) {
         await updateIngredient(selectedIngredientId, payload);

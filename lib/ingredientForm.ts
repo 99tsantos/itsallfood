@@ -2,6 +2,7 @@ import {
   getIngredientPriceEntriesFromForm,
   type IngredientFormState,
 } from "../components/IngredientModal";
+import { parsePriceInput } from "./parsePrice";
 
 export const emptyIngredientForm: IngredientFormState = {
   name: "",
@@ -13,29 +14,49 @@ export const emptyIngredientForm: IngredientFormState = {
   prices: [],
 };
 
-export const normalizeIngredientPayload = (form: IngredientFormState) => {
+export const getDraftPriceError = (
+  form: IngredientFormState,
+): boolean => {
+  const draftSupermarket = form.supermarket.trim();
+  const draftPrice = form.price.trim();
+  if (!draftSupermarket && !draftPrice) return false;
+  if (!draftSupermarket || !draftPrice) return false;
+  return parsePriceInput(draftPrice) === null;
+};
+
+export const normalizeIngredientPayload = (
+  form: IngredientFormState,
+  mode: "create" | "edit" = "create",
+) => {
   const normalizedPriceEntries = getIngredientPriceEntriesFromForm(form)
     .map(({ supermarket, price }) => ({
       supermarket: supermarket.trim(),
-      price: Number(price),
+      price: parsePriceInput(price),
     }))
     .filter(
-      (entry) =>
-        entry.supermarket &&
-        Number.isFinite(entry.price) &&
+      (entry): entry is { supermarket: string; price: number } =>
+        Boolean(entry.supermarket) &&
+        entry.price !== null &&
         entry.price >= 0,
     );
 
+  const emptyToValue = (value: string) => {
+    const trimmed = value.trim();
+    if (trimmed) return trimmed;
+    return mode === "edit" ? null : undefined;
+  };
+
+  const emptyIdToValue = (value: string) => {
+    const trimmed = value.trim();
+    if (trimmed) return trimmed;
+    return mode === "edit" ? null : undefined;
+  };
+
   return {
     name: form.name.trim(),
-    unit: form.unit.trim() || undefined,
-    category: form.category.trim() || undefined,
-    categoryId: form.categoryId.trim() || undefined,
+    unit: emptyToValue(form.unit),
+    category: emptyToValue(form.category),
+    categoryId: emptyIdToValue(form.categoryId),
     prices: normalizedPriceEntries,
-    price:
-      form.price.trim() && Number.isFinite(Number(form.price))
-        ? Number(form.price)
-        : undefined,
-    supermarket: form.supermarket.trim() || undefined,
   };
 };
