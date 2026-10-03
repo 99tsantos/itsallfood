@@ -1,5 +1,6 @@
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import {
   Pressable,
   ScrollView,
@@ -46,7 +47,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [imageError, setImageError] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const [recipeData, pantryData, shoppingLists] = await Promise.all([
@@ -63,11 +64,13 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    void loadData();
   }, [recipeId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadData();
+    }, [loadData]),
+  );
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 

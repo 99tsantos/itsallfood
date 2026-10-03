@@ -1,6 +1,7 @@
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View, Image, FlatList } from "react-native";
+import { useFocusEffect } from "expo-router";
 
 import { getShoppingLists } from "../apis/shoppingLists";
 import { getPantry, type PantryEntry } from "../apis/pantry";
@@ -35,7 +36,7 @@ export default function RecipesScreen({ t }: Props) {
 
   const numColumns = width >= 600 ? 2 : 1;
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const [recipeData, pantryData, shoppingLists] = await Promise.all([
@@ -51,11 +52,13 @@ export default function RecipesScreen({ t }: Props) {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    void loadData();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadData();
+    }, [loadData]),
+  );
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 
