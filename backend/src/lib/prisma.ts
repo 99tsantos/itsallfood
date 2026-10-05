@@ -6,11 +6,17 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-const connectionString =
-  process.env.DATABASE_URL ??
-  "postgresql://postgres:postgres@localhost:5432/itsallfood";
+const connectionString = process.env.DATABASE_URL?.trim() || null;
 
-const adapter = new PrismaPg({ connectionString });
+if (!connectionString && process.env.NODE_ENV === "production") {
+  throw new Error("DATABASE_URL is required in production");
+}
+
+const adapter = new PrismaPg({
+  connectionString:
+    connectionString ??
+    "postgresql://postgres:postgres@localhost:5432/itsallfood",
+});
 
 export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
 

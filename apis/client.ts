@@ -4,6 +4,8 @@ const rawApiBaseUrl =
 
 export const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, "");
 
+const apiKey = process.env.EXPO_PUBLIC_API_KEY?.trim() || null;
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers ?? {});
   const body = init?.body;
@@ -14,6 +16,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     !headers.has("Content-Type")
   ) {
     headers.set("Content-Type", "application/json");
+  }
+
+  if (apiKey && !headers.has("x-api-key")) {
+    headers.set("x-api-key", apiKey);
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
