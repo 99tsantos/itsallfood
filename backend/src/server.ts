@@ -93,7 +93,20 @@ await server.register(cors, {
       .map((value: string) => value.trim())
       .filter(Boolean);
 
-    if (!origin || allowedOrigins.includes(origin) || origin.startsWith("exp://")) {
+    if (!origin) {
+      cb(null, true);
+      return;
+    }
+
+    if (allowedOrigins.includes(origin)) {
+      cb(null, true);
+      return;
+    }
+
+    if (
+      process.env.NODE_ENV !== "production" &&
+      origin.startsWith("exp://")
+    ) {
       cb(null, true);
       return;
     }
