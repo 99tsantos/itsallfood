@@ -41,8 +41,7 @@ type ManageNamedListProps = {
  * Generic "manage a named list" screen body (create / rename / delete).
  *
  * Deliberately dumb: it owns no fetching and knows nothing about categories or
- * supermarkets — the caller passes plain items and async callbacks. Built once
- * for categories, reused as-is for supermarkets (TODO feature 3).
+ * supermarkets — the caller passes plain items and async callbacks.
  */
 export default function ManageNamedList({
   items,
