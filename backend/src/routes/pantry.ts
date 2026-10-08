@@ -11,10 +11,12 @@ const updatePantryEntrySchema = z.object({
   quantity: z.number().positive(),
 });
 
+const INGREDIENT_INCLUDE = { categoryRef: true } as const;
+
 export async function pantryRoutes(server: FastifyInstance) {
   server.get("/pantry", async () =>
     prisma.pantryEntry.findMany({
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
       orderBy: { addedAt: "desc" },
     }),
   );
@@ -24,7 +26,7 @@ export async function pantryRoutes(server: FastifyInstance) {
 
     const entry = await prisma.pantryEntry.findUnique({
       where: { id },
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
 
     if (!entry) {
@@ -41,7 +43,7 @@ export async function pantryRoutes(server: FastifyInstance) {
 
     return prisma.pantryEntry.create({
       data: { ingredientId, quantity },
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
   });
 
@@ -59,7 +61,7 @@ export async function pantryRoutes(server: FastifyInstance) {
     return prisma.pantryEntry.update({
       where: { id },
       data: { quantity },
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
   });
 

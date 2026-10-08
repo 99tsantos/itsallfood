@@ -24,7 +24,6 @@ export type IngredientPriceInput = {
 export type IngredientInput = {
   name: string;
   unit?: string | null;
-  category?: string | null;
   categoryId?: string | null;
   prices?: IngredientPriceInput[];
 };

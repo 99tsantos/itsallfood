@@ -3,11 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 
-import {
-  createIngredient,
-  getIngredients,
-  type Ingredient,
-} from "../apis/ingredients";
+import { getIngredients, type Ingredient } from "../apis/ingredients";
 import {
   createPantryEntry,
   deletePantryEntry,
@@ -22,11 +18,8 @@ import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
-import { normalizeName } from "../lib/normalizeName";
+import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import { type TranslationDictionary } from "../i18n";
-import {
-  normalizeIngredientPayload,
-} from "../lib/ingredientForm";
 import { colors } from "../theme/colors";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
@@ -84,45 +77,6 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     [entries],
   );
 
-  const handleSubmitCreateIngredient = async () => {
-    if (!createForm.name.trim()) {
-      return;
-    }
-
-    setSubmittingIngredient(true);
-
-    try {
-      const payload = normalizeIngredientPayload(createForm);
-      const createdIngredient = await createIngredient(payload);
-      setIngredients((currentIngredients) => [
-        createdIngredient,
-        ...currentIngredients.filter(
-          (ingredient) => ingredient.id !== createdIngredient.id,
-        ),
-      ]);
-      setSearchText("");
-      resetCreateSheet();
-      await handleAddIngredient(createdIngredient);
-    } catch (error) {
-      const existingIngredient = ingredients.find(
-        (ingredient) =>
-          normalizeName(ingredient.name) ===
-          normalizeName(createForm.name),
-      );
-
-      if (existingIngredient) {
-        setSearchText("");
-        resetCreateSheet();
-        await handleAddIngredient(existingIngredient);
-        return;
-      }
-
-      console.error(error);
-    } finally {
-      setSubmittingIngredient(false);
-    }
-  };
-
   const handleAddIngredient = async (ingredient: Ingredient) => {
     try {
       const createdEntry = await createPantryEntry({
@@ -136,6 +90,16 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
       console.error(error);
     }
   };
+
+  const { handleSubmitCreateIngredient } = useQuickAddIngredient({
+    ingredients,
+    setIngredients,
+    createForm,
+    setSubmitting: setSubmittingIngredient,
+    resetCreateSheet,
+    setSearchText,
+    onAddToInventory: handleAddIngredient,
+  });
 
   const handleAdjustQuantity = async (
     entryId: string,
@@ -223,7 +187,9 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
         renderItem={(entry) => (
           <InventoryEntryRow
             name={entry.ingredient?.name ?? t.common.ingredientFallback}
-            meta={entry.ingredient?.category}
+            meta={
+              entry.ingredient?.categoryRef?.name ?? entry.ingredient?.category
+            }
             metaFallback={t.common.uncategorized}
             onRemove={() => handleRemoveEntry(entry.id)}
             leading={

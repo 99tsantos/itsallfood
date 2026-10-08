@@ -8,10 +8,14 @@ const createShoppingListEntrySchema = z.object({
   quantity: z.number().positive().default(1),
 });
 
+const INGREDIENT_INCLUDE = { categoryRef: true } as const;
+
 export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists", async () =>
     prisma.shoppingList.findMany({
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
       orderBy: { createdAt: "desc" },
     }),
   );
@@ -21,7 +25,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     const shoppingList = await prisma.shoppingList.findUnique({
       where: { id },
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
     });
 
     if (!shoppingList) {
@@ -40,7 +46,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     return prisma.shoppingList.create({
       data: { name: name.trim() },
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
     });
   });
 
@@ -62,7 +70,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     return prisma.shoppingList.update({
       where: { id },
       data: { name: name.trim() },
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
     });
   });
 
@@ -84,7 +94,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         quantity,
         checked: false,
       },
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
   });
 
@@ -113,7 +123,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         ...(typeof quantity === "number" ? { quantity } : {}),
         ...(typeof checked === "boolean" ? { checked } : {}),
       },
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
   });
 

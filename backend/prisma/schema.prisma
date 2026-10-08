@@ -11,7 +11,6 @@ model Ingredient {
   name       String
   nameKey    String   @unique
   unit       String?
-  category   String?
   categoryId String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

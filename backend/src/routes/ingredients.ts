@@ -37,33 +37,17 @@ const normalizePriceInputs = (prices: IngredientPriceInput[] | undefined) => {
   return entries;
 };
 
-const saveIngredientPrices = async (
-  ingredientId: string,
-  prices: Array<{ supermarket: string; price: number }>,
-) => {
-  for (const { supermarket, price } of prices) {
-    await prisma.ingredientPrice.upsert({
-      where: {
-        ingredientId_supermarket: {
-          ingredientId,
-          supermarket,
-        },
-      },
-      update: { price },
-      create: {
-        ingredientId,
-        supermarket,
-        price,
-      },
-    });
-  }
-};
+const PRICE_INCLUDE = { prices: { orderBy: { supermarket: "asc" } } } as const;
+const FULL_INCLUDE = {
+  prices: { orderBy: { supermarket: "asc" } },
+  categoryRef: true,
+} as const;
 
 export async function ingredientsRoutes(server: FastifyInstance) {
   server.get("/ingredients", async () =>
     prisma.ingredient.findMany({
       orderBy: { updatedAt: "desc" },
-      include: { prices: { orderBy: { supermarket: "asc" } } },
+      include: FULL_INCLUDE,
     }),
   );
 
@@ -72,7 +56,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     const ingredient = await prisma.ingredient.findUnique({
       where: { id },
-      include: { prices: { orderBy: { supermarket: "asc" } } },
+      include: FULL_INCLUDE,
     });
 
     if (!ingredient) {
@@ -87,7 +71,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     const ingredient = await prisma.ingredient.findUnique({
       where: { id },
-      include: { prices: { orderBy: { supermarket: "asc" } } },
+      include: PRICE_INCLUDE,
     });
 
     if (!ingredient) {
@@ -134,14 +118,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   });
 
   server.post("/ingredients", async (request, reply) => {
-    const { name, unit, category, categoryId, prices } =
-      (request.body ?? {}) as {
-        name?: string;
-        unit?: string | null;
-        category?: string | null;
-        categoryId?: string | null;
-        prices?: IngredientPriceInput[];
-      };
+    const { name, unit, categoryId, prices } = (request.body ?? {}) as {
+      name?: string;
+      unit?: string | null;
+      categoryId?: string | null;
+      prices?: IngredientPriceInput[];
+    };
 
     const normalizedName = name?.trim();
 
@@ -170,27 +152,40 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       });
     }
 
+    const normalizedPrices = normalizePriceInputs(prices);
+
     try {
-      const createdIngredient = await prisma.ingredient.create({
-        data: {
-          name: normalizedName,
-          nameKey,
-          unit: unit?.trim() || null,
-          category: category?.trim() || null,
-          categoryId: categoryId || null,
-        },
-        include: { prices: { orderBy: { supermarket: "asc" } } },
+      const createdIngredient = await prisma.$transaction(async (tx) => {
+        const ingredient = await tx.ingredient.create({
+          data: {
+            name: normalizedName,
+            nameKey,
+            unit: unit?.trim() || null,
+            categoryId: categoryId || null,
+          },
+        });
+
+        if (normalizedPrices.length > 0) {
+          for (const { supermarket, price } of normalizedPrices) {
+            await tx.ingredientPrice.upsert({
+              where: {
+                ingredientId_supermarket: {
+                  ingredientId: ingredient.id,
+                  supermarket,
+                },
+              },
+              update: { price },
+              create: { ingredientId: ingredient.id, supermarket, price },
+            });
+          }
+        }
+
+        return ingredient;
       });
-
-      const normalizedPrices = normalizePriceInputs(prices);
-
-      if (normalizedPrices.length > 0) {
-        await saveIngredientPrices(createdIngredient.id, normalizedPrices);
-      }
 
       return prisma.ingredient.findUnique({
         where: { id: createdIngredient.id },
-        include: { prices: { orderBy: { supermarket: "asc" } } },
+        include: FULL_INCLUDE,
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -202,14 +197,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
   server.patch("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name, unit, category, categoryId, prices } =
-      (request.body ?? {}) as {
-        name?: string;
-        unit?: string | null;
-        category?: string | null;
-        categoryId?: string | null;
-        prices?: IngredientPriceInput[];
-      };
+    const { name, unit, categoryId, prices } = (request.body ?? {}) as {
+      name?: string;
+      unit?: string | null;
+      categoryId?: string | null;
+      prices?: IngredientPriceInput[];
+    };
 
     const existingIngredient = await prisma.ingredient.findUnique({
       where: { id },
@@ -242,32 +235,42 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       }
     }
 
+    const normalizedPrices = normalizePriceInputs(prices);
+
     try {
-      await prisma.ingredient.update({
-        where: { id },
-        data: {
-          name: nextName || existingIngredient.name,
-          nameKey: nextNameKey ?? existingIngredient.nameKey,
-          unit:
-            unit === undefined
-              ? existingIngredient.unit
-              : unit === null
-                ? null
-                : unit.trim() || null,
-          category:
-            category === undefined
-              ? existingIngredient.category
-              : category === null
-                ? null
-                : category.trim() || null,
-          categoryId:
-            categoryId === undefined
-              ? existingIngredient.categoryId
-              : categoryId === null || categoryId === ""
-                ? null
-                : categoryId,
-        },
-        include: { prices: { orderBy: { supermarket: "asc" } } },
+      await prisma.$transaction(async (tx) => {
+        await tx.ingredient.update({
+          where: { id },
+          data: {
+            name: nextName || existingIngredient.name,
+            nameKey: nextNameKey ?? existingIngredient.nameKey,
+            unit:
+              unit === undefined
+                ? existingIngredient.unit
+                : unit === null
+                  ? null
+                  : unit.trim() || null,
+            categoryId:
+              categoryId === undefined
+                ? existingIngredient.categoryId
+                : categoryId === null || categoryId === ""
+                  ? null
+                  : categoryId,
+          },
+        });
+
+        for (const { supermarket, price } of normalizedPrices) {
+          await tx.ingredientPrice.upsert({
+            where: {
+              ingredientId_supermarket: {
+                ingredientId: id,
+                supermarket,
+              },
+            },
+            update: { price },
+            create: { ingredientId: id, supermarket, price },
+          });
+        }
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -276,36 +279,16 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       throw error;
     }
 
-    const normalizedPrices = normalizePriceInputs(prices);
-
-    if (normalizedPrices.length > 0) {
-      await saveIngredientPrices(id, normalizedPrices);
-    }
-
     return prisma.ingredient.findUnique({
       where: { id },
-      include: { prices: { orderBy: { supermarket: "asc" } } },
+      include: FULL_INCLUDE,
     });
   });
 
   server.delete("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.ingredient.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        (error as { code: string }).code === "P2025"
-      ) {
-        return reply.code(404).send({ error: "Ingredient not found" });
-      }
-      return reply.code(400).send({
-        error:
-          "Ingredient could not be deleted because it is still linked to other data.",
-      });
-    }
+    await prisma.ingredient.delete({ where: { id } });
+    return reply.code(204).send();
   });
 }

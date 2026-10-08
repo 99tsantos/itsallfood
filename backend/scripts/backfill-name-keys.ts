@@ -3,7 +3,7 @@ import { normalizeName } from "../src/lib/normalizeName.js";
 
 const main = async () => {
   const ingredients = await prisma.ingredient.findMany({
-    select: { id: true, name: true, nameKey: true, category: true, categoryId: true },
+    select: { id: true, name: true, nameKey: true, categoryId: true },
   });
   const categories = await prisma.category.findMany({
     select: { id: true, type: true, name: true, nameKey: true },
@@ -65,34 +65,11 @@ const main = async () => {
     }
   }
 
-  // 3. Backfill INGREDIENT categories from legacy strings + link them.
-  const distinctStrings = [
-    ...new Set(
-      ingredients
-        .map((item) => item.category?.trim())
-        .filter((value): value is string => !!value),
-    ),
-  ];
-  let linkedCount = 0;
-  for (const label of distinctStrings) {
-    const key = normalizeName(label);
-    let row = await prisma.category.findUnique({
-      where: { type_nameKey: { type: "INGREDIENT", nameKey: key } },
-    });
-    if (!row) {
-      row = await prisma.category.create({
-        data: { name: label, nameKey: key, type: "INGREDIENT" },
-      });
-    }
-    const result = await prisma.ingredient.updateMany({
-      where: { categoryId: null, category: label },
-      data: { categoryId: row.id },
-    });
-    linkedCount += result.count;
-  }
+  // 3. Legacy `Ingredient.category` string column has been dropped in favour of
+  //    the `categoryId` FK, so there is nothing left to link here.
 
   console.log(
-    `Backfilled ${ingredientCount} ingredient nameKeys, ${categoryCount} category nameKeys, linked ${linkedCount} ingredient categories.`,
+    `Backfilled ${ingredientCount} ingredient nameKeys, ${categoryCount} category nameKeys.`,
   );
 };
 

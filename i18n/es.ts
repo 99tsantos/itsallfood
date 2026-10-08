@@ -19,6 +19,18 @@ export const es = {
     pt: "PT",
     en: "EN",
     es: "ES",
+    manageCategories: "Gestionar categorías",
+  },
+  manageCategories: {
+    title: "Gestionar categorías",
+    addPlaceholder: "ej.: Frescos",
+    addButton: "Añadir categoría",
+    renamePlaceholder: "Nombre de la categoría",
+    renameButton: "Renombrar",
+    deleteButton: "Eliminar",
+    saveButton: "Guardar",
+    cancelButton: "Cancelar",
+    empty: "Aún no hay categorías.",
   },
   common: {
     addIngredient: "Añadir ingrediente",

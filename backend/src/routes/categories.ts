@@ -61,14 +61,39 @@ export async function categoriesRoutes(server: FastifyInstance) {
     }
   });
 
+  server.patch("/categories/:id", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const { name } = (request.body ?? {}) as { name?: string };
+
+    const trimmedName = name?.trim();
+    if (!trimmedName) {
+      return reply.code(400).send({ error: "name is required" });
+    }
+
+    const existing = await prisma.category.findUnique({ where: { id } });
+    if (!existing) {
+      return reply.code(404).send({ error: "Category not found" });
+    }
+
+    const nameKey = normalizeName(trimmedName);
+
+    const duplicate = await prisma.category.findUnique({
+      where: { type_nameKey: { type: existing.type, nameKey } },
+    });
+    if (duplicate && duplicate.id !== id) {
+      return reply.code(409).send({ error: "category already exists" });
+    }
+
+    return prisma.category.update({
+      where: { id },
+      data: { name: trimmedName, nameKey },
+    });
+  });
+
   server.delete("/categories/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.category.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Category not found" });
-    }
+    await prisma.category.delete({ where: { id } });
+    return reply.code(204).send();
   });
 }

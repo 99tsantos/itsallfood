@@ -17,6 +17,15 @@ export const createCategory = async (payload: {
     body: JSON.stringify(payload),
   });
 
+export const updateCategory = async (
+  id: string,
+  payload: { name: string },
+): Promise<Category> =>
+  request<Category>(`/categories/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+
 export const deleteCategory = async (id: string): Promise<void> =>
   request<void>(`/categories/${id}`, {
     method: "DELETE",
