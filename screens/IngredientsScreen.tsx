@@ -35,7 +35,7 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   supermarket: "",
   prices:
     ingredient?.prices?.map((entry) => ({
-      supermarket: entry.supermarket,
+      supermarket: entry.supermarket?.name ?? "",
       price: String(entry.price),
     })) ?? [],
 });

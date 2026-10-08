@@ -8,7 +8,7 @@ const isUniqueViolation = (error: unknown) =>
   (error as { code: string }).code === "P2002";
 
 type IngredientPriceInput = {
-  supermarket?: string;
+  supermarketId?: string;
   price?: number | string;
 };
 
@@ -21,25 +21,27 @@ export const parsePriceValue = (value: unknown): number | null => {
 };
 
 const normalizePriceInputs = (prices: IngredientPriceInput[] | undefined) => {
-  const entries: Array<{ supermarket: string; price: number }> = [];
+  const entries: Array<{ supermarketId: string; price: number }> = [];
 
   for (const item of prices ?? []) {
-    const supermarket = item.supermarket?.trim();
+    const supermarketId = item.supermarketId?.trim();
     const numericPrice = parsePriceValue(item.price);
 
-    if (!supermarket || numericPrice === null) {
+    if (!supermarketId || numericPrice === null) {
       continue;
     }
 
-    entries.push({ supermarket, price: numericPrice });
+    entries.push({ supermarketId, price: numericPrice });
   }
 
   return entries;
 };
 
-const PRICE_INCLUDE = { prices: { orderBy: { supermarket: "asc" } } } as const;
+const PRICE_INCLUDE = {
+  prices: { include: { supermarket: true }, orderBy: { updatedAt: "desc" } },
+} as const;
 const FULL_INCLUDE = {
-  prices: { orderBy: { supermarket: "asc" } },
+  prices: { include: { supermarket: true }, orderBy: { updatedAt: "desc" } },
   categoryRef: true,
 } as const;
 
@@ -81,16 +83,16 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     return ingredient.prices;
   });
 
-  server.put("/ingredients/:id/prices/:supermarket", async (request, reply) => {
-    const { id, supermarket } = request.params as {
+  server.put("/ingredients/:id/prices/:supermarketId", async (request, reply) => {
+    const { id, supermarketId } = request.params as {
       id: string;
-      supermarket: string;
+      supermarketId: string;
     };
     const { price } = (request.body ?? {}) as { price?: number | string };
     const parsedPrice = parsePriceValue(price);
-    const normalizedSupermarket = supermarket.trim();
+    const normalizedSupermarketId = supermarketId.trim();
 
-    if (!normalizedSupermarket || parsedPrice === null) {
+    if (!normalizedSupermarketId || parsedPrice === null) {
       return reply
         .code(400)
         .send({ error: "A valid supermarket and price are required" });
@@ -101,17 +103,24 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Ingredient not found" });
     }
 
+    const supermarket = await prisma.supermarket.findUnique({
+      where: { id: normalizedSupermarketId },
+    });
+    if (!supermarket) {
+      return reply.code(400).send({ error: "Invalid supermarket" });
+    }
+
     return prisma.ingredientPrice.upsert({
       where: {
-        ingredientId_supermarket: {
+        ingredientId_supermarketId: {
           ingredientId: id,
-          supermarket: normalizedSupermarket,
+          supermarketId: normalizedSupermarketId,
         },
       },
       update: { price: parsedPrice },
       create: {
         ingredientId: id,
-        supermarket: normalizedSupermarket,
+        supermarketId: normalizedSupermarketId,
         price: parsedPrice,
       },
     });
@@ -166,16 +175,16 @@ export async function ingredientsRoutes(server: FastifyInstance) {
         });
 
         if (normalizedPrices.length > 0) {
-          for (const { supermarket, price } of normalizedPrices) {
+          for (const { supermarketId, price } of normalizedPrices) {
             await tx.ingredientPrice.upsert({
               where: {
-                ingredientId_supermarket: {
+                ingredientId_supermarketId: {
                   ingredientId: ingredient.id,
-                  supermarket,
+                  supermarketId,
                 },
               },
               update: { price },
-              create: { ingredientId: ingredient.id, supermarket, price },
+              create: { ingredientId: ingredient.id, supermarketId, price },
             });
           }
         }
@@ -259,16 +268,16 @@ export async function ingredientsRoutes(server: FastifyInstance) {
           },
         });
 
-        for (const { supermarket, price } of normalizedPrices) {
+        for (const { supermarketId, price } of normalizedPrices) {
           await tx.ingredientPrice.upsert({
             where: {
-              ingredientId_supermarket: {
+              ingredientId_supermarketId: {
                 ingredientId: id,
-                supermarket,
+                supermarketId,
               },
             },
             update: { price },
-            create: { ingredientId: id, supermarket, price },
+            create: { ingredientId: id, supermarketId, price },
           });
         }
       });

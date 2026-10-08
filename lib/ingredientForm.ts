@@ -37,7 +37,7 @@ export const normalizeIngredientPayload = (
   // PRICE_HIDDEN: prices are not collected in the UI, so always send an empty
   // list. The backend treats a missing/empty `prices` as a no-op, so existing
   // stored prices are untouched.
-  const normalizedPriceEntries: { supermarket: string; price: number }[] = [];
+  const normalizedPriceEntries: { supermarketId: string; price: number }[] = [];
   // const normalizedPriceEntries = getIngredientPriceEntriesFromForm(form)
   //   .map(({ supermarket, price }) => ({
   //     supermarket: supermarket.trim(),

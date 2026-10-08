@@ -20,6 +20,7 @@ export const en = {
     en: "EN",
     es: "ES",
     manageCategories: "Manage categories",
+    manageSupermarkets: "Manage supermarkets",
   },
   manageCategories: {
     title: "Manage categories",
@@ -31,6 +32,17 @@ export const en = {
     saveButton: "Save",
     cancelButton: "Cancel",
     empty: "No categories yet.",
+  },
+  manageSupermarkets: {
+    title: "Manage supermarkets",
+    addPlaceholder: "e.g. Tesco",
+    addButton: "Add supermarket",
+    renamePlaceholder: "Supermarket name",
+    renameButton: "Rename",
+    deleteButton: "Delete",
+    saveButton: "Save",
+    cancelButton: "Cancel",
+    empty: "No supermarkets yet.",
   },
   common: {
     addIngredient: "Add ingredient",

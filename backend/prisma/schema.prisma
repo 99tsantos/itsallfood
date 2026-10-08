@@ -25,16 +25,28 @@ model Ingredient {
 }
 
 model IngredientPrice {
-  id           String   @id @default(cuid())
-  ingredientId String
-  supermarket  String
-  price        Float
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(cuid())
+  ingredientId  String
+  supermarketId String
+  price         Float
+  updatedAt     DateTime @updatedAt
 
-  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+  ingredient  Ingredient  @relation(fields: [ingredientId], references: [id])
+  supermarket Supermarket @relation(fields: [supermarketId], references: [id])
 
-  @@unique([ingredientId, supermarket])
+  @@unique([ingredientId, supermarketId])
   @@index([ingredientId])
+  @@index([supermarketId])
+}
+
+model Supermarket {
+  id        String   @id @default(cuid())
+  name      String
+  nameKey   String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  prices IngredientPrice[]
 }
 
 model PantryEntry {

@@ -51,6 +51,10 @@ export default function TabLayout() {
             name="settings/manage-categories"
             options={{ href: null }}
           />
+          <Tabs.Screen
+            name="settings/manage-supermarkets"
+            options={{ href: null }}
+          />
         </Tabs>
       </View>
 

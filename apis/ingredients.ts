@@ -1,12 +1,13 @@
 import { request } from "./client";
-import type { BaseIngredient } from "./types";
+import type { BaseIngredient, Supermarket } from "./types";
 
 export type IngredientPrice = {
   id: string;
   ingredientId: string;
-  supermarket: string;
+  supermarketId: string;
   price: number;
   updatedAt?: string;
+  supermarket?: Supermarket | null;
 };
 
 export type Ingredient = BaseIngredient & {
@@ -17,7 +18,7 @@ export type Ingredient = BaseIngredient & {
 };
 
 export type IngredientPriceInput = {
-  supermarket: string;
+  supermarketId: string;
   price: number;
 };
 
@@ -41,11 +42,11 @@ export const getIngredientPrices = async (
 
 export const upsertIngredientPrice = async (
   ingredientId: string,
-  supermarket: string,
+  supermarketId: string,
   price: number,
 ): Promise<IngredientPrice> =>
   request<IngredientPrice>(
-    `/ingredients/${ingredientId}/prices/${encodeURIComponent(supermarket)}`,
+    `/ingredients/${ingredientId}/prices/${encodeURIComponent(supermarketId)}`,
     {
       method: "PUT",
       body: JSON.stringify({ price }),

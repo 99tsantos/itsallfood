@@ -12,6 +12,7 @@ export default function SettingsRoute() {
       language={language}
       onLanguageChange={setLanguage}
       onManageCategories={() => router.push("/settings/manage-categories")}
+      onManageSupermarkets={() => router.push("/settings/manage-supermarkets")}
       t={t}
     />
   );
