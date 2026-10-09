@@ -13,7 +13,8 @@
     "prisma:deploy": "npx prisma migrate deploy",
     "prisma:push": "npx prisma db push",
     "prisma:studio": "npx prisma studio",
-    "prisma:migrate": "npx prisma migrate dev"
+    "prisma:migrate": "npx prisma migrate dev",
+    "prisma:migrate-supermarkets": "tsx scripts/migrate-supermarkets.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",
