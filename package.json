@@ -17,7 +17,6 @@
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
-    "@vercel/analytics": "^2.0.1",
     "expo": "~57.0.24",
     "expo-constants": "~57.0.19",
     "expo-linking": "~57.0.11",
