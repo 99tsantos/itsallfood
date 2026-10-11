@@ -1,5 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { colors } from "../theme/colors";
 import { ingredientCardBaseStyle } from "./ingredientCardStyles";
@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
   card: {
     ...ingredientCardBaseStyle,
     backgroundColor: colors.paleOrange,
-    borderColor: colors.vividOrange + "55",
+    borderColor: `${colors.vividOrange}55`,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,21 +1,21 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 
 import { getIngredients, type Ingredient } from "../apis/ingredients";
 import {
   createPantryEntry,
   getPantry,
-  updatePantryEntry,
   type PantryEntry,
+  updatePantryEntry,
 } from "../apis/pantry";
 import {
   addIngredientToShoppingList,
   createShoppingList,
   deleteShoppingListEntry,
   getShoppingLists,
-  updateShoppingListEntry,
   type ShoppingListEntry,
+  updateShoppingListEntry,
 } from "../apis/shoppingLists";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
@@ -23,8 +23,8 @@ import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
-import type { TranslationDictionary } from "../i18n";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 export default function ShoppingListScreen({

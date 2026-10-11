@@ -41,7 +41,7 @@ export default function IngredientTypeahead({
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const lastCreatedNameRef = useRef<string | null>(null);
 
-  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds.join(",")]);
+  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds]);
 
   const normalizedQuery = normalizeName(value);
 

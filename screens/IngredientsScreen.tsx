@@ -1,19 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import {
   createIngredient,
   getIngredients,
-  updateIngredient,
   type Ingredient,
+  updateIngredient,
 } from "../apis/ingredients";
 import AddIngredientCard from "../components/AddIngredientCard";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
-import type { TranslationDictionary } from "../i18n";
 import { useBottomSheetAnimation } from "../hooks/useBottomSheetAnimation";
+import type { TranslationDictionary } from "../i18n";
 import {
   emptyIngredientForm,
   // PRICE_HIDDEN: draft price check is skipped while the UI is hidden.
@@ -59,7 +65,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setForm(emptyForm);
   };
 
-  const fetchIngredients = async () => {
+  const fetchIngredients = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getIngredients();
@@ -69,11 +75,11 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchIngredients();
-  }, []);
+  }, [fetchIngredients]);
 
   const handleOpenCreateSheet = () => {
     setForm(emptyForm);

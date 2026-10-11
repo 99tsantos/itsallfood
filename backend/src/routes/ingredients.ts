@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
+import { prisma } from "../lib/prisma.js";
 
 const isUniqueViolation = (error: unknown) =>
   error instanceof Error &&
@@ -83,48 +83,51 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     return ingredient.prices;
   });
 
-  server.put("/ingredients/:id/prices/:supermarketId", async (request, reply) => {
-    const { id, supermarketId } = request.params as {
-      id: string;
-      supermarketId: string;
-    };
-    const { price } = (request.body ?? {}) as { price?: number | string };
-    const parsedPrice = parsePriceValue(price);
-    const normalizedSupermarketId = supermarketId.trim();
+  server.put(
+    "/ingredients/:id/prices/:supermarketId",
+    async (request, reply) => {
+      const { id, supermarketId } = request.params as {
+        id: string;
+        supermarketId: string;
+      };
+      const { price } = (request.body ?? {}) as { price?: number | string };
+      const parsedPrice = parsePriceValue(price);
+      const normalizedSupermarketId = supermarketId.trim();
 
-    if (!normalizedSupermarketId || parsedPrice === null) {
-      return reply
-        .code(400)
-        .send({ error: "A valid supermarket and price are required" });
-    }
+      if (!normalizedSupermarketId || parsedPrice === null) {
+        return reply
+          .code(400)
+          .send({ error: "A valid supermarket and price are required" });
+      }
 
-    const ingredient = await prisma.ingredient.findUnique({ where: { id } });
-    if (!ingredient) {
-      return reply.code(404).send({ error: "Ingredient not found" });
-    }
+      const ingredient = await prisma.ingredient.findUnique({ where: { id } });
+      if (!ingredient) {
+        return reply.code(404).send({ error: "Ingredient not found" });
+      }
 
-    const supermarket = await prisma.supermarket.findUnique({
-      where: { id: normalizedSupermarketId },
-    });
-    if (!supermarket) {
-      return reply.code(400).send({ error: "Invalid supermarket" });
-    }
+      const supermarket = await prisma.supermarket.findUnique({
+        where: { id: normalizedSupermarketId },
+      });
+      if (!supermarket) {
+        return reply.code(400).send({ error: "Invalid supermarket" });
+      }
 
-    return prisma.ingredientPrice.upsert({
-      where: {
-        ingredientId_supermarketId: {
+      return prisma.ingredientPrice.upsert({
+        where: {
+          ingredientId_supermarketId: {
+            ingredientId: id,
+            supermarketId: normalizedSupermarketId,
+          },
+        },
+        update: { price: parsedPrice },
+        create: {
           ingredientId: id,
           supermarketId: normalizedSupermarketId,
+          price: parsedPrice,
         },
-      },
-      update: { price: parsedPrice },
-      create: {
-        ingredientId: id,
-        supermarketId: normalizedSupermarketId,
-        price: parsedPrice,
-      },
-    });
-  });
+      });
+    },
+  );
 
   server.post("/ingredients", async (request, reply) => {
     const { name, unit, categoryId, prices } = (request.body ?? {}) as {
@@ -144,7 +147,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       const categoryRow = await prisma.category.findUnique({
         where: { id: categoryId },
       });
-      if (!categoryRow || categoryRow.type !== "INGREDIENT") {
+      if (categoryRow?.type !== "INGREDIENT") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -225,7 +228,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       const categoryRow = await prisma.category.findUnique({
         where: { id: categoryId },
       });
-      if (!categoryRow || categoryRow.type !== "INGREDIENT") {
+      if (categoryRow?.type !== "INGREDIENT") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }

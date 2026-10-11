@@ -1,14 +1,13 @@
+import { inject } from "@vercel/analytics";
 import { useMemo, useState } from "react";
-
-import { getTranslations, type LanguageCode } from "./i18n";
 import type { TabId } from "./apis/types";
+import { getTranslations, type LanguageCode } from "./i18n";
 import HomeScreen from "./screens/HomeScreen";
 import IngredientsScreen from "./screens/IngredientsScreen";
 import PantryScreen from "./screens/PantryScreen";
 import RecipesScreen from "./screens/RecipesScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import ShoppingListScreen from "./screens/ShoppingListScreen";
-import { inject } from "@vercel/analytics";
 
 export default function App() {
   const [language, setLanguage] = useState<LanguageCode>("en");
@@ -42,11 +41,8 @@ export default function App() {
   };
 
   return (
-    <HomeScreen
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      t={t}
-      children={renderScreen()}
-    />
+    <HomeScreen activeTab={activeTab} onTabChange={setActiveTab} t={t}>
+      {renderScreen()}
+    </HomeScreen>
   );
 }

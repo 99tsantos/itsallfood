@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { prisma } from "../src/lib/prisma.js";
 import { normalizeName } from "../src/lib/normalizeName.js";
+import { prisma } from "../src/lib/prisma.js";
 
 async function main() {
   // 1. Create Supermarket table if missing (matches Prisma schema)

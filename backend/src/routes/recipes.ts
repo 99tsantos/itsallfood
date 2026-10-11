@@ -1,7 +1,7 @@
+import { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { Prisma } from "@prisma/client";
 
 const createRecipeIngredientSchema = z.object({
   ingredientId: z.string().min(1),
@@ -49,7 +49,10 @@ const validateRecipeIngredientInputs = async (
       !Number.isFinite(quantity) ||
       quantity <= 0
     ) {
-      return { valid: false, error: "quantity must be a number greater than 0" };
+      return {
+        valid: false,
+        error: "quantity must be a number greater than 0",
+      };
     }
 
     if (seenIngredientIds.has(ingredientId)) {
@@ -75,7 +78,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     prisma.recipe.findMany({
       include: recipeInclude,
       orderBy: { createdAt: "desc" },
-    })
+    }),
   );
 
   server.get("/recipes/:id", async (request, reply) => {
@@ -116,7 +119,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       ingredients?: RecipeIngredientInput[];
     };
 
-    if (!title || !title.trim()) {
+    if (!title?.trim()) {
       return reply.code(400).send({ error: "title is required" });
     }
 
@@ -125,7 +128,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     }
 
     for (const step of steps) {
-      if (!step.text || !step.text.trim()) {
+      if (!step.text?.trim()) {
         return reply.code(400).send({ error: "step text cannot be empty" });
       }
     }
@@ -134,7 +137,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       const category = await prisma.category.findUnique({
         where: { id: categoryId },
       });
-      if (!category || category.type !== "RECIPE") {
+      if (category?.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -206,7 +209,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       const category = await prisma.category.findUnique({
         where: { id: categoryId },
       });
-      if (!category || category.type !== "RECIPE") {
+      if (category?.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -279,9 +282,7 @@ export async function recipesRoutes(server: FastifyInstance) {
 
   server.patch("/recipe-ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { quantity } = updateRecipeIngredientSchema.parse(
-      request.body ?? {},
-    );
+    const { quantity } = updateRecipeIngredientSchema.parse(request.body ?? {});
 
     const existingIngredient = await prisma.recipeIngredient.findUnique({
       where: { id },

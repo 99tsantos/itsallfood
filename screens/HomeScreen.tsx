@@ -1,9 +1,8 @@
-import { StatusBar } from "expo-status-bar";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
 import { Pressable, StyleSheet, View } from "react-native";
-
-import type { TranslationDictionary } from "../i18n";
 import type { TabId } from "../apis/types";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 type HomeScreenProps = {
@@ -47,12 +46,10 @@ export default function HomeScreen({
             onPress={() => onTabChange(item.id)}
           >
             <MaterialCommunityIcons
-              name={item.icon as any}
+              name={item.icon}
               size={22}
               color={
-                activeTab === item.id
-                  ? colors.vividOrange
-                  : colors.mutedGray
+                activeTab === item.id ? colors.vividOrange : colors.mutedGray
               }
             />
           </Pressable>

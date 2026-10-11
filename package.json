@@ -14,10 +14,10 @@
     "dev:be:db": "npm run db:setup && npm run dev:be",
     "start:all": "node scripts/start-all.js",
     "apk:build": "eas build -p android --profile production",
-    "lint": "biome lint .",
-    "lint:fix": "biome lint . --write",
-    "format": "biome format . --write",
-    "check": "biome check ."
+    "lint": "biome lint . --max-diagnostics 100",
+    "lint:fix": "biome lint . --max-diagnostics 100 --write",
+    "format": "biome format . --max-diagnostics 100 --write",
+    "check": "biome check --max-diagnostics 100."
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -39,5 +39,8 @@
     "@biomejs/biome": "^2.5.15",
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "react-native-worklets": "0.10.4"
   }
 }

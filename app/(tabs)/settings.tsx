@@ -1,7 +1,6 @@
 import { useRouter } from "expo-router";
-
-import { useAppLanguage } from "../_layout";
 import SettingsScreen from "@/screens/SettingsScreen";
+import { useAppLanguage } from "../_layout";
 
 export default function SettingsRoute() {
   const { language, setLanguage, t } = useAppLanguage();

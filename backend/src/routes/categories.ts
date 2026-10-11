@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
+import { prisma } from "../lib/prisma.js";
 
 const CATEGORY_TYPES = ["INGREDIENT", "RECIPE"] as const;
 type CategoryType = (typeof CATEGORY_TYPES)[number];
@@ -8,9 +8,10 @@ type CategoryType = (typeof CATEGORY_TYPES)[number];
 export async function categoriesRoutes(server: FastifyInstance) {
   server.get("/categories", async (request) => {
     const { type } = request.query as { type?: CategoryType };
-    const where = type && (CATEGORY_TYPES as readonly string[]).includes(type)
-      ? { type }
-      : undefined;
+    const where =
+      type && (CATEGORY_TYPES as readonly string[]).includes(type)
+        ? { type }
+        : undefined;
     return prisma.category.findMany({
       where,
       orderBy: { name: "asc" },
@@ -23,7 +24,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
       type?: string;
     };
 
-    if (!name || !name.trim()) {
+    if (!name?.trim()) {
       return reply.code(400).send({ error: "name is required" });
     }
 
@@ -31,7 +32,9 @@ export async function categoriesRoutes(server: FastifyInstance) {
     const nameKey = normalizeName(trimmedName);
 
     if (!type || !(CATEGORY_TYPES as readonly string[]).includes(type)) {
-      return reply.code(400).send({ error: "type must be INGREDIENT or RECIPE" });
+      return reply
+        .code(400)
+        .send({ error: "type must be INGREDIENT or RECIPE" });
     }
 
     const existing = await prisma.category.findUnique({

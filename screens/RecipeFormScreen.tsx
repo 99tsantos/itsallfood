@@ -1,32 +1,32 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
-import { createRecipe, updateRecipe, getRecipeById } from "../apis/recipes";
+import { createCategory, getCategories } from "../apis/categories";
 import {
   createIngredient,
   getIngredients,
   type Ingredient,
 } from "../apis/ingredients";
-import { getCategories, createCategory } from "../apis/categories";
+import { createRecipe, getRecipeById, updateRecipe } from "../apis/recipes";
 import type { Category } from "../apis/types";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
+import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
-import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
-import { useRouter } from "expo-router";
 
 type Mode = "create" | "edit";
 
@@ -228,8 +228,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     } catch (error) {
       const existingIngredient = ingredientCatalog.find(
         (ingredient) =>
-          normalizeName(ingredient.name) ===
-          normalizeName(createForm.name),
+          normalizeName(ingredient.name) === normalizeName(createForm.name),
       );
 
       if (existingIngredient) {

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
+import { prisma } from "../lib/prisma.js";
 
 export async function supermarketsRoutes(server: FastifyInstance) {
   server.get("/supermarkets", async () =>
@@ -14,7 +14,7 @@ export async function supermarketsRoutes(server: FastifyInstance) {
       name?: string;
     };
 
-    if (!name || !name.trim()) {
+    if (!name?.trim()) {
       return reply.code(400).send({ error: "name is required" });
     }
 

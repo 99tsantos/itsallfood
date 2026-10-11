@@ -75,7 +75,7 @@ export default function TabLayout() {
               onPress={() => router.replace(`/${tab.id}`)}
             >
               <MaterialCommunityIcons
-                name={tab.icon as any}
+                name={tab.icon}
                 size={22}
                 color={isActive ? colors.vividOrange : colors.mutedGray}
               />

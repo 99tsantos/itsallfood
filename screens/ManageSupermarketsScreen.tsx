@@ -1,6 +1,6 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 
 import {
   createSupermarket,
@@ -10,7 +10,7 @@ import {
 } from "../apis/supermarkets";
 import type { Supermarket } from "../apis/types";
 import ManageNamedList from "../components/ManageNamedList";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 type ManageSupermarketsScreenProps = {
@@ -59,9 +59,7 @@ export default function ManageSupermarketsScreen({
       const updated = await updateSupermarket(id, { name });
       setSupermarkets((current) =>
         current
-          .map((supermarket) =>
-            supermarket.id === id ? updated : supermarket,
-          )
+          .map((supermarket) => (supermarket.id === id ? updated : supermarket))
           .sort((a, b) => a.name.localeCompare(b.name)),
       );
     } finally {

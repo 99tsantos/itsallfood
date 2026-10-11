@@ -1,21 +1,22 @@
-import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View, Image, FlatList } from "react-native";
-import { useFocusEffect } from "expo-router";
-
-import { getShoppingLists } from "../apis/shoppingLists";
-import { getPantry, type PantryEntry } from "../apis/pantry";
 import {
-  deleteRecipe,
-  getRecipes,
-  type Recipe,
-} from "../apis/recipes";
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { getPantry, type PantryEntry } from "../apis/pantry";
+import { deleteRecipe, getRecipes, type Recipe } from "../apis/recipes";
+import { getShoppingLists } from "../apis/shoppingLists";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
 import { formatTotalTime } from "../lib/formatTime";
-import { useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
+import { colors } from "../theme/colors";
 
 const CARD_WIDTH = 170;
 const CARD_ASPECT_RATIO = 1.3;
@@ -60,14 +61,17 @@ export default function RecipesScreen({ t }: Props) {
     }, [loadData]),
   );
 
-  const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
+  const ingredientStatusMap = useIngredientStatusMap(
+    pantryEntries,
+    shoppingListEntries,
+  );
 
   const recipeCards = useMemo(() => {
     return recipes.map((recipe) => {
       const recipeIngredients = recipe.ingredients ?? [];
       const total = recipeIngredients.length;
-      const matched = recipeIngredients.filter((ri) =>
-        ingredientStatusMap[ri.ingredientId]?.inPantry,
+      const matched = recipeIngredients.filter(
+        (ri) => ingredientStatusMap[ri.ingredientId]?.inPantry,
       ).length;
       const missing = recipeIngredients
         .filter((ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry)
@@ -78,7 +82,7 @@ export default function RecipesScreen({ t }: Props) {
     });
   }, [recipes, ingredientStatusMap, t.common.ingredientFallback]);
 
-  const handleDeleteRecipe = async (id: string) => {
+  const _handleDeleteRecipe = async (id: string) => {
     try {
       await deleteRecipe(id);
       setRecipes((current) => current.filter((r) => r.id !== id));
@@ -107,10 +111,18 @@ export default function RecipesScreen({ t }: Props) {
       {/* Image */}
       <View style={styles.cardImageContainer}>
         {recipe.imageUrl ? (
-          <Image source={{ uri: recipe.imageUrl }} style={styles.cardImage} resizeMode="cover" />
+          <Image
+            source={{ uri: recipe.imageUrl }}
+            style={styles.cardImage}
+            resizeMode="cover"
+          />
         ) : (
           <View style={styles.cardImagePlaceholder}>
-            <MaterialIcons name="menu-book" size={32} color={colors.mutedGray} />
+            <MaterialIcons
+              name="menu-book"
+              size={32}
+              color={colors.mutedGray}
+            />
           </View>
         )}
         {recipe.category && (
@@ -129,13 +141,23 @@ export default function RecipesScreen({ t }: Props) {
         <View style={styles.cardMeta}>
           {totalTime && (
             <View style={styles.metaItem}>
-              <MaterialCommunityIcons name="clock-outline" size={12} color={colors.mutedGray} />
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={12}
+                color={colors.mutedGray}
+              />
               <Text style={styles.metaText}>{totalTime}</Text>
             </View>
           )}
           <View style={styles.metaItem}>
-            <MaterialCommunityIcons name="account-group-outline" size={12} color={colors.mutedGray} />
-            <Text style={styles.metaText}>{recipe.servings} {t.common.servings.toLowerCase()}</Text>
+            <MaterialCommunityIcons
+              name="account-group-outline"
+              size={12}
+              color={colors.mutedGray}
+            />
+            <Text style={styles.metaText}>
+              {recipe.servings} {t.common.servings.toLowerCase()}
+            </Text>
           </View>
         </View>
 
@@ -148,7 +170,9 @@ export default function RecipesScreen({ t }: Props) {
         <View style={styles.cardFooter}>
           <View style={styles.matchRow}>
             <Text style={styles.matchText}>
-              {t.recipes.matchStatus.replace("{matched}", String(matched)).replace("{total}", String(total))}
+              {t.recipes.matchStatus
+                .replace("{matched}", String(matched))
+                .replace("{total}", String(total))}
             </Text>
             {canMake && total > 0 && (
               <Text style={styles.canMakeBadge}>{t.recipes.canMake}</Text>
@@ -156,7 +180,8 @@ export default function RecipesScreen({ t }: Props) {
           </View>
           {missing.length > 0 && (
             <Text style={styles.missingText} numberOfLines={1}>
-              {t.recipes.missingPrefix}{missing.slice(0, 2).join(", ")}
+              {t.recipes.missingPrefix}
+              {missing.slice(0, 2).join(", ")}
               {missing.length > 2 ? "..." : ""}
             </Text>
           )}
@@ -182,7 +207,10 @@ export default function RecipesScreen({ t }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>{t.screenTitles.recipes}</Text>
-        <Pressable onPress={() => router.push("/recipes/new")} style={styles.addButton}>
+        <Pressable
+          onPress={() => router.push("/recipes/new")}
+          style={styles.addButton}
+        >
           <MaterialIcons name="add" size={24} color={colors.white} />
         </Pressable>
       </View>

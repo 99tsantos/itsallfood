@@ -1,11 +1,5 @@
 import { Stack } from "expo-router";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 
 import {
   getTranslations,

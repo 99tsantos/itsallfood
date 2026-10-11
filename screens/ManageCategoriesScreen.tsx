@@ -1,6 +1,6 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 
 import {
   createCategory,
@@ -10,7 +10,7 @@ import {
 } from "../apis/categories";
 import type { Category } from "../apis/types";
 import ManageNamedList from "../components/ManageNamedList";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 type ManageCategoriesScreenProps = {

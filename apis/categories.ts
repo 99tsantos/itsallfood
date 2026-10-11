@@ -3,7 +3,9 @@ import type { Category, CategoryType } from "./types";
 
 export type { Category, CategoryType };
 
-export const getCategories = async (type?: CategoryType): Promise<Category[]> => {
+export const getCategories = async (
+  type?: CategoryType,
+): Promise<Category[]> => {
   const params = type ? `?type=${type}` : "";
   return request<Category[]>(`/categories${params}`);
 };

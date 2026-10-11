@@ -7,7 +7,9 @@ export const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, "");
 const apiKey = process.env.EXPO_PUBLIC_API_KEY?.trim() || null;
 
 if (!apiKey && process.env.NODE_ENV !== "production") {
-  console.warn("EXPO_PUBLIC_API_KEY is not set – API requests will miss x-api-key");
+  console.warn(
+    "EXPO_PUBLIC_API_KEY is not set – API requests will miss x-api-key",
+  );
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

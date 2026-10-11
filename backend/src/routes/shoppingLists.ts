@@ -40,7 +40,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   server.post("/shopping-lists", async (request, reply) => {
     const { name } = (request.body ?? {}) as { name?: string };
 
-    if (!name || !name.trim()) {
+    if (!name?.trim()) {
       return reply.code(400).send({ error: "List name is required" });
     }
 
@@ -56,7 +56,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     const { id } = request.params as { id: string };
     const { name } = (request.body ?? {}) as { name?: string };
 
-    if (!name || !name.trim()) {
+    if (!name?.trim()) {
       return reply.code(400).send({ error: "List name is required" });
     }
 

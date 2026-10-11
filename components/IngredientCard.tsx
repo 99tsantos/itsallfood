@@ -1,8 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-
-import { colors } from "../theme/colors";
 import type { BaseIngredient } from "../apis/types";
+import { colors } from "../theme/colors";
 import { ingredientCardBaseStyle } from "./ingredientCardStyles";
 
 export type IngredientCardData = BaseIngredient;

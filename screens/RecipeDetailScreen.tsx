@@ -1,32 +1,25 @@
-import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
 import {
+  ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  Image,
-  ActivityIndicator,
 } from "react-native";
-
+import { getPantry, type PantryEntry } from "../apis/pantry";
+import { deleteRecipe, getRecipeById, type Recipe } from "../apis/recipes";
 import {
   addIngredientToShoppingList,
   getShoppingLists,
 } from "../apis/shoppingLists";
-import { getPantry, type PantryEntry } from "../apis/pantry";
-import {
-  deleteRecipe,
-  getRecipeById,
-  type Recipe,
-  updateRecipe,
-} from "../apis/recipes";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
 import { formatTotalTime } from "../lib/formatTime";
-import { useRouter } from "expo-router";
+import { colors } from "../theme/colors";
 
 const HERO_HEIGHT = 200;
 
@@ -72,7 +65,10 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     }, [loadData]),
   );
 
-  const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
+  const ingredientStatusMap = useIngredientStatusMap(
+    pantryEntries,
+    shoppingListEntries,
+  );
 
   const handleAddMissingToList = async () => {
     if (!recipe || !shoppingListId) return;
@@ -117,7 +113,11 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   if (loading) {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color={colors.vividOrange} style={styles.loading} />
+        <ActivityIndicator
+          size="large"
+          color={colors.vividOrange}
+          style={styles.loading}
+        />
       </View>
     );
   }
@@ -131,8 +131,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   }
 
   const totalTime = formatTotalTime(recipe.prepTimeMin, recipe.cookTimeMin);
-  const matchedIngredients = recipe.ingredients.filter((ri) =>
-    ingredientStatusMap[ri.ingredientId]?.inPantry,
+  const matchedIngredients = recipe.ingredients.filter(
+    (ri) => ingredientStatusMap[ri.ingredientId]?.inPantry,
   ).length;
   const missingIngredients = recipe.ingredients
     .filter((ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry)
@@ -151,7 +151,11 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
           />
         ) : (
           <View style={styles.heroPlaceholder}>
-            <MaterialIcons name="menu-book" size={64} color={colors.mutedGray} />
+            <MaterialIcons
+              name="menu-book"
+              size={64}
+              color={colors.mutedGray}
+            />
           </View>
         )}
       </View>
@@ -163,7 +167,9 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             <Text style={styles.title}>{recipe.title}</Text>
             {recipe.category && (
               <View style={styles.categoryBadge}>
-                <Text style={styles.categoryBadgeText}>{recipe.category.name}</Text>
+                <Text style={styles.categoryBadgeText}>
+                  {recipe.category.name}
+                </Text>
               </View>
             )}
           </View>
@@ -173,13 +179,23 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         <View style={styles.meta}>
           {totalTime && (
             <View style={styles.metaItem}>
-              <MaterialCommunityIcons name="clock-outline" size={16} color={colors.mutedGray} />
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={16}
+                color={colors.mutedGray}
+              />
               <Text style={styles.metaText}>{totalTime}</Text>
             </View>
           )}
           <View style={styles.metaItem}>
-            <MaterialCommunityIcons name="account-group-outline" size={16} color={colors.mutedGray} />
-            <Text style={styles.metaText}>{t.common.servings}: {recipe.servings}</Text>
+            <MaterialCommunityIcons
+              name="account-group-outline"
+              size={16}
+              color={colors.mutedGray}
+            />
+            <Text style={styles.metaText}>
+              {t.common.servings}: {recipe.servings}
+            </Text>
           </View>
         </View>
 
@@ -194,15 +210,21 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         {/* Ingredients */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{t.recipes.matchStatus.replace("{matched}", String(matchedIngredients)).replace("{total}", String(recipe.ingredients.length))}</Text>
+            <Text style={styles.sectionTitle}>
+              {t.recipes.matchStatus
+                .replace("{matched}", String(matchedIngredients))
+                .replace("{total}", String(recipe.ingredients.length))}
+            </Text>
             {missingIngredients.length > 0 && (
               <Text style={styles.missingText}>
-                {t.recipes.missingPrefix}{missingIngredients.join(", ")}
+                {t.recipes.missingPrefix}
+                {missingIngredients.join(", ")}
               </Text>
             )}
-            {matchedIngredients === recipe.ingredients.length && recipe.ingredients.length > 0 && (
-              <Text style={styles.canMakeText}>{t.recipes.canMake}</Text>
-            )}
+            {matchedIngredients === recipe.ingredients.length &&
+              recipe.ingredients.length > 0 && (
+                <Text style={styles.canMakeText}>{t.recipes.canMake}</Text>
+              )}
           </View>
           <View style={styles.ingredientsList}>
             {recipe.ingredients.length === 0 ? (
@@ -244,20 +266,36 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         {/* Actions */}
         <View style={styles.actions}>
           {missingIngredients.length > 0 && (
-            <Pressable onPress={() => handleAddMissingToList()} style={styles.actionButton}>
-              <Text style={styles.actionButtonText}>{t.recipes.addMissing}</Text>
+            <Pressable
+              onPress={() => handleAddMissingToList()}
+              style={styles.actionButton}
+            >
+              <Text style={styles.actionButtonText}>
+                {t.recipes.addMissing}
+              </Text>
             </Pressable>
           )}
-          <Pressable onPress={handleEditPress} style={styles.actionButtonSecondary}>
-            <Text style={styles.actionButtonTextSecondary}>{t.recipes.editRecipe}</Text>
+          <Pressable
+            onPress={handleEditPress}
+            style={styles.actionButtonSecondary}
+          >
+            <Text style={styles.actionButtonTextSecondary}>
+              {t.recipes.editRecipe}
+            </Text>
           </Pressable>
-          <Pressable onPress={handleDeleteRecipe} style={styles.actionButtonDestructive} disabled={deleting}>
+          <Pressable
+            onPress={handleDeleteRecipe}
+            style={styles.actionButtonDestructive}
+            disabled={deleting}
+          >
             <Text style={styles.actionButtonTextDestructive}>
               {deleting ? t.common.saving : t.recipes.deleteRecipe}
             </Text>
           </Pressable>
           <Pressable style={styles.actionButtonDisabled}>
-            <Text style={styles.actionButtonTextDisabled}>{t.recipes.cookMode}</Text>
+            <Text style={styles.actionButtonTextDisabled}>
+              {t.recipes.cookMode}
+            </Text>
           </Pressable>
         </View>
       </View>
