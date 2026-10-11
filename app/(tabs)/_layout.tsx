@@ -47,6 +47,14 @@ export default function TabLayout() {
           <Tabs.Screen name="recipes/[id]" options={{ href: null }} />
           <Tabs.Screen name="recipes/new" options={{ href: null }} />
           <Tabs.Screen name="recipes/[id]/edit" options={{ href: null }} />
+          <Tabs.Screen
+            name="settings/manage-categories"
+            options={{ href: null }}
+          />
+          <Tabs.Screen
+            name="settings/manage-supermarkets"
+            options={{ href: null }}
+          />
         </Tabs>
       </View>
 

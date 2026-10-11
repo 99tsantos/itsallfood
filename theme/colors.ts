@@ -12,6 +12,7 @@ export const colors = {
   white: "#ffffff",
   black: "#000000",
   blackSoft: "rgba(17, 24, 39, 0.35)",
+  errorRed: "#dc2626",
   successGreen: "#166534",
   softGreen: "#dcfce7",
   greenFlagDark: "#006600",

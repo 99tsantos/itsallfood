@@ -6,10 +6,22 @@ export type Category = {
   name: string;
 };
 
+export type Supermarket = {
+  id: string;
+  name: string;
+};
+
 export type BaseIngredient = {
   id: string;
   name: string;
+  /**
+   * Legacy string column — dropped from the DB. Kept optional so older payloads
+   * don't break; prefer `categoryRef` for the live category.
+   */
   category?: string | null;
+  /** Live category, joined from the `Category` table via `categoryId`. */
+  categoryRef?: Category | null;
+  categoryId?: string | null;
   unit?: string | null;
 };
 

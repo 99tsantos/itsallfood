@@ -1,3 +1,5 @@
+// PRICE_HIDDEN: only used by the hidden price form state.
+// import { useState } from "react";
 import {
   Animated,
   Modal,
@@ -10,8 +12,12 @@ import {
 } from "react-native";
 
 import type { TranslationDictionary } from "../i18n";
+// PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
+// import { parsePriceInput } from "../lib/parsePrice";
 import { colors } from "../theme/colors";
 import CategoryCombobox from "./CategoryCombobox";
+// PRICE_HIDDEN: only used by the hidden price inputs.
+// import FormInput from "./FormInput";
 
 export type IngredientPriceFormEntry = {
   supermarket: string;
@@ -87,6 +93,10 @@ export default function IngredientModal({
   t,
   sheetTranslateY = new Animated.Value(360),
 }: IngredientModalProps) {
+  // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
+  // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
+  //   null,
+  // );
   const isReadOnly = mode === "details";
 
   const title =
@@ -102,42 +112,70 @@ export default function IngredientModal({
       ? t.common.saveChanges
       : t.common.submit;
 
-  const priceEntries = form.prices.length
-    ? form.prices
-    : form.supermarket && form.price
-      ? [{ supermarket: form.supermarket, price: form.price }]
-      : [];
+  // PRICE_HIDDEN: draft price entries are not rendered while the UI is hidden.
+  // const priceEntries = form.prices.length
+  //   ? form.prices
+  //   : form.supermarket && form.price
+  //     ? [{ supermarket: form.supermarket, price: form.price }]
+  //     : [];
 
-  const handleAddPriceEntry = () => {
-    const supermarket = form.supermarket.trim();
-    const price = form.price.trim();
-    const numericPrice = Number(price);
+  // PRICE_HIDDEN: add/remove price entry handlers unused while the UI is hidden.
+  // const handleAddPriceEntry = () => {
+  //   const supermarket = form.supermarket.trim();
+  //   const price = form.price.trim();
+  //
+  //   if (!supermarket || !price) {
+  //     return;
+  //   }
+  //
+  //   const numericPrice = parsePriceInput(price);
+  //   if (numericPrice === null) {
+  //     setPriceErrorMessage(t.common.errors.invalidPrice);
+  //     return;
+  //   }
+  //
+  //   setPriceErrorMessage(null);
+  //
+  //   const nextEntries = [...form.prices];
+  //   const existingIndex = nextEntries.findIndex(
+  //     (entry) => entry.supermarket.toLowerCase() === supermarket.toLowerCase(),
+  //   );
+  //
+  //   if (existingIndex >= 0) {
+  //     nextEntries[existingIndex] = { supermarket, price };
+  //   } else {
+  //     nextEntries.push({ supermarket, price });
+  //   }
+  //
+  //   onChangeField("prices", nextEntries);
+  //   onChangeField("supermarket", "");
+  //   onChangeField("price", "");
+  // };
+  //
+  // const handleRemovePriceEntry = (supermarket: string) => {
+  //   const nextEntries = form.prices.filter(
+  //     (entry) => entry.supermarket.toLowerCase() !== supermarket.toLowerCase(),
+  //   );
+  //   onChangeField("prices", nextEntries);
+  // };
 
-    if (!supermarket || !price || !Number.isFinite(numericPrice)) {
-      return;
-    }
-
-    const nextEntries = [...form.prices];
-    const existingIndex = nextEntries.findIndex(
-      (entry) => entry.supermarket.toLowerCase() === supermarket.toLowerCase(),
-    );
-
-    if (existingIndex >= 0) {
-      nextEntries[existingIndex] = { supermarket, price };
-    } else {
-      nextEntries.push({ supermarket, price });
-    }
-
-    onChangeField("prices", nextEntries);
-    onChangeField("supermarket", "");
-    onChangeField("price", "");
-  };
-
-  const handleRemovePriceEntry = (supermarket: string) => {
-    const nextEntries = form.prices.filter(
-      (entry) => entry.supermarket.toLowerCase() !== supermarket.toLowerCase(),
-    );
-    onChangeField("prices", nextEntries);
+  const handleSubmitPress = () => {
+    if (isReadOnly || submitting) return;
+    // PRICE_HIDDEN: draft price validation is skipped while the UI is hidden.
+    // const draftSupermarket = form.supermarket.trim();
+    // const draftPrice = form.price.trim();
+    // if (draftSupermarket || draftPrice) {
+    //   if (!draftSupermarket || !draftPrice) {
+    //     onSubmit();
+    //     return;
+    //   }
+    //   if (parsePriceInput(draftPrice) === null) {
+    //     setPriceErrorMessage(t.common.errors.invalidPrice);
+    //     return;
+    //   }
+    // }
+    // setPriceErrorMessage(null);
+    onSubmit();
   };
 
   return (
@@ -187,6 +225,7 @@ export default function IngredientModal({
                     </Text>
                   </View>
 
+                  {/* PRICE_HIDDEN: price/supermarket details hidden for now.
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.price}</Text>
                     {priceEntries.length > 0 ? (
@@ -204,6 +243,7 @@ export default function IngredientModal({
                       <Text style={styles.readOnlyValueText}>—</Text>
                     )}
                   </View>
+                  */}
                 </>
               ) : (
                 <>
@@ -247,6 +287,7 @@ export default function IngredientModal({
                     />
                   </View>
 
+                  {/* PRICE_HIDDEN: price/supermarket inputs hidden for now.
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.price}</Text>
                     <View style={styles.priceList}>
@@ -280,23 +321,27 @@ export default function IngredientModal({
                     </View>
 
                     <View style={styles.inlinePriceInputs}>
-                      <TextInput
-                        value={form.supermarket}
-                        onChangeText={(value) =>
-                          onChangeField("supermarket", value)
-                        }
-                        placeholder={t.common.examples.supermarket}
-                        placeholderTextColor={colors.darkNavyPlaceholder}
-                        style={[styles.input, styles.inlineInput]}
-                      />
-                      <TextInput
-                        value={form.price}
-                        onChangeText={(value) => onChangeField("price", value)}
-                        placeholder={t.common.examples.price}
-                        placeholderTextColor={colors.darkNavyPlaceholder}
-                        keyboardType="decimal-pad"
-                        style={[styles.input, styles.inlineInputShort]}
-                      />
+                      <View style={styles.inlineInput}>
+                        <FormInput
+                          value={form.supermarket}
+                          onChangeText={(value) =>
+                            onChangeField("supermarket", value)
+                          }
+                          placeholder={t.common.examples.supermarket}
+                        />
+                      </View>
+                      <View style={styles.inlineInputShort}>
+                        <FormInput
+                          value={form.price}
+                          onChangeText={(value) => {
+                            onChangeField("price", value);
+                            if (priceErrorMessage) setPriceErrorMessage(null);
+                          }}
+                          placeholder={t.common.examples.price}
+                          keyboardType="decimal-pad"
+                          errorMessage={priceErrorMessage}
+                        />
+                      </View>
                     </View>
 
                     <Pressable
@@ -306,6 +351,7 @@ export default function IngredientModal({
                       <Text style={styles.addPriceButtonText}>{t.common.addPrice}</Text>
                     </Pressable>
                   </View>
+                  */}
                 </>
               )}
             </ScrollView>
@@ -320,7 +366,7 @@ export default function IngredientModal({
                   styles.submitButton,
                   submitting && styles.submitButtonDisabled,
                 ]}
-                onPress={onSubmit}
+                onPress={handleSubmitPress}
                 disabled={submitting}
               >
                 <Text style={styles.submitButtonText}>{submitLabel}</Text>

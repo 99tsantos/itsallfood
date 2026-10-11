@@ -32,8 +32,8 @@ function run(command, args, cwd = rootDir) {
       ["--prefix", "backend", "run", "prisma:generate"],
       rootDir,
     );
-    console.log("[db] Pushing schema to PostgreSQL...");
-    await run("npm", ["--prefix", "backend", "run", "prisma:push"], rootDir);
+    console.log("[db] Applying Prisma migrations to PostgreSQL...");
+    await run("npm", ["--prefix", "backend", "run", "prisma:deploy"], rootDir);
   } catch (error) {
     console.error("Database setup failed:", error.message);
     process.exit(1);

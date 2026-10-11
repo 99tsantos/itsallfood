@@ -149,7 +149,9 @@ export default function IngredientTypeahead({
                     <View style={styles.searchRowText}>
                       <Text style={styles.searchName}>{ingredient.name}</Text>
                       <Text style={styles.searchMeta}>
-                        {ingredient.category || t.common.uncategorized}
+                        {ingredient.categoryRef?.name ||
+                          ingredient.category ||
+                          t.common.uncategorized}
                       </Text>
                     </View>
 

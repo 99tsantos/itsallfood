@@ -1,12 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Animated,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import {
   createIngredient,
@@ -20,8 +13,11 @@ import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
 import type { TranslationDictionary } from "../i18n";
+import { useBottomSheetAnimation } from "../hooks/useBottomSheetAnimation";
 import {
   emptyIngredientForm,
+  // PRICE_HIDDEN: draft price check is skipped while the UI is hidden.
+  // getDraftPriceError,
   normalizeIngredientPayload,
 } from "../lib/ingredientForm";
 import { colors } from "../theme/colors";
@@ -33,13 +29,13 @@ const emptyForm: IngredientFormState = emptyIngredientForm;
 const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   name: ingredient?.name ?? "",
   unit: ingredient?.unit ?? "",
-  category: ingredient?.category ?? "",
+  category: ingredient?.categoryRef?.name ?? ingredient?.category ?? "",
   categoryId: ingredient?.categoryId ?? "",
   price: "",
   supermarket: "",
   prices:
     ingredient?.prices?.map((entry) => ({
-      supermarket: entry.supermarket,
+      supermarket: entry.supermarket?.name ?? "",
       price: String(entry.price),
     })) ?? [],
 });
@@ -54,7 +50,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   >(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
-  const sheetTranslateY = useRef(new Animated.Value(360)).current;
+  const sheetTranslateY = useBottomSheetAnimation(sheetOpen);
 
   const resetSheet = () => {
     setSheetOpen(false);
@@ -78,26 +74,6 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   useEffect(() => {
     fetchIngredients();
   }, []);
-
-  useEffect(() => {
-    if (!sheetOpen) {
-      Animated.spring(sheetTranslateY, {
-        toValue: 360,
-        useNativeDriver: true,
-        tension: 80,
-        friction: 12,
-      }).start();
-      return;
-    }
-
-    sheetTranslateY.setValue(360);
-    Animated.spring(sheetTranslateY, {
-      toValue: 0,
-      useNativeDriver: true,
-      tension: 80,
-      friction: 12,
-    }).start();
-  }, [sheetOpen, sheetTranslateY]);
 
   const handleOpenCreateSheet = () => {
     setForm(emptyForm);
@@ -125,10 +101,18 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       return;
     }
 
+    // PRICE_HIDDEN: draft price validation is skipped while the UI is hidden.
+    // if (getDraftPriceError(form)) {
+    //   return;
+    // }
+
     setSubmitting(true);
 
     try {
-      const payload = normalizeIngredientPayload(form);
+      const payload = normalizeIngredientPayload(
+        form,
+        sheetMode === "edit" ? "edit" : "create",
+      );
 
       if (sheetMode === "edit" && selectedIngredientId) {
         await updateIngredient(selectedIngredientId, payload);

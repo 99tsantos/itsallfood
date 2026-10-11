@@ -1,10 +1,21 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+
+const createShoppingListEntrySchema = z.object({
+  shoppingListId: z.string().min(1),
+  ingredientId: z.string().min(1),
+  quantity: z.number().positive().default(1),
+});
+
+const INGREDIENT_INCLUDE = { categoryRef: true } as const;
 
 export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists", async () =>
     prisma.shoppingList.findMany({
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
       orderBy: { createdAt: "desc" },
     }),
   );
@@ -14,7 +25,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     const shoppingList = await prisma.shoppingList.findUnique({
       where: { id },
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
     });
 
     if (!shoppingList) {
@@ -33,7 +46,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     return prisma.shoppingList.create({
       data: { name: name.trim() },
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
     });
   });
 
@@ -55,43 +70,31 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     return prisma.shoppingList.update({
       where: { id },
       data: { name: name.trim() },
-      include: { entries: { include: { ingredient: true } } },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
     });
   });
 
   server.delete("/shopping-lists/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.shoppingList.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Shopping list not found" });
-    }
+    await prisma.shoppingList.delete({ where: { id } });
+    return reply.code(204).send();
   });
 
-  server.post("/shopping-list-entries", async (request, reply) => {
-    const { shoppingListId, ingredientId, quantity } = (request.body ??
-      {}) as {
-      shoppingListId?: string;
-      ingredientId?: string;
-      quantity?: number;
-    };
-
-    if (!shoppingListId || !ingredientId) {
-      return reply
-        .code(400)
-        .send({ error: "shoppingListId and ingredientId are required" });
-    }
+  server.post("/shopping-list-entries", async (request) => {
+    const { shoppingListId, ingredientId, quantity } =
+      createShoppingListEntrySchema.parse(request.body ?? {});
 
     return prisma.shoppingListEntry.create({
       data: {
         shoppingListId,
         ingredientId,
-        quantity: quantity ?? 1,
+        quantity,
         checked: false,
       },
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
   });
 
@@ -120,18 +123,14 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         ...(typeof quantity === "number" ? { quantity } : {}),
         ...(typeof checked === "boolean" ? { checked } : {}),
       },
-      include: { ingredient: true },
+      include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });
   });
 
   server.delete("/shopping-list-entries/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    try {
-      await prisma.shoppingListEntry.delete({ where: { id } });
-      return reply.code(204).send();
-    } catch {
-      return reply.code(404).send({ error: "Shopping list entry not found" });
-    }
+    await prisma.shoppingListEntry.delete({ where: { id } });
+    return reply.code(204).send();
   });
 }

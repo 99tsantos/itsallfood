@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "../theme/colors";
 import type { BaseIngredient } from "../apis/types";
+import { ingredientCardBaseStyle } from "./ingredientCardStyles";
 
 export type IngredientCardData = BaseIngredient;
 
@@ -37,7 +38,9 @@ export default function IngredientCard({
           {ingredient.name}
         </Text>
         <Text style={styles.category} numberOfLines={1} ellipsizeMode="tail">
-          {ingredient.category || t?.common?.uncategorized}
+          {ingredient.categoryRef?.name ||
+            ingredient.category ||
+            t?.common?.uncategorized}
         </Text>
       </View>
     </Pressable>
@@ -46,22 +49,14 @@ export default function IngredientCard({
 
 const styles = StyleSheet.create({
   card: {
-    flexGrow: 1,
-    flexBasis: "22%",
-    minWidth: 110,
-    minHeight: 84,
-    height: 84,
+    ...ingredientCardBaseStyle,
     backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
     borderColor: colors.dividerGray,
     shadowColor: colors.black,
     shadowOpacity: 0.04,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
-    marginBottom: 12,
-    marginRight: 8,
     position: "relative",
     overflow: "hidden",
   },

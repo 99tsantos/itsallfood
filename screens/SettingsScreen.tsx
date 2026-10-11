@@ -9,12 +9,16 @@ import { colors } from "../theme/colors";
 type SettingsScreenProps = {
   language: LanguageCode;
   onLanguageChange: (language: LanguageCode) => void;
+  onManageCategories?: () => void;
+  onManageSupermarkets?: () => void;
   t: TranslationDictionary;
 };
 
 export default function SettingsScreen({
   language,
   onLanguageChange,
+  onManageCategories,
+  onManageSupermarkets,
   t,
 }: SettingsScreenProps) {
   const options: Array<{ value: LanguageCode; label: string }> = [
@@ -63,6 +67,18 @@ export default function SettingsScreen({
           );
         })}
       </View>
+
+      {onManageCategories ? (
+        <Pressable style={styles.linkCard} onPress={onManageCategories}>
+          <Text style={styles.linkLabel}>{t.settings.manageCategories}</Text>
+        </Pressable>
+      ) : null}
+
+      {onManageSupermarkets ? (
+        <Pressable style={styles.linkCard} onPress={onManageSupermarkets}>
+          <Text style={styles.linkLabel}>{t.settings.manageSupermarkets}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -87,6 +103,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.dividerGray,
     padding: 18,
+  },
+  linkCard: {
+    backgroundColor: colors.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    padding: 18,
+    marginTop: 12,
   },
   label: {
     fontSize: 15,
@@ -132,5 +156,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.darkNavy,
     fontWeight: "600",
+  },
+  linkLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.darkNavy,
   },
 });

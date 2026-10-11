@@ -11,7 +11,6 @@ model Ingredient {
   name       String
   nameKey    String   @unique
   unit       String?
-  category   String?
   categoryId String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -26,16 +25,28 @@ model Ingredient {
 }
 
 model IngredientPrice {
-  id           String   @id @default(cuid())
-  ingredientId String
-  supermarket  String
-  price        Float
-  updatedAt    DateTime @updatedAt
+  id            String   @id @default(cuid())
+  ingredientId  String
+  supermarketId String
+  price         Float
+  updatedAt     DateTime @updatedAt
 
-  ingredient Ingredient @relation(fields: [ingredientId], references: [id])
+  ingredient  Ingredient  @relation(fields: [ingredientId], references: [id])
+  supermarket Supermarket @relation(fields: [supermarketId], references: [id])
 
-  @@unique([ingredientId, supermarket])
+  @@unique([ingredientId, supermarketId])
   @@index([ingredientId])
+  @@index([supermarketId])
+}
+
+model Supermarket {
+  id        String   @id @default(cuid())
+  name      String
+  nameKey   String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  prices IngredientPrice[]
 }
 
 model PantryEntry {
@@ -46,6 +57,7 @@ model PantryEntry {
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
+  @@unique([ingredientId])
   @@index([ingredientId])
 }
 
@@ -65,9 +77,10 @@ model ShoppingListEntry {
   checked        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
-  shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id])
+  shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
   ingredient   Ingredient   @relation(fields: [ingredientId], references: [id])
 
+  @@unique([shoppingListId, ingredientId])
   @@index([shoppingListId])
   @@index([ingredientId])
 }
@@ -133,9 +146,10 @@ model RecipeIngredient {
   ingredientId String
   quantity     Float  @default(1)
 
-  recipe     Recipe     @relation(fields: [recipeId], references: [id])
+  recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
+  @@unique([recipeId, ingredientId])
   @@index([recipeId])
   @@index([ingredientId])
 }
