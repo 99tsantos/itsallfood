@@ -1,16 +1,25 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
 
-const isUniqueViolation = (error: unknown) =>
-  error instanceof Error &&
-  "code" in error &&
-  (error as { code: string }).code === "P2002";
+const priceInputSchema = z.object({
+  supermarketId: z.string().trim().min(1).max(100),
+  price: z.union([z.number(), z.string()]),
+});
 
-type IngredientPriceInput = {
-  supermarketId?: string;
-  price?: number | string;
-};
+const createIngredientSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  unit: z.string().trim().max(20).nullish(),
+  categoryId: z.string().min(1).nullish(),
+  prices: z.array(priceInputSchema).max(50).optional(),
+});
+
+const updateIngredientSchema = createIngredientSchema.partial();
+
+const priceBodySchema = z.object({
+  price: z.union([z.number(), z.string()]),
+});
 
 export const parsePriceValue = (value: unknown): number | null => {
   if (typeof value !== "string" && typeof value !== "number") return null;
@@ -20,21 +29,25 @@ export const parsePriceValue = (value: unknown): number | null => {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 };
 
-const normalizePriceInputs = (prices: IngredientPriceInput[] | undefined) => {
+const normalizePriceInputsStrict = (
+  prices: Array<{ supermarketId: string; price: number | string }> | undefined,
+):
+  | { valid: true; value: Array<{ supermarketId: string; price: number }> }
+  | { valid: false; error: string } => {
   const entries: Array<{ supermarketId: string; price: number }> = [];
 
   for (const item of prices ?? []) {
-    const supermarketId = item.supermarketId?.trim();
+    const supermarketId = item.supermarketId.trim();
     const numericPrice = parsePriceValue(item.price);
 
     if (!supermarketId || numericPrice === null) {
-      continue;
+      return { valid: false, error: "invalid price entry" };
     }
 
     entries.push({ supermarketId, price: numericPrice });
   }
 
-  return entries;
+  return { valid: true, value: entries };
 };
 
 const PRICE_INCLUDE = {
@@ -50,6 +63,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     prisma.ingredient.findMany({
       orderBy: { updatedAt: "desc" },
       include: FULL_INCLUDE,
+      take: 50,
     }),
   );
 
@@ -88,7 +102,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       id: string;
       supermarketId: string;
     };
-    const { price } = (request.body ?? {}) as { price?: number | string };
+    const { price } = priceBodySchema.parse(request.body ?? {});
     const parsedPrice = parsePriceValue(price);
     const normalizedSupermarketId = supermarketId.trim();
 
@@ -127,18 +141,11 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   });
 
   server.post("/ingredients", async (request, reply) => {
-    const { name, unit, categoryId, prices } = (request.body ?? {}) as {
-      name?: string;
-      unit?: string | null;
-      categoryId?: string | null;
-      prices?: IngredientPriceInput[];
-    };
+    const { name, unit, categoryId, prices } = createIngredientSchema.parse(
+      request.body ?? {},
+    );
 
-    const normalizedName = name?.trim();
-
-    if (!normalizedName) {
-      return reply.code(400).send({ error: "Name is required" });
-    }
+    const normalizedName = name.trim();
 
     if (categoryId) {
       const categoryRow = await prisma.category.findUnique({
@@ -161,57 +168,51 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       });
     }
 
-    const normalizedPrices = normalizePriceInputs(prices);
-
-    try {
-      const createdIngredient = await prisma.$transaction(async (tx) => {
-        const ingredient = await tx.ingredient.create({
-          data: {
-            name: normalizedName,
-            nameKey,
-            unit: unit?.trim() || null,
-            categoryId: categoryId || null,
-          },
-        });
-
-        if (normalizedPrices.length > 0) {
-          for (const { supermarketId, price } of normalizedPrices) {
-            await tx.ingredientPrice.upsert({
-              where: {
-                ingredientId_supermarketId: {
-                  ingredientId: ingredient.id,
-                  supermarketId,
-                },
-              },
-              update: { price },
-              create: { ingredientId: ingredient.id, supermarketId, price },
-            });
-          }
-        }
-
-        return ingredient;
-      });
-
-      return prisma.ingredient.findUnique({
-        where: { id: createdIngredient.id },
-        include: FULL_INCLUDE,
-      });
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        return reply.code(409).send({ error: "Ingredient already exists" });
-      }
-      throw error;
+    const priceResult = normalizePriceInputsStrict(prices);
+    if (!priceResult.valid) {
+      return reply.code(400).send({ error: priceResult.error });
     }
+    const normalizedPrices = priceResult.value;
+
+    const createdIngredient = await prisma.$transaction(async (tx) => {
+      const ingredient = await tx.ingredient.create({
+        data: {
+          name: normalizedName,
+          nameKey,
+          unit: unit?.trim() || null,
+          categoryId: categoryId || null,
+        },
+      });
+
+      if (normalizedPrices.length > 0) {
+        for (const { supermarketId, price } of normalizedPrices) {
+          await tx.ingredientPrice.upsert({
+            where: {
+              ingredientId_supermarketId: {
+                ingredientId: ingredient.id,
+                supermarketId,
+              },
+            },
+            update: { price },
+            create: { ingredientId: ingredient.id, supermarketId, price },
+          });
+        }
+      }
+
+      return ingredient;
+    });
+
+    return prisma.ingredient.findUnique({
+      where: { id: createdIngredient.id },
+      include: FULL_INCLUDE,
+    });
   });
 
   server.patch("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name, unit, categoryId, prices } = (request.body ?? {}) as {
-      name?: string;
-      unit?: string | null;
-      categoryId?: string | null;
-      prices?: IngredientPriceInput[];
-    };
+    const { name, unit, categoryId, prices } = updateIngredientSchema.parse(
+      request.body ?? {},
+    );
 
     const existingIngredient = await prisma.ingredient.findUnique({
       where: { id },
@@ -244,49 +245,46 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       }
     }
 
-    const normalizedPrices = normalizePriceInputs(prices);
-
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.ingredient.update({
-          where: { id },
-          data: {
-            name: nextName || existingIngredient.name,
-            nameKey: nextNameKey ?? existingIngredient.nameKey,
-            unit:
-              unit === undefined
-                ? existingIngredient.unit
-                : unit === null
-                  ? null
-                  : unit.trim() || null,
-            categoryId:
-              categoryId === undefined
-                ? existingIngredient.categoryId
-                : categoryId === null || categoryId === ""
-                  ? null
-                  : categoryId,
-          },
-        });
-
-        for (const { supermarketId, price } of normalizedPrices) {
-          await tx.ingredientPrice.upsert({
-            where: {
-              ingredientId_supermarketId: {
-                ingredientId: id,
-                supermarketId,
-              },
-            },
-            update: { price },
-            create: { ingredientId: id, supermarketId, price },
-          });
-        }
-      });
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        return reply.code(409).send({ error: "Ingredient already exists" });
-      }
-      throw error;
+    const priceResult = normalizePriceInputsStrict(prices);
+    if (!priceResult.valid) {
+      return reply.code(400).send({ error: priceResult.error });
     }
+    const normalizedPrices = priceResult.value;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.ingredient.update({
+        where: { id },
+        data: {
+          name: nextName || existingIngredient.name,
+          nameKey: nextNameKey ?? existingIngredient.nameKey,
+          unit:
+            unit === undefined
+              ? existingIngredient.unit
+              : unit === null
+                ? null
+                : unit.trim() || null,
+          categoryId:
+            categoryId === undefined
+              ? existingIngredient.categoryId
+              : categoryId === null || categoryId === ""
+                ? null
+                : categoryId,
+        },
+      });
+
+      for (const { supermarketId, price } of normalizedPrices) {
+        await tx.ingredientPrice.upsert({
+          where: {
+            ingredientId_supermarketId: {
+              ingredientId: id,
+              supermarketId,
+            },
+          },
+          update: { price },
+          create: { ingredientId: id, supermarketId, price },
+        });
+      }
+    });
 
     return prisma.ingredient.findUnique({
       where: { id },

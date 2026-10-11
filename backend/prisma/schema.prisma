@@ -134,10 +134,12 @@ model Recipe {
   updatedAt   DateTime @updatedAt // NEW
 
   categoryId String? // NEW: FK to Category
-  category   Category? @relation(fields: [categoryId], references: [id])
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   ingredients RecipeIngredient[]
   steps       RecipeStep[] // NEW: replaces old instructions string
+
+  @@index([categoryId])
 }
 
 model RecipeIngredient {

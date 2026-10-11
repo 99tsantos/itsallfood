@@ -1,6 +1,15 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
+
+const createSupermarketSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+
+const updateSupermarketSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
 
 export async function supermarketsRoutes(server: FastifyInstance) {
   server.get("/supermarkets", async () =>
@@ -10,13 +19,7 @@ export async function supermarketsRoutes(server: FastifyInstance) {
   );
 
   server.post("/supermarkets", async (request, reply) => {
-    const { name } = (request.body ?? {}) as {
-      name?: string;
-    };
-
-    if (!name || !name.trim()) {
-      return reply.code(400).send({ error: "name is required" });
-    }
+    const { name } = createSupermarketSchema.parse(request.body ?? {});
 
     const trimmedName = name.trim();
     const nameKey = normalizeName(trimmedName);
@@ -28,33 +31,19 @@ export async function supermarketsRoutes(server: FastifyInstance) {
       return reply.code(409).send({ error: "supermarket already exists" });
     }
 
-    try {
-      return await prisma.supermarket.create({
-        data: {
-          name: trimmedName,
-          nameKey,
-        },
-      });
-    } catch (error: unknown) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        (error as { code: string }).code === "P2002"
-      ) {
-        return reply.code(409).send({ error: "supermarket already exists" });
-      }
-      throw error;
-    }
+    return await prisma.supermarket.create({
+      data: {
+        name: trimmedName,
+        nameKey,
+      },
+    });
   });
 
   server.patch("/supermarkets/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name } = (request.body ?? {}) as { name?: string };
+    const { name } = updateSupermarketSchema.parse(request.body ?? {});
 
-    const trimmedName = name?.trim();
-    if (!trimmedName) {
-      return reply.code(400).send({ error: "name is required" });
-    }
+    const trimmedName = name.trim();
 
     const existing = await prisma.supermarket.findUnique({ where: { id } });
     if (!existing) {

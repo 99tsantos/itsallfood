@@ -8,6 +8,15 @@ const createShoppingListEntrySchema = z.object({
   quantity: z.number().positive().default(1),
 });
 
+const createShoppingListSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+
+const updateShoppingListEntrySchema = z.object({
+  quantity: z.number().positive().optional(),
+  checked: z.boolean().optional(),
+});
+
 const INGREDIENT_INCLUDE = { categoryRef: true } as const;
 
 export async function shoppingListRoutes(server: FastifyInstance) {
@@ -17,6 +26,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
       },
       orderBy: { createdAt: "desc" },
+      take: 50,
     }),
   );
 
@@ -38,11 +48,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   });
 
   server.post("/shopping-lists", async (request, reply) => {
-    const { name } = (request.body ?? {}) as { name?: string };
-
-    if (!name || !name.trim()) {
-      return reply.code(400).send({ error: "List name is required" });
-    }
+    const { name } = createShoppingListSchema.parse(request.body ?? {});
 
     return prisma.shoppingList.create({
       data: { name: name.trim() },
@@ -54,11 +60,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
   server.patch("/shopping-lists/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name } = (request.body ?? {}) as { name?: string };
-
-    if (!name || !name.trim()) {
-      return reply.code(400).send({ error: "List name is required" });
-    }
+    const { name } = createShoppingListSchema.parse(request.body ?? {});
 
     const shoppingList = await prisma.shoppingList.findUnique({
       where: { id },
@@ -100,10 +102,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
   server.patch("/shopping-list-entries/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { quantity, checked } = (request.body ?? {}) as {
-      quantity?: number;
-      checked?: boolean;
-    };
+    const { quantity, checked } = updateShoppingListEntrySchema.parse(
+      request.body ?? {},
+    );
 
     const existingEntry = await prisma.shoppingListEntry.findUnique({
       where: { id },
@@ -113,15 +114,11 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Shopping list entry not found" });
     }
 
-    if (typeof quantity === "number" && quantity <= 0) {
-      return reply.code(400).send({ error: "quantity must be greater than 0" });
-    }
-
     return prisma.shoppingListEntry.update({
       where: { id },
       data: {
-        ...(typeof quantity === "number" ? { quantity } : {}),
-        ...(typeof checked === "boolean" ? { checked } : {}),
+        ...(quantity !== undefined ? { quantity } : {}),
+        ...(checked !== undefined ? { checked } : {}),
       },
       include: { ingredient: { include: INGREDIENT_INCLUDE } },
     });

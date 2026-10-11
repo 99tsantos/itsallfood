@@ -12,6 +12,35 @@ const updateRecipeIngredientSchema = z.object({
   quantity: z.number().positive(),
 });
 
+const stepInputSchema = z.object({
+  text: z.string().trim().min(1).max(2000),
+});
+
+const recipeIngredientInputSchema = z.object({
+  ingredientId: z.string().min(1),
+  quantity: z.number().positive(),
+});
+
+const createRecipeSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  description: z.string().trim().max(1000).nullish(),
+  imageUrl: z.string().trim().url().max(2000).nullish(),
+  prepTimeMin: z.number().int().positive().nullish(),
+  cookTimeMin: z.number().int().positive().nullish(),
+  servings: z.number().int().positive().default(2),
+  categoryId: z.string().min(1).nullish(),
+  steps: z.array(stepInputSchema).min(1).max(50),
+  ingredients: z.array(recipeIngredientInputSchema).max(50).optional(),
+});
+
+const updateRecipeSchema = createRecipeSchema.partial().extend({
+  steps: z
+    .array(stepInputSchema.extend({ id: z.string().optional() }))
+    .min(1)
+    .max(50)
+    .optional(),
+});
+
 const recipeInclude = {
   ingredients: { include: { ingredient: true } },
   steps: { orderBy: { order: Prisma.SortOrder.asc } },
@@ -75,6 +104,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     prisma.recipe.findMany({
       include: recipeInclude,
       orderBy: { createdAt: "desc" },
+      take: 50,
     })
   );
 
@@ -104,31 +134,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       categoryId,
       steps,
       ingredients,
-    } = (request.body ?? {}) as {
-      title?: string;
-      description?: string;
-      imageUrl?: string;
-      prepTimeMin?: number;
-      cookTimeMin?: number;
-      servings?: number;
-      categoryId?: string;
-      steps?: { text: string }[];
-      ingredients?: RecipeIngredientInput[];
-    };
-
-    if (!title || !title.trim()) {
-      return reply.code(400).send({ error: "title is required" });
-    }
-
-    if (!steps || steps.length === 0) {
-      return reply.code(400).send({ error: "at least one step is required" });
-    }
-
-    for (const step of steps) {
-      if (!step.text || !step.text.trim()) {
-        return reply.code(400).send({ error: "step text cannot be empty" });
-      }
-    }
+    } = createRecipeSchema.parse(request.body ?? {});
 
     if (categoryId) {
       const category = await prisma.category.findUnique({
@@ -185,17 +191,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       categoryId,
       steps,
       ingredients,
-    } = (request.body ?? {}) as {
-      title?: string;
-      description?: string;
-      imageUrl?: string;
-      prepTimeMin?: number;
-      cookTimeMin?: number;
-      servings?: number;
-      categoryId?: string | null;
-      steps?: { id?: string; text: string }[];
-      ingredients?: RecipeIngredientInput[];
-    };
+    } = updateRecipeSchema.parse(request.body ?? {});
 
     const existingRecipe = await prisma.recipe.findUnique({ where: { id } });
     if (!existingRecipe) {
@@ -225,13 +221,28 @@ export async function recipesRoutes(server: FastifyInstance) {
     return prisma.recipe.update({
       where: { id },
       data: {
-        title: title?.trim() ?? existingRecipe.title,
-        description: description?.trim() ?? existingRecipe.description,
-        imageUrl: imageUrl?.trim() ?? existingRecipe.imageUrl,
-        prepTimeMin: prepTimeMin ?? existingRecipe.prepTimeMin,
-        cookTimeMin: cookTimeMin ?? existingRecipe.cookTimeMin,
-        servings: servings ?? existingRecipe.servings,
-        categoryId: categoryId ?? existingRecipe.categoryId,
+        title: title === undefined ? existingRecipe.title : title.trim(),
+        description:
+          description === undefined
+            ? existingRecipe.description
+            : description?.trim() || null,
+        imageUrl:
+          imageUrl === undefined
+            ? existingRecipe.imageUrl
+            : imageUrl?.trim() || null,
+        prepTimeMin:
+          prepTimeMin === undefined
+            ? existingRecipe.prepTimeMin
+            : prepTimeMin ?? null,
+        cookTimeMin:
+          cookTimeMin === undefined
+            ? existingRecipe.cookTimeMin
+            : cookTimeMin ?? null,
+        servings: servings === undefined ? existingRecipe.servings : servings,
+        categoryId:
+          categoryId === undefined
+            ? existingRecipe.categoryId
+            : categoryId || null,
         steps:
           steps !== undefined
             ? {
