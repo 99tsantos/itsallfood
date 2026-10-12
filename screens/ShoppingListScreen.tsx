@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -23,9 +23,13 @@ import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import EntryAmountEditor, {
+  type EntryAmount,
+} from "../components/EntryAmountEditor";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
+import { formatEntryQuantity } from "../lib/units";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
@@ -44,6 +48,7 @@ export default function ShoppingListScreen({
   const entries: ShoppingListEntry[] = shoppingLists[0]?.entries ?? [];
   const [searchText, setSearchText] = useState("");
   const [finishing, setFinishing] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const createShoppingListMutation = useCreateShoppingList();
   const addEntryMutation = useAddShoppingListEntry();
   const updateEntryMutation = useUpdateShoppingListEntry();
@@ -72,11 +77,6 @@ export default function ShoppingListScreen({
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, entries);
 
-  const knownIngredientIds = useMemo(
-    () => new Set(entries.map((entry) => entry.ingredientId)),
-    [entries],
-  );
-
   const handleAddIngredient = async (ingredient: Ingredient) => {
     try {
       let listId = shoppingListId;
@@ -90,7 +90,6 @@ export default function ShoppingListScreen({
       await addEntryMutation.mutateAsync({
         shoppingListId: listId,
         ingredientId: ingredient.id,
-        quantity: 1,
       });
 
       setSearchText("");
@@ -119,6 +118,18 @@ export default function ShoppingListScreen({
     }
   };
 
+  const handleSaveAmount = async (entryId: string, amount: EntryAmount) => {
+    try {
+      await updateEntryMutation.mutateAsync({
+        id: entryId,
+        payload: amount,
+      });
+      setExpandedId(null);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const handleRemoveEntry = async (entryId: string) => {
     try {
       await deleteEntryMutation.mutateAsync(entryId);
@@ -142,21 +153,43 @@ export default function ShoppingListScreen({
       let nextPantry = [...freshPantry];
 
       for (const entry of checkedEntries) {
-        const quantity = entry.quantity ?? 1;
+        const entryQuantity = entry.quantity ?? null;
+        const entryUnit = entry.unit ?? null;
         const existingIndex = nextPantry.findIndex(
-          (pantryEntry) => pantryEntry.ingredientId === entry.ingredientId,
+          (pantryEntry) =>
+            pantryEntry.ingredientId === entry.ingredientId &&
+            (pantryEntry.unit ?? null) === entryUnit,
         );
 
-        if (existingIndex >= 0) {
-          const updatedEntry = await updatePantryEntry(
-            nextPantry[existingIndex].id,
-            { quantity: nextPantry[existingIndex].quantity + quantity },
+        if (entryQuantity == null) {
+          const hasAnyPantryRow = nextPantry.some(
+            (pantryEntry) => pantryEntry.ingredientId === entry.ingredientId,
           );
+          if (!hasAnyPantryRow) {
+            const createdEntry = await createPantryEntry({
+              ingredientId: entry.ingredientId,
+              quantity: null,
+              unit: null,
+              note: entry.note ?? null,
+            });
+            nextPantry = [createdEntry, ...nextPantry];
+          }
+          continue;
+        }
+
+        if (existingIndex >= 0) {
+          const existing = nextPantry[existingIndex];
+          const existingQuantity = existing.quantity ?? 0;
+          const updatedEntry = await updatePantryEntry(existing.id, {
+            quantity: existingQuantity + entryQuantity,
+          });
           nextPantry[existingIndex] = updatedEntry;
         } else {
           const createdEntry = await createPantryEntry({
             ingredientId: entry.ingredientId,
-            quantity,
+            quantity: entryQuantity,
+            unit: entryUnit,
+            note: entry.note ?? null,
           });
           nextPantry = [createdEntry, ...nextPantry];
         }
@@ -210,14 +243,8 @@ export default function ShoppingListScreen({
         onChangeText={setSearchText}
         onCreate={openCreateSheet}
         context="shopping-list"
-        onSelect={async (ingredient) => {
-          if (knownIngredientIds.has(ingredient.id)) {
-            return;
-          }
-
-          await handleAddIngredient(ingredient);
-        }}
-        excludeIds={[...knownIngredientIds]}
+        onSelect={handleAddIngredient}
+        excludeIds={[]}
         statusMap={ingredientStatusMap}
       />
 
@@ -240,26 +267,61 @@ export default function ShoppingListScreen({
         items={entries}
         loading={loading}
         emptyText={t.shoppingList.emptyState}
-        renderItem={(entry) => (
-          <InventoryEntryRow
-            name={entry.ingredient?.name ?? t.common.ingredientFallback}
-            onRemove={() => handleRemoveEntry(entry.id)}
-            checked={entry.checked}
-            leading={
+        renderItem={(entry) => {
+          const quantityText = formatEntryQuantity(
+            entry.quantity,
+            entry.unit,
+            { qb: t.units.qb, times: t.units.times },
+          );
+          const noteText = entry.note ? ` · ${entry.note}` : "";
+          const expanded = expandedId === entry.id;
+          return (
+            <View>
+              <InventoryEntryRow
+                name={entry.ingredient?.name ?? t.common.ingredientFallback}
+                meta={`${quantityText}${noteText}`}
+                onRemove={() => handleRemoveEntry(entry.id)}
+                checked={entry.checked}
+                leading={
+                  <Pressable
+                    onPress={() => handleToggleChecked(entry.id, entry.checked)}
+                    style={[
+                      styles.checkButton,
+                      entry.checked && styles.checkButtonChecked,
+                    ]}
+                  >
+                    <Text style={styles.checkButtonText}>
+                      {entry.checked ? "✓" : ""}
+                    </Text>
+                  </Pressable>
+                }
+              />
               <Pressable
-                onPress={() => handleToggleChecked(entry.id, entry.checked)}
-                style={[
-                  styles.checkButton,
-                  entry.checked && styles.checkButtonChecked,
-                ]}
+                onPress={() => setExpandedId(expanded ? null : entry.id)}
+                style={styles.editToggle}
               >
-                <Text style={styles.checkButtonText}>
-                  {entry.checked ? "✓" : ""}
+                <Text style={styles.editToggleText}>
+                  {quantityText}
+                  {" · "}
+                  {expanded ? "−" : "+"}
                 </Text>
               </Pressable>
-            }
-          />
-        )}
+              {expanded ? (
+                <EntryAmountEditor
+                  t={t}
+                  initial={{
+                    quantity: entry.quantity ?? null,
+                    unit: entry.unit ?? null,
+                    note: entry.note ?? null,
+                  }}
+                  saving={updateEntryMutation.isPending}
+                  onSave={(amount) => handleSaveAmount(entry.id, amount)}
+                  onCancel={() => setExpandedId(null)}
+                />
+              ) : null}
+            </View>
+          );
+        }}
       />
     </View>
   );
@@ -319,5 +381,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: colors.white,
+  },
+  editToggle: {
+    alignSelf: "flex-end",
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  editToggleText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.vividOrange,
   },
 });

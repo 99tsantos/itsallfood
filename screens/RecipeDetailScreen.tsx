@@ -22,6 +22,7 @@ import {
   useRecipeQuery,
 } from "../hooks/queries/useRecipes";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
+import { formatEntryQuantity } from "../lib/units";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { formatTotalTime } from "../lib/formatTime";
@@ -63,7 +64,9 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         await addEntryMutation.mutateAsync({
           shoppingListId,
           ingredientId: ri.ingredientId,
-          quantity: ri.quantity ?? 1,
+          quantity: ri.quantity ?? null,
+          unit: ri.unit ?? null,
+          note: ri.note ?? null,
         });
       } catch (error) {
         console.error(error);
@@ -183,18 +186,27 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             {recipe.ingredients.length === 0 ? (
               <Text style={styles.noSteps}>{t.recipes.noIngredients}</Text>
             ) : (
-              recipe.ingredients.map((ri) => (
-                <View key={ri.id} style={styles.ingredientRow}>
-                  <View style={styles.ingredientInfo}>
-                    <Text style={styles.ingredientName}>
-                      {ri.ingredient?.name ?? t.common.ingredientFallback}
-                    </Text>
-                    <Text style={styles.ingredientQuantity}>
-                      {ri.quantity} {ri.ingredient?.unit ?? ""}
-                    </Text>
+              recipe.ingredients.map((ri) => {
+                const quantityText = formatEntryQuantity(
+                  ri.quantity,
+                  ri.unit,
+                  { qb: t.units.qb, times: t.units.times },
+                );
+                const noteText = ri.note ? ` · ${ri.note}` : "";
+                return (
+                  <View key={ri.id} style={styles.ingredientRow}>
+                    <View style={styles.ingredientInfo}>
+                      <Text style={styles.ingredientName}>
+                        {ri.ingredient?.name ?? t.common.ingredientFallback}
+                      </Text>
+                      <Text style={styles.ingredientQuantity}>
+                        {quantityText}
+                        {noteText}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))
+                );
+              })
             )}
           </View>
         </View>

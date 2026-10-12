@@ -10,7 +10,6 @@ model Ingredient {
   id         String   @id @default(cuid())
   name       String
   nameKey    String   @unique
-  unit       String?
   categoryId String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -52,12 +51,13 @@ model Supermarket {
 model PantryEntry {
   id           String   @id @default(cuid())
   ingredientId String
-  quantity     Float    @default(1)
+  quantity     Float?
+  unit         String?
+  note         String?
   addedAt      DateTime @default(now())
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
-  @@unique([ingredientId])
   @@index([ingredientId])
 }
 
@@ -73,14 +73,15 @@ model ShoppingListEntry {
   id             String   @id @default(cuid())
   shoppingListId String
   ingredientId   String
-  quantity       Float    @default(1)
+  quantity       Float?
+  unit           String?
+  note           String?
   checked        Boolean  @default(false)
   createdAt      DateTime @default(now())
 
   shoppingList ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
   ingredient   Ingredient   @relation(fields: [ingredientId], references: [id])
 
-  @@unique([shoppingListId, ingredientId])
   @@index([shoppingListId])
   @@index([ingredientId])
 }
@@ -143,10 +144,12 @@ model Recipe {
 }
 
 model RecipeIngredient {
-  id           String @id @default(cuid())
+  id           String  @id @default(cuid())
   recipeId     String
   ingredientId String
-  quantity     Float  @default(1)
+  quantity     Float?
+  unit         String?
+  note         String?
 
   recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])

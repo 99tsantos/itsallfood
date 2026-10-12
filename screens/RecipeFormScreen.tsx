@@ -26,6 +26,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ingredientKeys } from "../hooks/queries/useIngredients";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import UnitPicker from "../components/UnitPicker";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
@@ -50,8 +51,9 @@ type IngredientRow = {
   key: string;
   ingredientId: string | null;
   name: string;
-  unit?: string;
+  unit: string | null;
   quantity: string;
+  note: string;
 };
 
 export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
@@ -76,7 +78,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [steps, setSteps] = useState<StepInput[]>([{ text: "" }]);
   const [recipeIngredients, setRecipeIngredients] = useState<IngredientRow[]>([
-    { key: "row-0", ingredientId: null, name: "", quantity: "1" },
+    { key: "row-0", ingredientId: null, name: "", unit: null, quantity: "", note: "" },
   ]);
   const [pendingIngredientRowKey, setPendingIngredientRowKey] = useState<
     string | null
@@ -123,13 +125,14 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
       key: `row-${index}`,
       ingredientId: ri.ingredientId,
       name: ri.ingredient?.name ?? "",
-      unit: ri.ingredient?.unit ?? undefined,
-      quantity: ri.quantity.toString(),
+      unit: ri.unit ?? null,
+      quantity: ri.quantity != null ? String(ri.quantity) : "",
+      note: ri.note ?? "",
     }));
     setRecipeIngredients(
       loadedIngredients.length > 0
         ? loadedIngredients
-        : [{ key: "row-0", ingredientId: null, name: "", quantity: "1" }],
+        : [{ key: "row-0", ingredientId: null, name: "", unit: null, quantity: "", note: "" }],
     );
     nextIngredientRowKey.current = loadedIngredients.length + 1;
     setLoading(false);
@@ -156,7 +159,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     const key = `row-${nextIngredientRowKey.current++}`;
     setRecipeIngredients((prev) => [
       ...prev,
-      { key, ingredientId: null, name: "", quantity: "1" },
+      { key, ingredientId: null, name: "", unit: null, quantity: "", note: "" },
     ]);
   };
 
@@ -180,7 +183,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               ...row,
               ingredientId: ingredient.id,
               name: ingredient.name,
-              unit: ingredient.unit ?? undefined,
             }
           : row,
       ),
@@ -190,6 +192,18 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const handleIngredientQuantityChange = (key: string, quantity: string) => {
     setRecipeIngredients((prev) =>
       prev.map((row) => (row.key === key ? { ...row, quantity } : row)),
+    );
+  };
+
+  const handleIngredientUnitChange = (key: string, unit: string | null) => {
+    setRecipeIngredients((prev) =>
+      prev.map((row) => (row.key === key ? { ...row, unit } : row)),
+    );
+  };
+
+  const handleIngredientNoteChange = (key: string, note: string) => {
+    setRecipeIngredients((prev) =>
+      prev.map((row) => (row.key === key ? { ...row, note } : row)),
     );
   };
 
@@ -242,7 +256,11 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     if (recipeIngredients.some((row) => !row.ingredientId)) return;
     if (
       recipeIngredients.some((row) => {
-        const quantity = parseFloat(row.quantity);
+        const trimmed = row.quantity.trim();
+        if (!trimmed) {
+          return row.unit !== null;
+        }
+        const quantity = Number(trimmed.replace(",", "."));
         return !Number.isFinite(quantity) || quantity <= 0;
       })
     )
@@ -259,10 +277,17 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         servings: parseInt(servings, 10) || 2,
         categoryId: categoryId || undefined,
         steps: steps.map((s) => ({ text: s.text.trim() })),
-        ingredients: recipeIngredients.map((row) => ({
-          ingredientId: row.ingredientId as string,
-          quantity: parseFloat(row.quantity),
-        })),
+        ingredients: recipeIngredients.map((row) => {
+          const trimmed = row.quantity.trim();
+          return {
+            ingredientId: row.ingredientId as string,
+            quantity: trimmed
+              ? Number(trimmed.replace(",", "."))
+              : null,
+            unit: row.unit,
+            note: row.note.trim() || null,
+          };
+        }),
       };
 
       if (mode === "create") {
@@ -488,9 +513,18 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                           onChangeText={(text) =>
                             handleIngredientQuantityChange(row.key, text)
                           }
-                          placeholder={t.recipes.quantity}
+                          placeholder={t.units.quantityOptional}
                           placeholderTextColor={colors.darkNavyPlaceholder}
                           keyboardType="decimal-pad"
+                        />
+                        <TextInput
+                          style={styles.noteInput}
+                          value={row.note}
+                          onChangeText={(text) =>
+                            handleIngredientNoteChange(row.key, text)
+                          }
+                          placeholder={t.units.notePlaceholder}
+                          placeholderTextColor={colors.darkNavyPlaceholder}
                         />
                         <Pressable
                           onPress={() => handleRemoveIngredientRow(row.key)}
@@ -502,6 +536,15 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                             color={colors.vividOrange}
                           />
                         </Pressable>
+                      </View>
+                      <View style={styles.unitPickerWrap}>
+                        <UnitPicker
+                          value={row.unit}
+                          onSelect={(unit) =>
+                            handleIngredientUnitChange(row.key, unit)
+                          }
+                          t={t}
+                        />
                       </View>
                     </View>
                   );
@@ -780,7 +823,7 @@ const styles = StyleSheet.create({
     color: colors.darkNavy,
   },
   quantityInput: {
-    width: 64,
+    width: 110,
     fontSize: 14,
     color: colors.darkNavy,
     textAlign: "center",
@@ -790,6 +833,20 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 6,
+  },
+  noteInput: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.darkNavy,
+    backgroundColor: colors.offWhite,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  unitPickerWrap: {
+    marginTop: 8,
   },
   suggestions: {
     marginTop: 8,

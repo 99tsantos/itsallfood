@@ -6,7 +6,9 @@ export type Ingredient = BaseIngredient;
 export type PantryEntry = {
   id: string;
   ingredientId: string;
-  quantity: number;
+  quantity: number | null;
+  unit: string | null;
+  note?: string | null;
   addedAt: string;
   ingredient?: Ingredient | null;
 };
@@ -19,7 +21,9 @@ export const getPantryEntryById = async (id: string): Promise<PantryEntry> =>
 
 export const createPantryEntry = async (payload: {
   ingredientId: string;
-  quantity?: number;
+  quantity?: number | null;
+  unit?: string | null;
+  note?: string | null;
 }): Promise<PantryEntry> =>
   request<PantryEntry>("/pantry", {
     method: "POST",
@@ -28,7 +32,7 @@ export const createPantryEntry = async (payload: {
 
 export const updatePantryEntry = async (
   id: string,
-  payload: { quantity: number },
+  payload: { quantity?: number | null; unit?: string | null; note?: string | null },
 ): Promise<PantryEntry> =>
   request<PantryEntry>(`/pantry/${id}`, {
     method: "PATCH",

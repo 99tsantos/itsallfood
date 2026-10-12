@@ -10,7 +10,6 @@ const priceInputSchema = z.object({
 
 const createIngredientSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  unit: z.string().trim().max(20).nullish(),
   categoryId: z.string().min(1).nullish(),
   prices: z.array(priceInputSchema).max(50).optional(),
 });
@@ -141,7 +140,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   });
 
   server.post("/ingredients", async (request, reply) => {
-    const { name, unit, categoryId, prices } = createIngredientSchema.parse(
+    const { name, categoryId, prices } = createIngredientSchema.parse(
       request.body ?? {},
     );
 
@@ -179,7 +178,6 @@ export async function ingredientsRoutes(server: FastifyInstance) {
         data: {
           name: normalizedName,
           nameKey,
-          unit: unit?.trim() || null,
           categoryId: categoryId || null,
         },
       });
@@ -210,7 +208,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
   server.patch("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name, unit, categoryId, prices } = updateIngredientSchema.parse(
+    const { name, categoryId, prices } = updateIngredientSchema.parse(
       request.body ?? {},
     );
 
@@ -257,12 +255,6 @@ export async function ingredientsRoutes(server: FastifyInstance) {
         data: {
           name: nextName || existingIngredient.name,
           nameKey: nextNameKey ?? existingIngredient.nameKey,
-          unit:
-            unit === undefined
-              ? existingIngredient.unit
-              : unit === null
-                ? null
-                : unit.trim() || null,
           categoryId:
             categoryId === undefined
               ? existingIngredient.categoryId

@@ -26,7 +26,6 @@ export type IngredientPriceFormEntry = {
 
 export type IngredientFormState = {
   name: string;
-  unit: string;
   category: string;
   categoryId: string;
   price: string;
@@ -218,13 +217,6 @@ export default function IngredientModal({
                     </Text>
                   </View>
 
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.unit}</Text>
-                    <Text style={styles.readOnlyValueText}>
-                      {form.unit || "—"}
-                    </Text>
-                  </View>
-
                   {/* PRICE_HIDDEN: price/supermarket details hidden for now.
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.price}</Text>
@@ -273,17 +265,6 @@ export default function IngredientModal({
                       createLabel={(name) =>
                         `+ ${t.common.createIngredient} '${name}'`
                       }
-                    />
-                  </View>
-
-                  <View style={styles.field}>
-                    <Text style={styles.label}>{t.common.unit}</Text>
-                    <TextInput
-                      value={form.unit}
-                      onChangeText={(value) => onChangeField("unit", value)}
-                      placeholder={t.common.examples.unit}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
-                      style={styles.input}
                     />
                   </View>
 

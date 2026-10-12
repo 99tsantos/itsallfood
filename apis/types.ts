@@ -22,7 +22,6 @@ export type BaseIngredient = {
   /** Live category, joined from the `Category` table via `categoryId`. */
   categoryRef?: Category | null;
   categoryId?: string | null;
-  unit?: string | null;
 };
 
 export type IngredientStatus = {

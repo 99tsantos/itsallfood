@@ -8,7 +8,9 @@ export type RecipeIngredient = {
   id: string;
   recipeId: string;
   ingredientId: string;
-  quantity: number;
+  quantity: number | null;
+  unit: string | null;
+  note?: string | null;
   ingredient?: Ingredient | null;
 };
 
@@ -35,6 +37,13 @@ export type Recipe = {
   steps: RecipeStep[];
 };
 
+export type RecipeIngredientInput = {
+  ingredientId: string;
+  quantity?: number | null;
+  unit?: string | null;
+  note?: string | null;
+};
+
 export const getRecipes = async (): Promise<Recipe[]> =>
   request<Recipe[]>("/recipes");
 
@@ -50,7 +59,7 @@ export const createRecipe = async (payload: {
   servings?: number;
   categoryId?: string;
   steps: { text: string }[];
-  ingredients?: { ingredientId: string; quantity?: number }[];
+  ingredients?: RecipeIngredientInput[];
 }): Promise<Recipe> =>
   request<Recipe>("/recipes", {
     method: "POST",
@@ -68,7 +77,7 @@ export const updateRecipe = async (
     servings?: number;
     categoryId?: string | null;
     steps?: { id?: string; text: string }[];
-    ingredients?: { ingredientId: string; quantity?: number }[];
+    ingredients?: RecipeIngredientInput[];
   },
 ): Promise<Recipe> =>
   request<Recipe>(`/recipes/${id}`, {
@@ -83,10 +92,7 @@ export const deleteRecipe = async (id: string): Promise<void> =>
 
 export const addIngredientToRecipe = async (
   recipeId: string,
-  payload: {
-    ingredientId: string;
-    quantity?: number;
-  },
+  payload: RecipeIngredientInput,
 ): Promise<RecipeIngredient> =>
   request<RecipeIngredient>(`/recipes/${recipeId}/ingredients`, {
     method: "POST",
@@ -95,7 +101,7 @@ export const addIngredientToRecipe = async (
 
 export const updateRecipeIngredient = async (
   id: string,
-  payload: { quantity: number },
+  payload: { quantity?: number | null; unit?: string | null; note?: string | null },
 ): Promise<RecipeIngredient> =>
   request<RecipeIngredient>(`/recipe-ingredients/${id}`, {
     method: "PATCH",
