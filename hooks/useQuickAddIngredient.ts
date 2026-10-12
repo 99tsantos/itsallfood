@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   createIngredient,
@@ -7,10 +8,11 @@ import {
 import type { IngredientFormState } from "../components/IngredientModal";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
+import { ingredientKeys } from "./queries/useIngredients";
 
 type UseQuickAddIngredientArgs = {
   ingredients: Ingredient[];
-  setIngredients: Dispatch<SetStateAction<Ingredient[]>>;
+  setIngredients?: Dispatch<SetStateAction<Ingredient[]>>;
   createForm: IngredientFormState;
   setSubmitting: (value: boolean) => void;
   resetCreateSheet: () => void;
@@ -35,6 +37,7 @@ export function useQuickAddIngredient({
   setSearchText,
   onAddToInventory,
 }: UseQuickAddIngredientArgs) {
+  const queryClient = useQueryClient();
   const handleSubmitCreateIngredient = async () => {
     if (!createForm.name.trim()) {
       return;
@@ -46,12 +49,13 @@ export function useQuickAddIngredient({
       const payload = normalizeIngredientPayload(createForm);
       const createdIngredient = await createIngredient(payload);
 
-      setIngredients((currentIngredients) => [
+      setIngredients?.((currentIngredients) => [
         createdIngredient,
         ...currentIngredients.filter(
           (ingredient) => ingredient.id !== createdIngredient.id,
         ),
       ]);
+      void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
       setSearchText("");
       resetCreateSheet();
       await onAddToInventory(createdIngredient);

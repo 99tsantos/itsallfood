@@ -1,14 +1,11 @@
-import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 
 import {
-  createCategory,
-  deleteCategory,
-  getCategories,
-  updateCategory,
-} from "../apis/categories";
-import type { Category } from "../apis/types";
+  useCategoriesQuery,
+  useCreateCategory,
+  useDeleteCategory,
+  useUpdateCategory,
+} from "../hooks/queries/useCategories";
 import ManageNamedList from "../components/ManageNamedList";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
@@ -23,63 +20,26 @@ export default function ManageCategoriesScreen({
   t,
   type = "INGREDIENT",
 }: ManageCategoriesScreenProps) {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-
-  const loadCategories = useCallback(async () => {
-    try {
-      setLoading(true);
-      setCategories(await getCategories(type));
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, [type]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadCategories();
-    }, [loadCategories]),
-  );
+  const { data: categories = [], isLoading: loading } =
+    useCategoriesQuery(type);
+  const createCategoryMutation = useCreateCategory();
+  const updateCategoryMutation = useUpdateCategory();
+  const deleteCategoryMutation = useDeleteCategory();
+  const submitting =
+    createCategoryMutation.isPending ||
+    updateCategoryMutation.isPending ||
+    deleteCategoryMutation.isPending;
 
   const handleCreate = async (name: string) => {
-    setSubmitting(true);
-    try {
-      const created = await createCategory({ name, type });
-      setCategories((current) =>
-        [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    await createCategoryMutation.mutateAsync({ name, type });
   };
 
   const handleRename = async (id: string, name: string) => {
-    setSubmitting(true);
-    try {
-      const updated = await updateCategory(id, { name });
-      setCategories((current) =>
-        current
-          .map((category) => (category.id === id ? updated : category))
-          .sort((a, b) => a.name.localeCompare(b.name)),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    await updateCategoryMutation.mutateAsync({ id, payload: { name } });
   };
 
   const handleDelete = async (id: string) => {
-    setSubmitting(true);
-    try {
-      await deleteCategory(id);
-      setCategories((current) =>
-        current.filter((category) => category.id !== id),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    await deleteCategoryMutation.mutateAsync(id);
   };
 
   return (

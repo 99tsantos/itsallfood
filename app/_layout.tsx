@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   createContext,
-  type ReactNode,
   useContext,
   useMemo,
   useState,
@@ -12,6 +12,7 @@ import {
   type LanguageCode,
   type TranslationDictionary,
 } from "../i18n";
+import { queryClient } from "../lib/queryClient";
 
 type AppLanguageContextValue = {
   language: LanguageCode;
@@ -38,14 +39,16 @@ export default function RootLayout() {
   const t = useMemo(() => getTranslations(language), [language]);
 
   return (
-    <AppLanguageContext.Provider
-      value={{
-        language,
-        setLanguage,
-        t,
-      }}
-    >
-      <Stack screenOptions={{ headerShown: false }} />
-    </AppLanguageContext.Provider>
+    <QueryClientProvider client={queryClient}>
+      <AppLanguageContext.Provider
+        value={{
+          language,
+          setLanguage,
+          t,
+        }}
+      >
+        <Stack screenOptions={{ headerShown: false }} />
+      </AppLanguageContext.Provider>
+    </QueryClientProvider>
   );
 }

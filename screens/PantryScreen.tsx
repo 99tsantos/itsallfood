@@ -1,17 +1,17 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
 
-import { getIngredients, type Ingredient } from "../apis/ingredients";
+import { type Ingredient } from "../apis/ingredients";
+import { type ShoppingListEntry } from "../apis/shoppingLists";
 import {
-  createPantryEntry,
-  deletePantryEntry,
-  getPantry,
-  updatePantryEntry,
-  type PantryEntry,
-} from "../apis/pantry";
-import { getShoppingLists, type ShoppingListEntry } from "../apis/shoppingLists";
+  useCreatePantryEntry,
+  useDeletePantryEntry,
+  usePantryQuery,
+  useUpdatePantryEntry,
+} from "../hooks/queries/usePantry";
+import { useIngredientsQuery } from "../hooks/queries/useIngredients";
+import { useShoppingListsQuery } from "../hooks/queries/useShoppingLists";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -23,13 +23,18 @@ import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [entries, setEntries] = useState<PantryEntry[]>([]);
-  const [shoppingListEntries, setShoppingListEntries] = useState<
-    ShoppingListEntry[]
-  >([]);
+  const { data: ingredients = [], isLoading: ingredientsLoading } =
+    useIngredientsQuery();
+  const { data: entries = [], isLoading: pantryLoading } = usePantryQuery();
+  const { data: shoppingLists = [], isLoading: listsLoading } =
+    useShoppingListsQuery();
+  const shoppingListEntries: ShoppingListEntry[] =
+    shoppingLists[0]?.entries ?? [];
+  const loading = ingredientsLoading || pantryLoading || listsLoading;
+  const createPantryEntryMutation = useCreatePantryEntry();
+  const updatePantryEntryMutation = useUpdatePantryEntry();
+  const deletePantryEntryMutation = useDeletePantryEntry();
   const [searchText, setSearchText] = useState("");
-  const [loading, setLoading] = useState(true);
   const {
     createForm,
     setCreateForm,
@@ -40,32 +45,6 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     resetCreateSheet,
     openCreateSheet,
   } = useIngredientCreateSheet();
-
-  const loadPantryData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const [ingredientData, pantryData, shoppingLists] = await Promise.all([
-        getIngredients(),
-        getPantry(),
-        getShoppingLists(),
-      ]);
-
-      setIngredients(ingredientData);
-      setEntries(pantryData);
-      setShoppingListEntries(shoppingLists[0]?.entries ?? []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadPantryData();
-    }, [loadPantryData]),
-  );
 
   const ingredientStatusMap = useIngredientStatusMap(
     entries,
@@ -79,12 +58,11 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
 
   const handleAddIngredient = async (ingredient: Ingredient) => {
     try {
-      const createdEntry = await createPantryEntry({
+      await createPantryEntryMutation.mutateAsync({
         ingredientId: ingredient.id,
         quantity: 1,
       });
 
-      setEntries((currentEntries) => [createdEntry, ...currentEntries]);
       setSearchText("");
     } catch (error) {
       console.error(error);
@@ -93,7 +71,6 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
 
   const { handleSubmitCreateIngredient } = useQuickAddIngredient({
     ingredients,
-    setIngredients,
     createForm,
     setSubmitting: setSubmittingIngredient,
     resetCreateSheet,
@@ -109,24 +86,14 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
       const normalizedQuantity = Math.max(1, nextQuantity);
 
       if (normalizedQuantity === 1 && nextQuantity <= 0) {
-        await deletePantryEntry(entryId);
-        setEntries((currentEntries) =>
-          currentEntries.filter((entry) => entry.id !== entryId),
-        );
+        await deletePantryEntryMutation.mutateAsync(entryId);
         return;
       }
 
-      const updatedEntry = await updatePantryEntry(entryId, {
-        quantity: normalizedQuantity,
+      await updatePantryEntryMutation.mutateAsync({
+        id: entryId,
+        payload: { quantity: normalizedQuantity },
       });
-
-      setEntries((currentEntries) =>
-        currentEntries.map((entry) =>
-          entry.id === entryId
-            ? { ...entry, quantity: updatedEntry.quantity }
-            : entry,
-        ),
-      );
     } catch (error) {
       console.error(error);
     }
@@ -134,10 +101,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
 
   const handleRemoveEntry = async (entryId: string) => {
     try {
-      await deletePantryEntry(entryId);
-      setEntries((currentEntries) =>
-        currentEntries.filter((entry) => entry.id !== entryId),
-      );
+      await deletePantryEntryMutation.mutateAsync(entryId);
     } catch (error) {
       console.error(error);
     }

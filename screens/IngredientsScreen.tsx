@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { type Ingredient } from "../apis/ingredients";
 import {
-  createIngredient,
-  getIngredients,
-  updateIngredient,
-  type Ingredient,
-} from "../apis/ingredients";
+  useCreateIngredient,
+  useIngredientsQuery,
+  useUpdateIngredient,
+} from "../hooks/queries/useIngredients";
 import AddIngredientCard from "../components/AddIngredientCard";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
@@ -41,8 +41,9 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
 });
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: ingredients = [], isLoading: loading } = useIngredientsQuery();
+  const createIngredientMutation = useCreateIngredient();
+  const updateIngredientMutation = useUpdateIngredient();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<IngredientSheetMode>("create");
   const [selectedIngredientId, setSelectedIngredientId] = useState<
@@ -57,43 +58,6 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setSheetMode("create");
     setSelectedIngredientId(null);
     setForm(emptyForm);
-  };
-
-  const fetchIngredients = async () => {
-    try {
-      setLoading(true);
-      const data = await getIngredients();
-      setIngredients(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchIngredients();
-  }, []);
-
-  const handleOpenCreateSheet = () => {
-    setForm(emptyForm);
-    setSelectedIngredientId(null);
-    setSheetMode("create");
-    setSheetOpen(true);
-  };
-
-  const handleOpenIngredientDetails = (ingredient: Ingredient) => {
-    setSelectedIngredientId(ingredient.id);
-    setForm(toFormState(ingredient));
-    setSheetMode("details");
-    setSheetOpen(true);
-  };
-
-  const handleOpenIngredientEdit = (ingredient: Ingredient) => {
-    setSelectedIngredientId(ingredient.id);
-    setForm(toFormState(ingredient));
-    setSheetMode("edit");
-    setSheetOpen(true);
   };
 
   const handleSubmitIngredient = async () => {
@@ -115,18 +79,41 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       );
 
       if (sheetMode === "edit" && selectedIngredientId) {
-        await updateIngredient(selectedIngredientId, payload);
+        await updateIngredientMutation.mutateAsync({
+          id: selectedIngredientId,
+          payload,
+        });
       } else {
-        await createIngredient(payload);
+        await createIngredientMutation.mutateAsync(payload);
       }
 
       resetSheet();
-      await fetchIngredients();
     } catch (error) {
       console.error(error);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleOpenCreateSheet = () => {
+    setForm(emptyForm);
+    setSelectedIngredientId(null);
+    setSheetMode("create");
+    setSheetOpen(true);
+  };
+
+  const handleOpenIngredientDetails = (ingredient: Ingredient) => {
+    setSelectedIngredientId(ingredient.id);
+    setForm(toFormState(ingredient));
+    setSheetMode("details");
+    setSheetOpen(true);
+  };
+
+  const handleOpenIngredientEdit = (ingredient: Ingredient) => {
+    setSelectedIngredientId(ingredient.id);
+    setForm(toFormState(ingredient));
+    setSheetMode("edit");
+    setSheetOpen(true);
   };
 
   const lists = useMemo(() => {

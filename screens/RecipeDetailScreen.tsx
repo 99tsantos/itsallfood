@@ -1,6 +1,6 @@
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Pressable,
   ScrollView,
@@ -11,17 +11,16 @@ import {
   ActivityIndicator,
 } from "react-native";
 
+import { usePantryQuery } from "../hooks/queries/usePantry";
 import {
-  addIngredientToShoppingList,
-  getShoppingLists,
-} from "../apis/shoppingLists";
-import { getPantry, type PantryEntry } from "../apis/pantry";
+  shoppingListKeys,
+  useAddShoppingListEntry,
+  useShoppingListsQuery,
+} from "../hooks/queries/useShoppingLists";
 import {
-  deleteRecipe,
-  getRecipeById,
-  type Recipe,
-  updateRecipe,
-} from "../apis/recipes";
+  useDeleteRecipe,
+  useRecipeQuery,
+} from "../hooks/queries/useRecipes";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
@@ -37,40 +36,16 @@ type Props = {
 
 export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const router = useRouter();
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
-  const [shoppingListEntries, setShoppingListEntries] = useState<
-    Awaited<ReturnType<typeof getShoppingLists>>[number]["entries"]
-  >([]);
-  const [loading, setLoading] = useState(true);
-  const [shoppingListId, setShoppingListId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { data: recipe, isLoading: loading } = useRecipeQuery(recipeId);
+  const { data: pantryEntries = [] } = usePantryQuery();
+  const { data: shoppingLists = [] } = useShoppingListsQuery();
+  const shoppingListId = shoppingLists[0]?.id ?? null;
+  const shoppingListEntries = shoppingLists[0]?.entries ?? [];
+  const addEntryMutation = useAddShoppingListEntry();
+  const deleteRecipeMutation = useDeleteRecipe();
   const [deleting, setDeleting] = useState(false);
   const [imageError, setImageError] = useState(false);
-
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [recipeData, pantryData, shoppingLists] = await Promise.all([
-        getRecipeById(recipeId),
-        getPantry(),
-        getShoppingLists(),
-      ]);
-      setRecipe(recipeData);
-      setPantryEntries(pantryData);
-      setShoppingListId(shoppingLists[0]?.id ?? null);
-      setShoppingListEntries(shoppingLists[0]?.entries ?? []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, [recipeId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadData();
-    }, [loadData]),
-  );
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 
@@ -85,7 +60,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         continue;
       }
       try {
-        await addIngredientToShoppingList({
+        await addEntryMutation.mutateAsync({
           shoppingListId,
           ingredientId: ri.ingredientId,
           quantity: ri.quantity ?? 1,
@@ -94,14 +69,14 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         console.error(error);
       }
     }
-    void loadData();
+    void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
   };
 
   const handleDeleteRecipe = async () => {
     if (!recipe) return;
     setDeleting(true);
     try {
-      await deleteRecipe(recipe.id);
+      await deleteRecipeMutation.mutateAsync(recipe.id);
       router.replace("/recipes");
     } catch (error) {
       console.error(error);

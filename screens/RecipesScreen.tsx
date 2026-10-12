@@ -1,15 +1,11 @@
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View, Image, FlatList } from "react-native";
-import { useFocusEffect } from "expo-router";
 
-import { getShoppingLists } from "../apis/shoppingLists";
-import { getPantry, type PantryEntry } from "../apis/pantry";
-import {
-  deleteRecipe,
-  getRecipes,
-  type Recipe,
-} from "../apis/recipes";
+import { usePantryQuery } from "../hooks/queries/usePantry";
+import { useRecipesQuery } from "../hooks/queries/useRecipes";
+import type { Recipe } from "../apis/recipes";
+import { useShoppingListsQuery } from "../hooks/queries/useShoppingLists";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
@@ -27,38 +23,13 @@ type Props = {
 export default function RecipesScreen({ t }: Props) {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
-  const [shoppingListEntries, setShoppingListEntries] = useState<
-    Awaited<ReturnType<typeof getShoppingLists>>[number]["entries"]
-  >([]);
-  const [loading, setLoading] = useState(true);
+  const { data: recipes = [], isLoading } = useRecipesQuery();
+  const { data: pantryEntries = [] } = usePantryQuery();
+  const { data: shoppingLists = [] } = useShoppingListsQuery();
+  const shoppingListEntries = shoppingLists[0]?.entries ?? [];
+  const loading = isLoading;
 
   const numColumns = width >= 600 ? 2 : 1;
-
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const [recipeData, pantryData, shoppingLists] = await Promise.all([
-        getRecipes(),
-        getPantry(),
-        getShoppingLists(),
-      ]);
-      setRecipes(recipeData);
-      setPantryEntries(pantryData);
-      setShoppingListEntries(shoppingLists[0]?.entries ?? []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadData();
-    }, [loadData]),
-  );
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 
@@ -77,15 +48,6 @@ export default function RecipesScreen({ t }: Props) {
       return { recipe, total, matched, missing, canMake, totalTime };
     });
   }, [recipes, ingredientStatusMap, t.common.ingredientFallback]);
-
-  const handleDeleteRecipe = async (id: string) => {
-    try {
-      await deleteRecipe(id);
-      setRecipes((current) => current.filter((r) => r.id !== id));
-    } catch (error) {
-      console.error(error);
-    }
-  };
 
   const renderRecipeCard = ({
     item: { recipe, total, matched, missing, canMake, totalTime },

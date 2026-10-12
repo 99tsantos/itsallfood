@@ -1,22 +1,24 @@
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { getIngredients, type Ingredient } from "../apis/ingredients";
+import { type Ingredient } from "../apis/ingredients";
 import {
   createPantryEntry,
   getPantry,
   updatePantryEntry,
-  type PantryEntry,
 } from "../apis/pantry";
+import { type ShoppingListEntry } from "../apis/shoppingLists";
+import { useIngredientsQuery } from "../hooks/queries/useIngredients";
+import { pantryKeys, usePantryQuery } from "../hooks/queries/usePantry";
 import {
-  addIngredientToShoppingList,
-  createShoppingList,
-  deleteShoppingListEntry,
-  getShoppingLists,
-  updateShoppingListEntry,
-  type ShoppingListEntry,
-} from "../apis/shoppingLists";
+  shoppingListKeys,
+  useAddShoppingListEntry,
+  useCreateShoppingList,
+  useDeleteShoppingListEntry,
+  useShoppingListsQuery,
+  useUpdateShoppingListEntry,
+} from "../hooks/queries/useShoppingLists";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -32,13 +34,31 @@ export default function ShoppingListScreen({
 }: {
   t: TranslationDictionary;
 }) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [entries, setEntries] = useState<ShoppingListEntry[]>([]);
-  const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
-  const [shoppingListId, setShoppingListId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { data: ingredients = [], isLoading: ingredientsLoading } =
+    useIngredientsQuery();
+  const { data: pantryEntries = [] } = usePantryQuery();
+  const { data: shoppingLists = [], isLoading: listsLoading } =
+    useShoppingListsQuery();
+  const shoppingListId = shoppingLists[0]?.id ?? null;
+  const entries: ShoppingListEntry[] = shoppingLists[0]?.entries ?? [];
   const [searchText, setSearchText] = useState("");
-  const [loading, setLoading] = useState(true);
   const [finishing, setFinishing] = useState(false);
+  const createShoppingListMutation = useCreateShoppingList();
+  const addEntryMutation = useAddShoppingListEntry();
+  const updateEntryMutation = useUpdateShoppingListEntry();
+  const deleteEntryMutation = useDeleteShoppingListEntry();
+  const loading = ingredientsLoading || listsLoading;
+
+  useEffect(() => {
+    if (listsLoading || shoppingLists.length > 0) {
+      return;
+    }
+    void createShoppingListMutation.mutateAsync({
+      name: t.shoppingList.defaultName,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listsLoading, t.shoppingList.defaultName]);
   const {
     createForm,
     setCreateForm,
@@ -50,39 +70,6 @@ export default function ShoppingListScreen({
     openCreateSheet,
   } = useIngredientCreateSheet();
 
-  const loadShoppingListData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const [ingredientData, shoppingLists, pantryData] = await Promise.all([
-        getIngredients(),
-        getShoppingLists(),
-        getPantry(),
-      ]);
-
-      setIngredients(ingredientData);
-      setPantryEntries(pantryData);
-
-      const existingList = shoppingLists[0];
-      const currentList =
-        existingList ??
-        (await createShoppingList({ name: t.shoppingList.defaultName }));
-
-      setShoppingListId(currentList.id);
-      setEntries(currentList.entries ?? []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadShoppingListData();
-    }, [loadShoppingListData]),
-  );
-
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, entries);
 
   const knownIngredientIds = useMemo(
@@ -91,18 +78,21 @@ export default function ShoppingListScreen({
   );
 
   const handleAddIngredient = async (ingredient: Ingredient) => {
-    if (!shoppingListId) {
-      return;
-    }
-
     try {
-      const createdEntry = await addIngredientToShoppingList({
-        shoppingListId,
+      let listId = shoppingListId;
+      if (!listId) {
+        const createdList = await createShoppingListMutation.mutateAsync({
+          name: t.shoppingList.defaultName,
+        });
+        listId = createdList.id;
+      }
+
+      await addEntryMutation.mutateAsync({
+        shoppingListId: listId,
         ingredientId: ingredient.id,
         quantity: 1,
       });
 
-      setEntries((currentEntries) => [createdEntry, ...currentEntries]);
       setSearchText("");
     } catch (error) {
       console.error(error);
@@ -111,7 +101,6 @@ export default function ShoppingListScreen({
 
   const { handleSubmitCreateIngredient } = useQuickAddIngredient({
     ingredients,
-    setIngredients,
     createForm,
     setSubmitting: setSubmittingIngredient,
     resetCreateSheet,
@@ -121,17 +110,10 @@ export default function ShoppingListScreen({
 
   const handleToggleChecked = async (entryId: string, checked: boolean) => {
     try {
-      const updatedEntry = await updateShoppingListEntry(entryId, {
-        checked: !checked,
+      await updateEntryMutation.mutateAsync({
+        id: entryId,
+        payload: { checked: !checked },
       });
-
-      setEntries((currentEntries) =>
-        currentEntries.map((entry) =>
-          entry.id === entryId
-            ? { ...entry, checked: updatedEntry.checked }
-            : entry,
-        ),
-      );
     } catch (error) {
       console.error(error);
     }
@@ -139,10 +121,7 @@ export default function ShoppingListScreen({
 
   const handleRemoveEntry = async (entryId: string) => {
     try {
-      await deleteShoppingListEntry(entryId);
-      setEntries((currentEntries) =>
-        currentEntries.filter((entry) => entry.id !== entryId),
-      );
+      await deleteEntryMutation.mutateAsync(entryId);
     } catch (error) {
       console.error(error);
     }
@@ -184,13 +163,11 @@ export default function ShoppingListScreen({
       }
 
       for (const entry of checkedEntries) {
-        await deleteShoppingListEntry(entry.id);
+        await deleteEntryMutation.mutateAsync(entry.id);
       }
 
-      setPantryEntries(nextPantry);
-      setEntries((currentEntries) =>
-        currentEntries.filter((entry) => !entry.checked),
-      );
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     } catch (error) {
       console.error(error);
     } finally {

@@ -11,14 +11,19 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { createRecipe, updateRecipe, getRecipeById } from "../apis/recipes";
+import { createIngredient, type Ingredient } from "../apis/ingredients";
+import { useIngredientsQuery } from "../hooks/queries/useIngredients";
 import {
-  createIngredient,
-  getIngredients,
-  type Ingredient,
-} from "../apis/ingredients";
-import { getCategories, createCategory } from "../apis/categories";
-import type { Category } from "../apis/types";
+  useCategoriesQuery,
+  useCreateCategory,
+} from "../hooks/queries/useCategories";
+import {
+  useCreateRecipe,
+  useRecipeQuery,
+  useUpdateRecipe,
+} from "../hooks/queries/useRecipes";
+import { useQueryClient } from "@tanstack/react-query";
+import { ingredientKeys } from "../hooks/queries/useIngredients";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
@@ -51,6 +56,15 @@ type IngredientRow = {
 
 export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: categories = [] } = useCategoriesQuery("RECIPE");
+  const { data: ingredientCatalog = [] } = useIngredientsQuery();
+  const { data: editingRecipe, isLoading: recipeLoading } = useRecipeQuery(
+    mode === "edit" ? (recipeId ?? "") : "",
+  );
+  const createRecipeMutation = useCreateRecipe();
+  const updateRecipeMutation = useUpdateRecipe();
+  const createCategoryMutation = useCreateCategory();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -58,11 +72,9 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const [cookTimeMin, setCookTimeMin] = useState("");
   const [servings, setServings] = useState("2");
   const [categoryId, setCategoryId] = useState<string | undefined>(undefined);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [steps, setSteps] = useState<StepInput[]>([{ text: "" }]);
-  const [ingredientCatalog, setIngredientCatalog] = useState<Ingredient[]>([]);
   const [recipeIngredients, setRecipeIngredients] = useState<IngredientRow[]>([
     { key: "row-0", ingredientId: null, name: "", quantity: "1" },
   ]);
@@ -84,62 +96,44 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     openCreateSheet,
   } = useIngredientCreateSheet();
 
-  // Load categories, ingredient catalog, and recipe data (for edit mode)
+  // Populate form once the recipe query resolves (edit mode)
   useEffect(() => {
-    const loadCategories = async () => {
-      try {
-        const catData = await getCategories("RECIPE");
-        setCategories(catData);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    loadCategories();
-
-    const loadIngredientCatalog = async () => {
-      try {
-        const ingredientData = await getIngredients();
-        setIngredientCatalog(ingredientData);
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    loadIngredientCatalog();
-
-    if (mode === "edit" && recipeId) {
-      const loadRecipe = async () => {
-        try {
-          const recipe = await getRecipeById(recipeId);
-          setTitle(recipe.title);
-          setDescription(recipe.description ?? "");
-          setImageUrl(recipe.imageUrl ?? "");
-          setPrepTimeMin(recipe.prepTimeMin?.toString() ?? "");
-          setCookTimeMin(recipe.cookTimeMin?.toString() ?? "");
-          setServings(recipe.servings.toString());
-          setCategoryId(recipe.categoryId ?? undefined);
-          setSteps(recipe.steps.map((s) => ({ id: s.id, text: s.text })));
-          const loadedIngredients = recipe.ingredients.map((ri, index) => ({
-            key: `row-${index}`,
-            ingredientId: ri.ingredientId,
-            name: ri.ingredient?.name ?? "",
-            unit: ri.ingredient?.unit ?? undefined,
-            quantity: ri.quantity.toString(),
-          }));
-          setRecipeIngredients(
-            loadedIngredients.length > 0
-              ? loadedIngredients
-              : [{ key: "row-0", ingredientId: null, name: "", quantity: "1" }],
-          );
-          nextIngredientRowKey.current = loadedIngredients.length + 1;
-        } catch (error) {
-          console.error(error);
-        } finally {
-          setLoading(false);
-        }
-      };
-      loadRecipe();
+    if (mode === "edit" && !recipeLoading && !editingRecipe) {
+      setLoading(false);
     }
-  }, [mode, recipeId]);
+  }, [mode, recipeLoading, editingRecipe]);
+
+  useEffect(() => {
+    if (mode !== "edit" || !editingRecipe) {
+      if (mode !== "edit") {
+        setLoading(false);
+      }
+      return;
+    }
+    const recipe = editingRecipe;
+    setTitle(recipe.title);
+    setDescription(recipe.description ?? "");
+    setImageUrl(recipe.imageUrl ?? "");
+    setPrepTimeMin(recipe.prepTimeMin?.toString() ?? "");
+    setCookTimeMin(recipe.cookTimeMin?.toString() ?? "");
+    setServings(recipe.servings.toString());
+    setCategoryId(recipe.categoryId ?? undefined);
+    setSteps(recipe.steps.map((s) => ({ id: s.id, text: s.text })));
+    const loadedIngredients = recipe.ingredients.map((ri, index) => ({
+      key: `row-${index}`,
+      ingredientId: ri.ingredientId,
+      name: ri.ingredient?.name ?? "",
+      unit: ri.ingredient?.unit ?? undefined,
+      quantity: ri.quantity.toString(),
+    }));
+    setRecipeIngredients(
+      loadedIngredients.length > 0
+        ? loadedIngredients
+        : [{ key: "row-0", ingredientId: null, name: "", quantity: "1" }],
+    );
+    nextIngredientRowKey.current = loadedIngredients.length + 1;
+    setLoading(false);
+  }, [mode, editingRecipe]);
 
   const handleAddStep = () => {
     setSteps((prev) => [...prev, { text: "" }]);
@@ -214,12 +208,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     try {
       const payload = normalizeIngredientPayload(createForm);
       const createdIngredient = await createIngredient(payload);
-      setIngredientCatalog((currentIngredients) => [
-        createdIngredient,
-        ...currentIngredients.filter(
-          (ingredient) => ingredient.id !== createdIngredient.id,
-        ),
-      ]);
+      void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
       if (pendingIngredientRowKey) {
         handleIngredientSelect(pendingIngredientRowKey, createdIngredient);
       }
@@ -277,9 +266,9 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
       };
 
       if (mode === "create") {
-        await createRecipe(payload);
+        await createRecipeMutation.mutateAsync(payload);
       } else if (recipeId) {
-        await updateRecipe(recipeId, payload);
+        await updateRecipeMutation.mutateAsync({ id: recipeId, payload });
       }
       router.replace("/recipes");
     } catch (error) {
@@ -292,11 +281,10 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const handleCreateCategory = async () => {
     if (!newCategoryName.trim()) return;
     try {
-      const cat = await createCategory({
+      const cat = await createCategoryMutation.mutateAsync({
         name: newCategoryName.trim(),
         type: "RECIPE",
       });
-      setCategories((prev) => [...prev, cat]);
       setCategoryId(cat.id);
       setNewCategoryName("");
       setShowCategoryModal(false);
