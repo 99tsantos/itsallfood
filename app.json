@@ -8,14 +8,14 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.itsallood.app"
+      "bundleIdentifier": "com.itsallfood.app"
     },
     "web": {
       "favicon": "./assets/icon.png"
     },
     "plugins": ["expo-router"],
     "android": {
-      "package": "com.itsallood.app"
+      "package": "com.itsallfood.app"
     },
     "extra": {
       "eas": {
