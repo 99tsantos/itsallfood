@@ -2,18 +2,13 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { Prisma } from "@prisma/client";
-import { UNIT_LIST, isKnownUnit } from "../lib/units.js";
-
-const unitSchema = z.enum(UNIT_LIST).nullish();
-const noteSchema = z.string().trim().max(80).nullish();
-
-const entryQuantityUnitRefine = (value: {
-  quantity?: number | null;
-  unit?: string | null;
-}) => {
-  if (value.unit != null && value.quantity == null) return false;
-  return true;
-};
+import { isKnownUnit } from "../lib/units.js";
+import {
+  entryQuantityUnitRefine,
+  normalizeNote,
+  noteSchema,
+  unitSchema,
+} from "../lib/entryValidation.js";
 
 const createRecipeIngredientSchema = z
   .object({
@@ -94,12 +89,6 @@ type NormalizedRecipeIngredient = {
   note: string | null;
 };
 
-const normalizeNoteValue = (note: string | null | undefined): string | null => {
-  if (note == null) return null;
-  const trimmed = note.trim();
-  return trimmed ? trimmed : null;
-};
-
 const validateRecipeIngredientInputs = async (
   ingredients: unknown,
 ): Promise<
@@ -118,7 +107,7 @@ const validateRecipeIngredientInputs = async (
     const ingredientId = input?.ingredientId;
     const quantity = input?.quantity ?? null;
     const unit = input?.unit ?? null;
-    const note = normalizeNoteValue(input?.note);
+    const note = normalizeNote(input?.note) ?? null;
 
     if (!ingredientId) {
       return { valid: false, error: "ingredientId is required" };
@@ -351,7 +340,7 @@ export async function recipesRoutes(server: FastifyInstance) {
         ingredientId,
         quantity: quantity ?? null,
         unit: unit ?? null,
-        note: normalizeNoteValue(note),
+        note: normalizeNote(note) ?? null,
       },
       include: { ingredient: true },
     });
@@ -383,7 +372,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       data: {
         ...(quantity !== undefined ? { quantity } : {}),
         ...(unit !== undefined ? { unit } : {}),
-        ...(note !== undefined ? { note: normalizeNoteValue(note) } : {}),
+        ...(note !== undefined ? { note: normalizeNote(note) } : {}),
       },
       include: { ingredient: true },
     });

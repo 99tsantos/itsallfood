@@ -40,11 +40,7 @@ export default function EntryAmountEditor({
     parsedQuantity !== null &&
     Number.isFinite(parsedQuantity) &&
     parsedQuantity > 0;
-  const canSave = saving
-    ? false
-    : !tracked
-      ? true
-      : quantityValid && (unit === null || quantityValid);
+  const canSave = saving ? false : !tracked ? true : quantityValid;
 
   const handleSave = () => {
     if (!canSave) return;

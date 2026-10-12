@@ -25,8 +25,7 @@ export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
       </Pressable>
       {UNIT_LIST.map((unit) => {
         const selected = value === unit;
-        const label =
-          (t.units as Record<string, string>)[unit] ?? unit;
+        const label = t.units[unit];
         return (
           <Pressable
             key={unit}

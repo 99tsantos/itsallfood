@@ -1,18 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { UNIT_LIST } from "../lib/units.js";
-
-const unitSchema = z.enum(UNIT_LIST).nullish();
-const noteSchema = z.string().trim().max(80).nullish();
-
-const entryQuantityUnitRefine = (value: {
-  quantity?: number | null;
-  unit?: string | null;
-}) => {
-  if (value.unit != null && value.quantity == null) return false;
-  return true;
-};
+import {
+  entryQuantityUnitRefine,
+  normalizeNote,
+  noteSchema,
+  unitSchema,
+} from "../lib/entryValidation.js";
 
 const createPantryEntrySchema = z
   .object({
@@ -38,13 +32,6 @@ const updatePantryEntrySchema = z
   });
 
 const INGREDIENT_INCLUDE = { categoryRef: true } as const;
-
-const normalizeNote = (note: string | null | undefined) => {
-  if (note === undefined) return undefined;
-  if (note === null) return null;
-  const trimmed = note.trim();
-  return trimmed ? trimmed : null;
-};
 
 export async function pantryRoutes(server: FastifyInstance) {
   server.get("/pantry", async () =>
