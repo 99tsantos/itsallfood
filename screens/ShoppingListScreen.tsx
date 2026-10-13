@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -14,9 +14,8 @@ import { pantryKeys, usePantryQuery } from "../hooks/queries/usePantry";
 import {
   shoppingListKeys,
   useAddShoppingListEntry,
-  useCreateShoppingList,
+  useCurrentShoppingListQuery,
   useDeleteShoppingListEntry,
-  useShoppingListsQuery,
   useUpdateShoppingListEntry,
 } from "../hooks/queries/useShoppingLists";
 import IngredientList from "../components/IngredientList";
@@ -30,6 +29,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import { formatEntryQuantity } from "../lib/units";
+import { showApiError } from "../lib/toast";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
@@ -42,28 +42,21 @@ export default function ShoppingListScreen({
   const { data: ingredients = [], isLoading: ingredientsLoading } =
     useIngredientsQuery();
   const { data: pantryEntries = [] } = usePantryQuery();
-  const { data: shoppingLists = [], isLoading: listsLoading } =
-    useShoppingListsQuery();
-  const shoppingListId = shoppingLists[0]?.id ?? null;
-  const entries: ShoppingListEntry[] = shoppingLists[0]?.entries ?? [];
+  const {
+    data: currentList,
+    isLoading: listLoading,
+    isError: listError,
+    refetch: refetchList,
+  } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
+  const shoppingListId = currentList?.id ?? null;
+  const entries: ShoppingListEntry[] = currentList?.entries ?? [];
   const [searchText, setSearchText] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const createShoppingListMutation = useCreateShoppingList();
   const addEntryMutation = useAddShoppingListEntry();
   const updateEntryMutation = useUpdateShoppingListEntry();
   const deleteEntryMutation = useDeleteShoppingListEntry();
-  const loading = ingredientsLoading || listsLoading;
-
-  useEffect(() => {
-    if (listsLoading || shoppingLists.length > 0) {
-      return;
-    }
-    void createShoppingListMutation.mutateAsync({
-      name: t.shoppingList.defaultName,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listsLoading, t.shoppingList.defaultName]);
+  const loading = ingredientsLoading || listLoading;
   const {
     createForm,
     setCreateForm,
@@ -79,22 +72,19 @@ export default function ShoppingListScreen({
 
   const handleAddIngredient = async (ingredient: Ingredient) => {
     try {
-      let listId = shoppingListId;
-      if (!listId) {
-        const createdList = await createShoppingListMutation.mutateAsync({
-          name: t.shoppingList.defaultName,
-        });
-        listId = createdList.id;
+      if (!shoppingListId) {
+        return;
       }
 
       await addEntryMutation.mutateAsync({
-        shoppingListId: listId,
+        shoppingListId,
         ingredientId: ingredient.id,
       });
 
       setSearchText("");
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
@@ -115,6 +105,7 @@ export default function ShoppingListScreen({
       });
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
@@ -127,6 +118,7 @@ export default function ShoppingListScreen({
       setExpandedId(null);
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
@@ -135,6 +127,7 @@ export default function ShoppingListScreen({
       await deleteEntryMutation.mutateAsync(entryId);
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
@@ -203,6 +196,7 @@ export default function ShoppingListScreen({
       void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     } finally {
       setFinishing(false);
     }
@@ -261,6 +255,22 @@ export default function ShoppingListScreen({
         t={t}
         sheetTranslateY={createSheetTranslateY}
       />
+
+      {listError && !loading ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>
+            {t.common.errors.requestFailed}
+          </Text>
+          <Pressable
+            onPress={() => void refetchList()}
+            style={styles.retryButton}
+          >
+            <Text style={styles.retryButtonText}>
+              {t.common.errors.retry}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <IngredientList
         title={t.shoppingList.sectionTitle}
@@ -391,5 +401,34 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: colors.vividOrange,
+  },
+  errorBox: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    padding: 12,
+    marginBottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  errorText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.errorRed,
+    flex: 1,
+    marginRight: 12,
+  },
+  retryButton: {
+    backgroundColor: colors.vividOrange,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.white,
   },
 });

@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import Toast from "react-native-toast-message";
 
 import {
   getTranslations,
@@ -48,6 +49,7 @@ export default function RootLayout() {
         }}
       >
         <Stack screenOptions={{ headerShown: false }} />
+        <Toast />
       </AppLanguageContext.Provider>
     </QueryClientProvider>
   );

@@ -25,6 +25,10 @@ const createShoppingListSchema = z.object({
   name: z.string().trim().min(1).max(80),
 });
 
+const currentShoppingListQuerySchema = z.object({
+  defaultName: z.string().trim().min(1).max(80).nullish(),
+});
+
 const updateShoppingListEntrySchema = z
   .object({
     quantity: z.number().positive().nullish(),
@@ -49,6 +53,35 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       take: 50,
     }),
   );
+
+  server.get("/shopping-lists/current", async (request) => {
+    const { defaultName } = currentShoppingListQuerySchema.parse(
+      request.query ?? {},
+    );
+    const name =
+      defaultName?.trim() && defaultName.trim().length > 0
+        ? defaultName.trim()
+        : "Shopping List";
+
+    // Oldest wins so concurrent first-loads converge on one canonical list.
+    const existing = await prisma.shoppingList.findFirst({
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+
+    if (existing) {
+      return existing;
+    }
+
+    return prisma.shoppingList.create({
+      data: { name },
+      include: {
+        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+      },
+    });
+  });
 
   server.get("/shopping-lists/:id", async (request, reply) => {
     const { id } = request.params as { id: string };

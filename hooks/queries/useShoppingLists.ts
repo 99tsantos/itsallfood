@@ -5,6 +5,7 @@ import {
   createShoppingList,
   deleteShoppingList,
   deleteShoppingListEntry,
+  getCurrentShoppingList,
   getShoppingLists,
   updateShoppingList,
   updateShoppingListEntry,
@@ -12,12 +13,20 @@ import {
 
 export const shoppingListKeys = {
   all: ["shopping-lists"] as const,
+  current: ["shopping-lists", "current"] as const,
 };
 
 export function useShoppingListsQuery() {
   return useQuery({
     queryKey: shoppingListKeys.all,
     queryFn: getShoppingLists,
+  });
+}
+
+export function useCurrentShoppingListQuery(defaultName: string) {
+  return useQuery({
+    queryKey: [...shoppingListKeys.current, defaultName],
+    queryFn: () => getCurrentShoppingList(defaultName),
   });
 }
 

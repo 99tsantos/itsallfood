@@ -70,6 +70,8 @@ export const pt = {
     addPrice: "Adicionar preço",
     errors: {
       invalidPrice: "Os preços só aceitam números (ex.: 2,49)",
+      requestFailed: "Algo correu mal",
+      retry: "Tentar novamente",
     },
     examples: {
       tomato: "ex.: Tomate",

@@ -70,6 +70,8 @@ export const en = {
     addPrice: "Add price",
     errors: {
       invalidPrice: "Prices only take numbers (e.g. 2.49)",
+      requestFailed: "Something went wrong",
+      retry: "Retry",
     },
     examples: {
       tomato: "e.g. Tomato",

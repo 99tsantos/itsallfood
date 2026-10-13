@@ -25,6 +25,16 @@ export type ShoppingList = {
 export const getShoppingLists = async (): Promise<ShoppingList[]> =>
   request<ShoppingList[]>("/shopping-lists");
 
+export const getCurrentShoppingList = async (
+  defaultName?: string,
+): Promise<ShoppingList> => {
+  const query =
+    defaultName?.trim() && defaultName.trim().length > 0
+      ? `?defaultName=${encodeURIComponent(defaultName.trim())}`
+      : "";
+  return request<ShoppingList>(`/shopping-lists/current${query}`);
+};
+
 export const getShoppingListById = async (id: string): Promise<ShoppingList> =>
   request<ShoppingList>(`/shopping-lists/${id}`);
 
