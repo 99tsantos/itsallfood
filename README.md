@@ -20,7 +20,8 @@ npm run db:setup
 npm run start:all
 ```
 
-The app entry is in `App.tsx`, and the Expo config is in `app.json`.
+The app uses Expo Router; its routes are in `app/`, and the Expo config is in
+`app.json`.
 
 ## Env
 
@@ -43,10 +44,10 @@ Dashboard service settings (repo has no `render.yaml`, so these live on Render):
   `NODE_ENV=production`. (`SHADOW_DATABASE_URL` is local-only.)
 - `CORS_ORIGIN` is the exact prod web origin, e.g.
   `https://itsallfood.vercel.app`. No `localhost`, no `exp://`.
-- One-off data migration (brings the DB to the current schema: `Supermarket`
-  table + `supermarketId` FK, drops legacy `Ingredient.category`):
-  `npm --prefix backend run prisma:migrate-supermarkets`
-  Run it from the Render shell with prod env (or locally with prod
-  `DATABASE_URL`). It is idempotent and aborts instead of dropping unmapped
-  price rows — fix the reported rows, then re-run.
+- Database changes are tracked in `backend/prisma/migrations` and are applied
+  by `prisma:deploy` during this build. Back up production before applying
+  migrations, and resolve any migration error before deploying the new app
+  version. For databases created before Prisma migration tracking was adopted,
+  verify their schema and `_prisma_migrations` history before deploying; do not
+  apply the historical migrations blindly.
 - After env changes: Manual Deploy → Clear build cache.
