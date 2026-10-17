@@ -19,6 +19,7 @@ import {
   useUpdateShoppingListEntry,
 } from "../hooks/queries/useShoppingLists";
 import ConfirmDialog from "../components/ConfirmDialog";
+import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -293,19 +294,11 @@ export default function ShoppingListScreen({
       />
 
       {listError && !loading ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>
-            {t.common.errors.requestFailed}
-          </Text>
-          <Pressable
-            onPress={() => void refetchList()}
-            style={styles.retryButton}
-          >
-            <Text style={styles.retryButtonText}>
-              {t.common.errors.retry}
-            </Text>
-          </Pressable>
-        </View>
+        <ErrorState
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={() => void refetchList()}
+        />
       ) : null}
 
       <IngredientList
@@ -437,34 +430,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: colors.vividOrange,
-  },
-  errorBox: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    padding: 12,
-    marginBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  errorText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.errorRed,
-    flex: 1,
-    marginRight: 12,
-  },
-  retryButton: {
-    backgroundColor: colors.vividOrange,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  retryButtonText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.white,
   },
 });

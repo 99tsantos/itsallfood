@@ -21,6 +21,7 @@ import {
   useCurrentShoppingListQuery,
 } from "../hooks/queries/useShoppingLists";
 import ConfirmDialog from "../components/ConfirmDialog";
+import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -41,14 +42,33 @@ import { colors } from "../theme/colors";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   const queryClient = useQueryClient();
-  const { data: ingredients = [], isLoading: ingredientsLoading } =
-    useIngredientsQuery();
-  const { data: entries = [], isLoading: pantryLoading } = usePantryQuery();
-  const { data: currentList, isLoading: listLoading } =
-    useCurrentShoppingListQuery(t.shoppingList.defaultName);
+  const {
+    data: ingredients = [],
+    isLoading: ingredientsLoading,
+    isError: ingredientsError,
+    refetch: refetchIngredients,
+  } = useIngredientsQuery();
+  const {
+    data: entries = [],
+    isLoading: pantryLoading,
+    isError: pantryError,
+    refetch: refetchPantry,
+  } = usePantryQuery();
+  const {
+    data: currentList,
+    isLoading: listLoading,
+    isError: listError,
+    refetch: refetchList,
+  } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
   const shoppingListId = currentList?.id ?? null;
   const shoppingListEntries = currentList?.entries ?? [];
   const loading = ingredientsLoading || pantryLoading || listLoading;
+  const hasError = ingredientsError || pantryError || listError;
+  const retryAll = () => {
+    void refetchIngredients();
+    void refetchPantry();
+    void refetchList();
+  };
   const createPantryEntryMutation = useCreatePantryEntry();
   const updatePantryEntryMutation = useUpdatePantryEntry();
   const deletePantryEntryMutation = useDeletePantryEntry();
@@ -253,6 +273,14 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
         t={t}
         sheetTranslateY={createSheetTranslateY}
       />
+
+      {hasError && !loading ? (
+        <ErrorState
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={retryAll}
+        />
+      ) : null}
 
       <IngredientList
         title={t.pantry.sectionTitle}

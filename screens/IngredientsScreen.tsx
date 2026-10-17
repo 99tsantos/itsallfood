@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { type Ingredient } from "../apis/ingredients";
 import {
@@ -8,6 +14,7 @@ import {
   useUpdateIngredient,
 } from "../hooks/queries/useIngredients";
 import AddIngredientCard from "../components/AddIngredientCard";
+import ErrorState from "../components/ErrorState";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
@@ -40,7 +47,12 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
 });
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
-  const { data: ingredients = [], isLoading: loading } = useIngredientsQuery();
+  const {
+    data: ingredients = [],
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useIngredientsQuery();
   const createIngredientMutation = useCreateIngredient();
   const updateIngredientMutation = useUpdateIngredient();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -122,6 +134,14 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{t.screenTitles.ingredients}</Text>
+
+      {isError && !loading ? (
+        <ErrorState
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={() => void refetch()}
+        />
+      ) : null}
 
       {loading ? (
         <View style={styles.loadingContainer}>

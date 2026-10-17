@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View, Image, FlatList } from "react-native
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useRecipesQuery } from "../hooks/queries/useRecipes";
 import type { Recipe } from "../apis/recipes";
+import ErrorState from "../components/ErrorState";
 import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { getCookInfo } from "../lib/cookInfo";
@@ -39,7 +40,12 @@ type Props = {
 export default function RecipesScreen({ t }: Props) {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { data: recipes = [], isLoading } = useRecipesQuery();
+  const {
+    data: recipes = [],
+    isLoading,
+    isError: recipesError,
+    refetch: refetchRecipes,
+  } = useRecipesQuery();
   const { data: pantryEntries = [] } = usePantryQuery();
   const { data: currentList } = useCurrentShoppingListQuery(
     t.shoppingList.defaultName,
@@ -220,6 +226,14 @@ export default function RecipesScreen({ t }: Props) {
           <MaterialIcons name="add" size={24} color={colors.white} />
         </Pressable>
       </View>
+
+      {recipesError ? (
+        <ErrorState
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={() => void refetchRecipes()}
+        />
+      ) : null}
 
       {recipeCards.length === 0 ? (
         <View style={styles.emptyState}>
