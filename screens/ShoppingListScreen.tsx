@@ -18,6 +18,7 @@ import {
   useDeleteShoppingListEntry,
   useUpdateShoppingListEntry,
 } from "../hooks/queries/useShoppingLists";
+import ConfirmDialog from "../components/ConfirmDialog";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -53,6 +54,9 @@ export default function ShoppingListScreen({
   const [searchText, setSearchText] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [pendingPantryAdd, setPendingPantryAdd] = useState<Ingredient | null>(
+    null,
+  );
   const addEntryMutation = useAddShoppingListEntry();
   const updateEntryMutation = useUpdateShoppingListEntry();
   const deleteEntryMutation = useDeleteShoppingListEntry();
@@ -70,7 +74,7 @@ export default function ShoppingListScreen({
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, entries);
 
-  const handleAddIngredient = async (ingredient: Ingredient) => {
+  const performAdd = async (ingredient: Ingredient) => {
     try {
       if (!shoppingListId) {
         return;
@@ -86,6 +90,16 @@ export default function ShoppingListScreen({
       console.error(error);
       showApiError(error, t.common.errors.requestFailed);
     }
+  };
+
+  const handleAddIngredient = async (ingredient: Ingredient) => {
+    // Soft guard only: warn when it's already in the pantry, never block.
+    if (ingredientStatusMap[ingredient.id]?.inPantry) {
+      setPendingPantryAdd(ingredient);
+      return;
+    }
+
+    await performAdd(ingredient);
   };
 
   const { handleSubmitCreateIngredient } = useQuickAddIngredient({
@@ -254,6 +268,28 @@ export default function ShoppingListScreen({
         submitting={submittingIngredient}
         t={t}
         sheetTranslateY={createSheetTranslateY}
+      />
+
+      <ConfirmDialog
+        visible={pendingPantryAdd !== null}
+        message={
+          pendingPantryAdd
+            ? t.shoppingList.alreadyInPantryConfirm.replace(
+                "{name}",
+                pendingPantryAdd.name,
+              )
+            : ""
+        }
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.shoppingList.addAnyway}
+        onCancel={() => setPendingPantryAdd(null)}
+        onConfirm={() => {
+          const ingredient = pendingPantryAdd;
+          setPendingPantryAdd(null);
+          if (ingredient) {
+            void performAdd(ingredient);
+          }
+        }}
       />
 
       {listError && !loading ? (

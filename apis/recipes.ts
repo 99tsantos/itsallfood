@@ -21,6 +21,12 @@ export type RecipeStep = {
   text: string;
 };
 
+export type CookLog = {
+  id: string;
+  recipeId: string;
+  cookedAt: string;
+};
+
 export type Recipe = {
   id: string;
   title: string;
@@ -35,6 +41,8 @@ export type Recipe = {
   category?: Category | null;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];
+  cookLogs?: CookLog[];
+  _count?: { cookLogs: number };
 };
 
 export type RecipeIngredientInput = {
@@ -88,6 +96,11 @@ export const updateRecipe = async (
 export const deleteRecipe = async (id: string): Promise<void> =>
   request<void>(`/recipes/${id}`, {
     method: "DELETE",
+  });
+
+export const logCook = async (recipeId: string): Promise<CookLog> =>
+  request<CookLog>(`/recipes/${recipeId}/cook`, {
+    method: "POST",
   });
 
 export const addIngredientToRecipe = async (

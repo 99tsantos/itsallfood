@@ -73,6 +73,8 @@ const recipeInclude = {
   ingredients: { include: { ingredient: true } },
   steps: { orderBy: { order: Prisma.SortOrder.asc } },
   category: true,
+  _count: { select: { cookLogs: true } },
+  cookLogs: { orderBy: { cookedAt: Prisma.SortOrder.desc }, take: 1 },
 };
 
 type RecipeIngredientInput = {
@@ -320,6 +322,18 @@ export async function recipesRoutes(server: FastifyInstance) {
 
     await prisma.recipe.delete({ where: { id } });
     return reply.code(204).send();
+  });
+
+  server.post("/recipes/:id/cook", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const recipe = await prisma.recipe.findUnique({ where: { id } });
+    if (!recipe) {
+      return reply.code(404).send({ error: "Recipe not found" });
+    }
+
+    // Logging twice is allowed — it's history, not a counter.
+    return prisma.cookLog.create({ data: { recipeId: id } });
   });
 
   server.post("/recipes/:recipeId/ingredients", async (request, reply) => {

@@ -7,6 +7,7 @@ import {
   deleteRecipeIngredient,
   getRecipeById,
   getRecipes,
+  logCook,
   updateRecipe,
   updateRecipeIngredient,
 } from "../../apis/recipes";
@@ -64,6 +65,16 @@ export function useDeleteRecipe() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteRecipe,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: recipeKeys.all });
+    },
+  });
+}
+
+export function useLogCook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: logCook,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: recipeKeys.all });
     },

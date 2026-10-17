@@ -7,12 +7,17 @@ datasource db {
 }
 
 model Ingredient {
-  id         String   @id @default(cuid())
-  name       String
-  nameKey    String   @unique
-  categoryId String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id              String   @id @default(cuid())
+  name            String
+  nameKey         String   @unique
+  categoryId      String?
+  // Staple-ness + optional rebuy floor live on the ingredient (global), never
+  // on PantryEntry rows — those die on merge/delete.
+  isStaple        Boolean  @default(false)
+  stapleFloorQty  Float?
+  stapleFloorUnit String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   categoryRef         Category?           @relation("IngredientCategory", fields: [categoryId], references: [id], onDelete: SetNull)
   prices              IngredientPrice[]
@@ -139,8 +144,19 @@ model Recipe {
 
   ingredients RecipeIngredient[]
   steps       RecipeStep[] // NEW: replaces old instructions string
+  cookLogs    CookLog[]
 
   @@index([categoryId])
+}
+
+model CookLog {
+  id       String   @id @default(cuid())
+  recipeId String
+  cookedAt DateTime @default(now())
+
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@index([recipeId, cookedAt])
 }
 
 model RecipeIngredient {

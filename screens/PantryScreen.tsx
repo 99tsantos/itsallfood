@@ -1,17 +1,26 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { type Ingredient } from "../apis/ingredients";
-import { type ShoppingListEntry } from "../apis/shoppingLists";
+import { type PantryEntry } from "../apis/pantry";
 import {
+  pantryKeys,
   useCreatePantryEntry,
   useDeletePantryEntry,
   usePantryQuery,
   useUpdatePantryEntry,
 } from "../hooks/queries/usePantry";
-import { useIngredientsQuery } from "../hooks/queries/useIngredients";
-import { useShoppingListsQuery } from "../hooks/queries/useShoppingLists";
+import {
+  useIngredientsQuery,
+  useUpdateIngredient,
+} from "../hooks/queries/useIngredients";
+import {
+  useAddShoppingListEntry,
+  useCurrentShoppingListQuery,
+} from "../hooks/queries/useShoppingLists";
+import ConfirmDialog from "../components/ConfirmDialog";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
@@ -19,27 +28,36 @@ import InventoryEntryRow from "../components/InventoryEntryRow";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
+import StapleEditor, {
+  type StapleSettings,
+} from "../components/StapleEditor";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import { formatEntryQuantity } from "../lib/units";
+import { showApiError, showSuccess } from "../lib/toast";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
+  const queryClient = useQueryClient();
   const { data: ingredients = [], isLoading: ingredientsLoading } =
     useIngredientsQuery();
   const { data: entries = [], isLoading: pantryLoading } = usePantryQuery();
-  const { data: shoppingLists = [], isLoading: listsLoading } =
-    useShoppingListsQuery();
-  const shoppingListEntries: ShoppingListEntry[] =
-    shoppingLists[0]?.entries ?? [];
-  const loading = ingredientsLoading || pantryLoading || listsLoading;
+  const { data: currentList, isLoading: listLoading } =
+    useCurrentShoppingListQuery(t.shoppingList.defaultName);
+  const shoppingListId = currentList?.id ?? null;
+  const shoppingListEntries = currentList?.entries ?? [];
+  const loading = ingredientsLoading || pantryLoading || listLoading;
   const createPantryEntryMutation = useCreatePantryEntry();
   const updatePantryEntryMutation = useUpdatePantryEntry();
   const deletePantryEntryMutation = useDeletePantryEntry();
+  const updateIngredientMutation = useUpdateIngredient();
+  const addShoppingEntryMutation = useAddShoppingListEntry();
   const [searchText, setSearchText] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [stapleLowIngredient, setStapleLowIngredient] =
+    useState<Ingredient | null>(null);
   const {
     createForm,
     setCreateForm,
@@ -77,42 +95,128 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     onAddToInventory: handleAddIngredient,
   });
 
-  const handleAdjustQuantity = async (
-    entryId: string,
-    currentQuantity: number | null,
-    delta: number,
+  /**
+   * Soft rebuy nudge for a staple: prompt to add it to the shopping list once a
+   * quantity decrease leaves it out or below its floor. Presence-only row (pack
+   * sizes are unknowable) and never a block.
+   */
+  const maybeNudgeStaple = (
+    ingredient: Ingredient | null | undefined,
+    unit: string | null,
+    nextQuantity: number,
   ) => {
-    if (currentQuantity == null) return;
+    if (!ingredient?.isStaple) return;
+    if (ingredientStatusMap[ingredient.id]?.inShoppingList) return;
+
+    const floorQty = ingredient.stapleFloorQty ?? null;
+    const floorUnit = ingredient.stapleFloorUnit ?? null;
+
+    let isLow = false;
+    if (nextQuantity <= 0) {
+      isLow = true;
+    } else if (floorQty != null) {
+      // No unit conversion: only compare when the units match exactly.
+      const unitMatches = floorUnit == null ? unit == null : unit === floorUnit;
+      if (unitMatches) {
+        isLow = nextQuantity < floorQty;
+      }
+    }
+
+    if (isLow) {
+      setStapleLowIngredient(ingredient);
+    }
+  };
+
+  const handleAdjustQuantity = async (entry: PantryEntry, delta: number) => {
+    if (entry.quantity == null) return;
     try {
-      const nextQuantity = currentQuantity + delta;
+      const nextQuantity = entry.quantity + delta;
 
       if (nextQuantity <= 0) {
-        await deletePantryEntryMutation.mutateAsync(entryId);
+        await deletePantryEntryMutation.mutateAsync(entry.id);
+        if (delta < 0) {
+          maybeNudgeStaple(entry.ingredient, entry.unit ?? null, nextQuantity);
+        }
         return;
       }
 
       await updatePantryEntryMutation.mutateAsync({
-        id: entryId,
+        id: entry.id,
         payload: { quantity: nextQuantity },
       });
+      if (delta < 0) {
+        maybeNudgeStaple(entry.ingredient, entry.unit ?? null, nextQuantity);
+      }
     } catch (error) {
       console.error(error);
     }
   };
 
-  const handleSaveAmount = async (entryId: string, amount: EntryAmount) => {
+  const handleSaveAmount = async (entry: PantryEntry, amount: EntryAmount) => {
     try {
       await updatePantryEntryMutation.mutateAsync({
-        id: entryId,
+        id: entry.id,
         payload: amount,
       });
       setExpandedId(null);
+      // Only a decrease can leave a staple low — ignore increases/untracked.
+      if (
+        amount.quantity != null &&
+        entry.quantity != null &&
+        amount.quantity < entry.quantity
+      ) {
+        maybeNudgeStaple(
+          entry.ingredient,
+          amount.unit ?? null,
+          amount.quantity,
+        );
+      }
     } catch (error) {
       console.error(error);
+    }
+  };
+
+  const handleSaveStaple = async (
+    entry: PantryEntry,
+    settings: StapleSettings,
+  ) => {
+    try {
+      await updateIngredientMutation.mutateAsync({
+        id: entry.ingredientId,
+        payload: {
+          isStaple: settings.isStaple,
+          stapleFloorQty: settings.stapleFloorQty,
+          stapleFloorUnit: settings.stapleFloorUnit,
+        },
+      });
+      // Pantry rows embed the ingredient payload, so refresh them too.
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+      setExpandedId(null);
+    } catch (error) {
+      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
+    }
+  };
+
+  const handleConfirmStapleAdd = async () => {
+    const ingredient = stapleLowIngredient;
+    setStapleLowIngredient(null);
+    if (!ingredient || !shoppingListId) return;
+
+    try {
+      await addShoppingEntryMutation.mutateAsync({
+        shoppingListId,
+        ingredientId: ingredient.id,
+      });
+      showSuccess(t.shoppingList.addedToast);
+    } catch (error) {
+      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
   const handleRemoveEntry = async (entryId: string) => {
+    // Explicit removal is a deliberate action, not "running low" — no nudge.
     try {
       await deletePantryEntryMutation.mutateAsync(entryId);
     } catch (error) {
@@ -177,9 +281,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                   entry.quantity != null ? (
                     <View style={styles.quantityControls}>
                       <Pressable
-                        onPress={() =>
-                          handleAdjustQuantity(entry.id, entry.quantity, -1)
-                        }
+                        onPress={() => handleAdjustQuantity(entry, -1)}
                         hitSlop={8}
                         style={styles.quantityButton}
                       >
@@ -193,9 +295,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                         {quantityText}
                       </Text>
                       <Pressable
-                        onPress={() =>
-                          handleAdjustQuantity(entry.id, entry.quantity, 1)
-                        }
+                        onPress={() => handleAdjustQuantity(entry, 1)}
                         hitSlop={8}
                         style={styles.quantityButton}
                       >
@@ -231,21 +331,53 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                 </Text>
               </Pressable>
               {expanded ? (
-                <EntryAmountEditor
-                  t={t}
-                  initial={{
-                    quantity: entry.quantity ?? null,
-                    unit: entry.unit ?? null,
-                    note: entry.note ?? null,
-                  }}
-                  saving={updatePantryEntryMutation.isPending}
-                  onSave={(amount) => handleSaveAmount(entry.id, amount)}
-                  onCancel={() => setExpandedId(null)}
-                />
+                <>
+                  <EntryAmountEditor
+                    t={t}
+                    initial={{
+                      quantity: entry.quantity ?? null,
+                      unit: entry.unit ?? null,
+                      note: entry.note ?? null,
+                    }}
+                    saving={updatePantryEntryMutation.isPending}
+                    onSave={(amount) => handleSaveAmount(entry, amount)}
+                    onCancel={() => setExpandedId(null)}
+                  />
+                  {entry.ingredient ? (
+                    <StapleEditor
+                      t={t}
+                      initial={{
+                        isStaple: entry.ingredient.isStaple ?? false,
+                        stapleFloorQty: entry.ingredient.stapleFloorQty ?? null,
+                        stapleFloorUnit:
+                          entry.ingredient.stapleFloorUnit ?? null,
+                      }}
+                      saving={updateIngredientMutation.isPending}
+                      onSave={(settings) => handleSaveStaple(entry, settings)}
+                      onCancel={() => setExpandedId(null)}
+                    />
+                  ) : null}
+                </>
               ) : null}
             </View>
           );
         }}
+      />
+
+      <ConfirmDialog
+        visible={stapleLowIngredient !== null}
+        message={
+          stapleLowIngredient
+            ? t.pantry.stapleLow.replace(
+                "{name}",
+                stapleLowIngredient.name,
+              )
+            : ""
+        }
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.pantry.addToShopping}
+        onCancel={() => setStapleLowIngredient(null)}
+        onConfirm={handleConfirmStapleAdd}
       />
     </View>
   );

@@ -2,6 +2,10 @@ import Toast from "react-native-toast-message";
 
 import { ApiError } from "../apis/client";
 
+export function showSuccess(message: string): void {
+  Toast.show({ type: "success", text1: message });
+}
+
 export function showApiError(error: unknown, fallback: string): void {
   if (error instanceof ApiError) {
     if (error.status === 0) {

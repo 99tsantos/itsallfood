@@ -2,19 +2,36 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
+import { unitSchema } from "../lib/entryValidation.js";
 
 const priceInputSchema = z.object({
   supermarketId: z.string().trim().min(1).max(100),
   price: z.union([z.number(), z.string()]),
 });
 
-const createIngredientSchema = z.object({
+const ingredientFieldsSchema = z.object({
   name: z.string().trim().min(1).max(100),
   categoryId: z.string().min(1).nullish(),
   prices: z.array(priceInputSchema).max(50).optional(),
+  isStaple: z.boolean().optional(),
+  stapleFloorQty: z.number().positive().nullish(),
+  stapleFloorUnit: unitSchema,
 });
 
-const updateIngredientSchema = createIngredientSchema.partial();
+// Floor unit only makes sense with a floor quantity (same rule as entry qty/unit).
+const stapleFloorUnitRefine = (value: {
+  stapleFloorQty?: number | null;
+  stapleFloorUnit?: string | null;
+}) => !(value.stapleFloorUnit != null && value.stapleFloorQty == null);
+
+const createIngredientSchema = ingredientFieldsSchema.refine(
+  stapleFloorUnitRefine,
+  { message: "unit requires quantity", path: ["stapleFloorUnit"] },
+);
+
+// Refine is intentionally omitted here: a partial PATCH can't see the stored
+// floor qty, so the merged check in the PATCH handler is the source of truth.
+const updateIngredientSchema = ingredientFieldsSchema.partial();
 
 const priceBodySchema = z.object({
   price: z.union([z.number(), z.string()]),
@@ -140,9 +157,14 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   });
 
   server.post("/ingredients", async (request, reply) => {
-    const { name, categoryId, prices } = createIngredientSchema.parse(
-      request.body ?? {},
-    );
+    const {
+      name,
+      categoryId,
+      prices,
+      isStaple,
+      stapleFloorQty,
+      stapleFloorUnit,
+    } = createIngredientSchema.parse(request.body ?? {});
 
     const normalizedName = name.trim();
 
@@ -179,6 +201,9 @@ export async function ingredientsRoutes(server: FastifyInstance) {
           name: normalizedName,
           nameKey,
           categoryId: categoryId || null,
+          isStaple: isStaple ?? false,
+          stapleFloorQty: stapleFloorQty ?? null,
+          stapleFloorUnit: stapleFloorUnit ?? null,
         },
       });
 
@@ -208,9 +233,14 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
   server.patch("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name, categoryId, prices } = updateIngredientSchema.parse(
-      request.body ?? {},
-    );
+    const {
+      name,
+      categoryId,
+      prices,
+      isStaple,
+      stapleFloorQty,
+      stapleFloorUnit,
+    } = updateIngredientSchema.parse(request.body ?? {});
 
     const existingIngredient = await prisma.ingredient.findUnique({
       where: { id },
@@ -249,6 +279,18 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     }
     const normalizedPrices = priceResult.value;
 
+    const nextStapleFloorQty =
+      stapleFloorQty === undefined
+        ? existingIngredient.stapleFloorQty
+        : stapleFloorQty;
+    const nextStapleFloorUnit =
+      stapleFloorUnit === undefined
+        ? existingIngredient.stapleFloorUnit
+        : stapleFloorUnit;
+    if (nextStapleFloorUnit != null && nextStapleFloorQty == null) {
+      return reply.code(400).send({ error: "unit requires quantity" });
+    }
+
     await prisma.$transaction(async (tx) => {
       await tx.ingredient.update({
         where: { id },
@@ -261,6 +303,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
               : categoryId === null || categoryId === ""
                 ? null
                 : categoryId,
+          // Note: turning isStaple off does not clear the floor values; they are
+          // simply ignored while the ingredient isn't a staple (avoids data loss).
+          isStaple:
+            isStaple === undefined ? existingIngredient.isStaple : isStaple,
+          stapleFloorQty: nextStapleFloorQty,
+          stapleFloorUnit: nextStapleFloorUnit,
         },
       });
 

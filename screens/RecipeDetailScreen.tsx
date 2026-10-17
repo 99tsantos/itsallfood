@@ -1,6 +1,5 @@
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Pressable,
   ScrollView,
@@ -13,19 +12,24 @@ import {
 
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import {
-  shoppingListKeys,
   useAddShoppingListEntry,
-  useShoppingListsQuery,
+  useCurrentShoppingListQuery,
 } from "../hooks/queries/useShoppingLists";
 import {
   useDeleteRecipe,
+  useLogCook,
   useRecipeQuery,
 } from "../hooks/queries/useRecipes";
+import AddMissingToListModal, {
+  type MissingListAmount,
+} from "../components/AddMissingToListModal";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { formatEntryQuantity } from "../lib/units";
 import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
-import { formatTotalTime } from "../lib/formatTime";
+import { formatShortDate, formatTotalTime } from "../lib/formatTime";
+import { getCookInfo } from "../lib/cookInfo";
+import { showApiError, showSuccess } from "../lib/toast";
 import { useRouter } from "expo-router";
 
 const HERO_HEIGHT = 200;
@@ -37,42 +41,54 @@ type Props = {
 
 export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { data: recipe, isLoading: loading } = useRecipeQuery(recipeId);
   const { data: pantryEntries = [] } = usePantryQuery();
-  const { data: shoppingLists = [] } = useShoppingListsQuery();
-  const shoppingListId = shoppingLists[0]?.id ?? null;
-  const shoppingListEntries = shoppingLists[0]?.entries ?? [];
+  const { data: currentList } = useCurrentShoppingListQuery(
+    t.shoppingList.defaultName,
+  );
+  const shoppingListId = currentList?.id ?? null;
+  const shoppingListEntries = currentList?.entries ?? [];
   const addEntryMutation = useAddShoppingListEntry();
   const deleteRecipeMutation = useDeleteRecipe();
+  const logCookMutation = useLogCook();
   const [deleting, setDeleting] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [missingModalOpen, setMissingModalOpen] = useState(false);
+  const [addingMissing, setAddingMissing] = useState(false);
 
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
 
-  const handleAddMissingToList = async () => {
-    if (!recipe || !shoppingListId) return;
+  const handleConfirmAddMissing = async (amounts: MissingListAmount[]) => {
+    if (!shoppingListId) return;
 
-    for (const ri of recipe.ingredients) {
-      if (ingredientStatusMap[ri.ingredientId]?.inPantry) {
-        continue;
-      }
-      if (ingredientStatusMap[ri.ingredientId]?.inShoppingList) {
-        continue;
-      }
-      try {
+    setAddingMissing(true);
+    try {
+      // Sequential so a partial failure leaves earlier entries added; the list
+      // refresh then only re-offers what's still missing.
+      for (const amount of amounts) {
         await addEntryMutation.mutateAsync({
           shoppingListId,
-          ingredientId: ri.ingredientId,
-          quantity: ri.quantity ?? null,
-          unit: ri.unit ?? null,
-          note: ri.note ?? null,
+          ingredientId: amount.ingredientId,
+          quantity: amount.quantity,
+          unit: amount.unit,
+          note: amount.note,
         });
-      } catch (error) {
-        console.error(error);
       }
+      setMissingModalOpen(false);
+    } catch (error) {
+      showApiError(error, t.common.errors.requestFailed);
+    } finally {
+      setAddingMissing(false);
     }
-    void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
+  };
+
+  const handleLogCook = async () => {
+    try {
+      await logCookMutation.mutateAsync(recipeId);
+      showSuccess(t.recipes.cookLogged);
+    } catch (error) {
+      showApiError(error, t.common.errors.requestFailed);
+    }
   };
 
   const handleDeleteRecipe = async () => {
@@ -109,14 +125,20 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   }
 
   const totalTime = formatTotalTime(recipe.prepTimeMin, recipe.cookTimeMin);
+  const cookInfo = getCookInfo(recipe);
   const matchedIngredients = recipe.ingredients.filter((ri) =>
     ingredientStatusMap[ri.ingredientId]?.inPantry,
   ).length;
   const missingIngredients = recipe.ingredients
     .filter((ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry)
     .map((ri) => ri.ingredient?.name ?? t.common.ingredientFallback);
+  const candidates = recipe.ingredients.filter((ri) => {
+    const status = ingredientStatusMap[ri.ingredientId];
+    return !status?.inPantry && !status?.inShoppingList;
+  });
 
   return (
+    <>
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       {/* Hero Image */}
       <View style={styles.hero}>
@@ -159,6 +181,17 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             <MaterialCommunityIcons name="account-group-outline" size={16} color={colors.mutedGray} />
             <Text style={styles.metaText}>{t.common.servings}: {recipe.servings}</Text>
           </View>
+          {cookInfo.lastCookedAt && (
+            <View style={styles.metaItem}>
+              <MaterialCommunityIcons name="history" size={16} color={colors.mutedGray} />
+              <Text style={styles.metaText}>
+                {t.recipes.lastCooked.replace(
+                  "{when}",
+                  formatShortDate(cookInfo.lastCookedAt),
+                )}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Description */}
@@ -230,11 +263,16 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
 
         {/* Actions */}
         <View style={styles.actions}>
-          {missingIngredients.length > 0 && (
-            <Pressable onPress={() => handleAddMissingToList()} style={styles.actionButton}>
+          {candidates.length > 0 && (
+            <Pressable onPress={() => setMissingModalOpen(true)} style={styles.actionButton}>
               <Text style={styles.actionButtonText}>{t.recipes.addMissing}</Text>
             </Pressable>
           )}
+          <Pressable onPress={handleLogCook} style={styles.actionButtonSecondary} disabled={logCookMutation.isPending}>
+            <Text style={styles.actionButtonTextSecondary}>
+              {logCookMutation.isPending ? t.common.saving : t.recipes.cookedIt}
+            </Text>
+          </Pressable>
           <Pressable onPress={handleEditPress} style={styles.actionButtonSecondary}>
             <Text style={styles.actionButtonTextSecondary}>{t.recipes.editRecipe}</Text>
           </Pressable>
@@ -243,12 +281,19 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               {deleting ? t.common.saving : t.recipes.deleteRecipe}
             </Text>
           </Pressable>
-          <Pressable style={styles.actionButtonDisabled}>
-            <Text style={styles.actionButtonTextDisabled}>{t.recipes.cookMode}</Text>
-          </Pressable>
         </View>
       </View>
     </ScrollView>
+
+      <AddMissingToListModal
+        visible={missingModalOpen}
+        t={t}
+        items={candidates}
+        saving={addingMissing}
+        onClose={() => setMissingModalOpen(false)}
+        onConfirm={handleConfirmAddMissing}
+      />
+    </>
   );
 }
 
@@ -457,19 +502,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: colors.vividOrange,
-  },
-  actionButtonDisabled: {
-    flex: 1,
-    minWidth: 140,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: colors.dividerGray,
-    alignItems: "center",
-  },
-  actionButtonTextDisabled: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.mutedGray,
   },
   error: {
     textAlign: "center",
