@@ -1,17 +1,28 @@
 import type { FastifyInstance } from "fastify";
-import { normalizeName } from "../lib/normalizeName.js";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { normalizeName } from "../lib/normalizeName.js";
 
 const CATEGORY_TYPES = ["INGREDIENT", "RECIPE"] as const;
 type CategoryType = (typeof CATEGORY_TYPES)[number];
 
+const categoryQuerySchema = z.object({
+  type: z.enum(CATEGORY_TYPES).optional(),
+});
+
+const createCategorySchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  type: z.enum(CATEGORY_TYPES),
+});
+
+const updateCategorySchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+
 export async function categoriesRoutes(server: FastifyInstance) {
   server.get("/categories", async (request) => {
-    const { type } = request.query as { type?: CategoryType };
-    const where =
-      type && (CATEGORY_TYPES as readonly string[]).includes(type)
-        ? { type }
-        : undefined;
+    const { type } = categoryQuerySchema.parse(request.query);
+    const where = type ? { type } : undefined;
     return prisma.category.findMany({
       where,
       orderBy: { name: "asc" },
@@ -19,59 +30,32 @@ export async function categoriesRoutes(server: FastifyInstance) {
   });
 
   server.post("/categories", async (request, reply) => {
-    const { name, type } = (request.body ?? {}) as {
-      name?: string;
-      type?: string;
-    };
-
-    if (!name?.trim()) {
-      return reply.code(400).send({ error: "name is required" });
-    }
+    const { name, type } = createCategorySchema.parse(request.body ?? {});
 
     const trimmedName = name.trim();
     const nameKey = normalizeName(trimmedName);
 
-    if (!type || !(CATEGORY_TYPES as readonly string[]).includes(type)) {
-      return reply
-        .code(400)
-        .send({ error: "type must be INGREDIENT or RECIPE" });
-    }
-
     const existing = await prisma.category.findUnique({
-      where: { type_nameKey: { type: type as CategoryType, nameKey } },
+      where: { type_nameKey: { type, nameKey } },
     });
     if (existing) {
       return reply.code(409).send({ error: "category already exists" });
     }
 
-    try {
-      return await prisma.category.create({
-        data: {
-          name: trimmedName,
-          nameKey,
-          type: type as CategoryType,
-        },
-      });
-    } catch (error: unknown) {
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        (error as { code: string }).code === "P2002"
-      ) {
-        return reply.code(409).send({ error: "category already exists" });
-      }
-      throw error;
-    }
+    return await prisma.category.create({
+      data: {
+        name: trimmedName,
+        nameKey,
+        type,
+      },
+    });
   });
 
   server.patch("/categories/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name } = (request.body ?? {}) as { name?: string };
+    const { name } = updateCategorySchema.parse(request.body ?? {});
 
-    const trimmedName = name?.trim();
-    if (!trimmedName) {
-      return reply.code(400).send({ error: "name is required" });
-    }
+    const trimmedName = name.trim();
 
     const existing = await prisma.category.findUnique({ where: { id } });
     if (!existing) {

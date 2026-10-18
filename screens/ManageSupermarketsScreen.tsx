@@ -1,16 +1,13 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import {
-  createSupermarket,
-  deleteSupermarket,
-  getSupermarkets,
-  updateSupermarket,
-} from "../apis/supermarkets";
-import type { Supermarket } from "../apis/types";
+  useCreateSupermarket,
+  useDeleteSupermarket,
+  useSupermarketsQuery,
+  useUpdateSupermarket,
+} from "../hooks/queries/useSupermarkets";
 import ManageNamedList from "../components/ManageNamedList";
-import type { TranslationDictionary } from "../i18n";
+import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 type ManageSupermarketsScreenProps = {
@@ -20,63 +17,26 @@ type ManageSupermarketsScreenProps = {
 export default function ManageSupermarketsScreen({
   t,
 }: ManageSupermarketsScreenProps) {
-  const [supermarkets, setSupermarkets] = useState<Supermarket[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-
-  const loadSupermarkets = useCallback(async () => {
-    try {
-      setLoading(true);
-      setSupermarkets(await getSupermarkets());
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadSupermarkets();
-    }, [loadSupermarkets]),
-  );
+  const { data: supermarkets = [], isLoading: loading } =
+    useSupermarketsQuery();
+  const createSupermarketMutation = useCreateSupermarket();
+  const updateSupermarketMutation = useUpdateSupermarket();
+  const deleteSupermarketMutation = useDeleteSupermarket();
+  const submitting =
+    createSupermarketMutation.isPending ||
+    updateSupermarketMutation.isPending ||
+    deleteSupermarketMutation.isPending;
 
   const handleCreate = async (name: string) => {
-    setSubmitting(true);
-    try {
-      const created = await createSupermarket({ name });
-      setSupermarkets((current) =>
-        [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    await createSupermarketMutation.mutateAsync({ name });
   };
 
   const handleRename = async (id: string, name: string) => {
-    setSubmitting(true);
-    try {
-      const updated = await updateSupermarket(id, { name });
-      setSupermarkets((current) =>
-        current
-          .map((supermarket) => (supermarket.id === id ? updated : supermarket))
-          .sort((a, b) => a.name.localeCompare(b.name)),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    await updateSupermarketMutation.mutateAsync({ id, payload: { name } });
   };
 
   const handleDelete = async (id: string) => {
-    setSubmitting(true);
-    try {
-      await deleteSupermarket(id);
-      setSupermarkets((current) =>
-        current.filter((supermarket) => supermarket.id !== id),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    await deleteSupermarketMutation.mutateAsync(id);
   };
 
   return (

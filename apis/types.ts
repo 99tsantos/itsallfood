@@ -22,7 +22,10 @@ export type BaseIngredient = {
   /** Live category, joined from the `Category` table via `categoryId`. */
   categoryRef?: Category | null;
   categoryId?: string | null;
-  unit?: string | null;
+  /** Global staple flag + optional rebuy floor (see PantryScreen nudge). */
+  isStaple?: boolean;
+  stapleFloorQty?: number | null;
+  stapleFloorUnit?: string | null;
 };
 
 export type IngredientStatus = {

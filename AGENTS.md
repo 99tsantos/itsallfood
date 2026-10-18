@@ -5,7 +5,7 @@
 This repo is a lightweight full-stack app:
 
 - Frontend: Expo React Native app at the repo root.
-- Backend: Fastify API in backend/ with Prisma ORM and SQLite.
+- Backend: Fastify API in backend/ with Prisma ORM and PostgreSQL.
 - Data model: defined in backend/prisma/schema.prisma.
 - Local workflow: run the Expo app and backend together using the root scripts, or start them separately.
 
@@ -22,7 +22,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 
 ## Repo map
 
-- App.tsx: Expo app entry screen
+- app/: Expo Router routes and layouts
 - app.json: Expo configuration
 - backend/src/server.ts: API routes and validation
 - backend/src/lib/prisma.ts: Prisma client singleton
@@ -45,9 +45,9 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - Prisma is the source of truth for database entities and relationships.
 - Models in schema.prisma include Ingredient, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, and RecipeIngredient.
 - Route names and response shapes should stay consistent with the schema and existing server patterns.
-- If you change the schema, regenerate the client and push the schema before testing:
-  - npm --prefix backend run prisma:generate
-  - npm --prefix backend run prisma:push
+- If you change the schema, use Prisma migrations:
+  - For local development, create migrations with `npm --prefix backend run prisma:migrate`.
+  - For deployment, apply committed migrations with `npm --prefix backend run prisma:deploy`.
 
 ## Practical guidance
 
@@ -61,4 +61,4 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - [README.md](README.md)
 - [backend/prisma/schema.prisma](backend/prisma/schema.prisma)
 - [backend/src/server.ts](backend/src/server.ts)
-- [App.tsx](App.tsx)
+- [app/](app/)

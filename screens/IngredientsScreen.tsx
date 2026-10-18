@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -7,19 +7,20 @@ import {
   View,
 } from "react-native";
 
+import { type Ingredient } from "../apis/ingredients";
 import {
-  createIngredient,
-  getIngredients,
-  type Ingredient,
-  updateIngredient,
-} from "../apis/ingredients";
+  useCreateIngredient,
+  useIngredientsQuery,
+  useUpdateIngredient,
+} from "../hooks/queries/useIngredients";
 import AddIngredientCard from "../components/AddIngredientCard";
+import ErrorState from "../components/ErrorState";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
+import { type TranslationDictionary } from "../i18n";
 import { useBottomSheetAnimation } from "../hooks/useBottomSheetAnimation";
-import type { TranslationDictionary } from "../i18n";
 import {
   emptyIngredientForm,
   // PRICE_HIDDEN: draft price check is skipped while the UI is hidden.
@@ -34,7 +35,6 @@ const emptyForm: IngredientFormState = emptyIngredientForm;
 
 const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   name: ingredient?.name ?? "",
-  unit: ingredient?.unit ?? "",
   category: ingredient?.categoryRef?.name ?? ingredient?.category ?? "",
   categoryId: ingredient?.categoryId ?? "",
   price: "",
@@ -47,8 +47,14 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
 });
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: ingredients = [],
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useIngredientsQuery();
+  const createIngredientMutation = useCreateIngredient();
+  const updateIngredientMutation = useUpdateIngredient();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<IngredientSheetMode>("create");
   const [selectedIngredientId, setSelectedIngredientId] = useState<
@@ -65,21 +71,40 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setForm(emptyForm);
   };
 
-  const fetchIngredients = useCallback(async () => {
+  const handleSubmitIngredient = async () => {
+    if (!form.name.trim()) {
+      return;
+    }
+
+    // PRICE_HIDDEN: draft price validation is skipped while the UI is hidden.
+    // if (getDraftPriceError(form)) {
+    //   return;
+    // }
+
+    setSubmitting(true);
+
     try {
-      setLoading(true);
-      const data = await getIngredients();
-      setIngredients(data);
+      const payload = normalizeIngredientPayload(
+        form,
+        sheetMode === "edit" ? "edit" : "create",
+      );
+
+      if (sheetMode === "edit" && selectedIngredientId) {
+        await updateIngredientMutation.mutateAsync({
+          id: selectedIngredientId,
+          payload,
+        });
+      } else {
+        await createIngredientMutation.mutateAsync(payload);
+      }
+
+      resetSheet();
     } catch (error) {
       console.error(error);
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
-  }, []);
-
-  useEffect(() => {
-    fetchIngredients();
-  }, [fetchIngredients]);
+  };
 
   const handleOpenCreateSheet = () => {
     setForm(emptyForm);
@@ -102,39 +127,6 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setSheetOpen(true);
   };
 
-  const handleSubmitIngredient = async () => {
-    if (!form.name.trim()) {
-      return;
-    }
-
-    // PRICE_HIDDEN: draft price validation is skipped while the UI is hidden.
-    // if (getDraftPriceError(form)) {
-    //   return;
-    // }
-
-    setSubmitting(true);
-
-    try {
-      const payload = normalizeIngredientPayload(
-        form,
-        sheetMode === "edit" ? "edit" : "create",
-      );
-
-      if (sheetMode === "edit" && selectedIngredientId) {
-        await updateIngredient(selectedIngredientId, payload);
-      } else {
-        await createIngredient(payload);
-      }
-
-      resetSheet();
-      await fetchIngredients();
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const lists = useMemo(() => {
     return [{ id: "add-ingredient" } as Ingredient, ...ingredients];
   }, [ingredients]);
@@ -142,6 +134,14 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{t.screenTitles.ingredients}</Text>
+
+      {isError && !loading ? (
+        <ErrorState
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={() => void refetch()}
+        />
+      ) : null}
 
       {loading ? (
         <View style={styles.loadingContainer}>

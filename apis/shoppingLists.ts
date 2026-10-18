@@ -7,7 +7,9 @@ export type ShoppingListEntry = {
   id: string;
   shoppingListId: string;
   ingredientId: string;
-  quantity: number;
+  quantity: number | null;
+  unit: string | null;
+  note?: string | null;
   checked: boolean;
   createdAt: string;
   ingredient?: ShoppingListEntryIngredient | null;
@@ -22,6 +24,16 @@ export type ShoppingList = {
 
 export const getShoppingLists = async (): Promise<ShoppingList[]> =>
   request<ShoppingList[]>("/shopping-lists");
+
+export const getCurrentShoppingList = async (
+  defaultName?: string,
+): Promise<ShoppingList> => {
+  const query =
+    defaultName?.trim() && defaultName.trim().length > 0
+      ? `?defaultName=${encodeURIComponent(defaultName.trim())}`
+      : "";
+  return request<ShoppingList>(`/shopping-lists/current${query}`);
+};
 
 export const getShoppingListById = async (id: string): Promise<ShoppingList> =>
   request<ShoppingList>(`/shopping-lists/${id}`);
@@ -51,7 +63,9 @@ export const deleteShoppingList = async (id: string): Promise<void> =>
 export const addIngredientToShoppingList = async (payload: {
   shoppingListId: string;
   ingredientId: string;
-  quantity?: number;
+  quantity?: number | null;
+  unit?: string | null;
+  note?: string | null;
 }): Promise<ShoppingListEntry> =>
   request<ShoppingListEntry>("/shopping-list-entries", {
     method: "POST",
@@ -60,7 +74,12 @@ export const addIngredientToShoppingList = async (payload: {
 
 export const updateShoppingListEntry = async (
   id: string,
-  payload: { quantity?: number; checked?: boolean },
+  payload: {
+    quantity?: number | null;
+    unit?: string | null;
+    note?: string | null;
+    checked?: boolean;
+  },
 ): Promise<ShoppingListEntry> =>
   request<ShoppingListEntry>(`/shopping-list-entries/${id}`, {
     method: "PATCH",

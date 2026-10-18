@@ -14,3 +14,7 @@ export function formatTotalTime(
   const total = (prep ?? 0) + (cook ?? 0);
   return formatTime(total);
 }
+
+export function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString();
+}

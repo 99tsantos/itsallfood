@@ -7,13 +7,14 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.itsallfood.app"
     },
     "web": {
       "favicon": "./assets/icon.png"
     },
     "android": {
-      "package": "com.anonymous.itsallfood"
+      "package": "com.itsallfood.app"
     },
     "plugins": ["expo-router"],
     "extra": {

@@ -1,30 +1,38 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 
-import { getIngredients, type Ingredient } from "../apis/ingredients";
+import { type Ingredient } from "../apis/ingredients";
 import {
   createPantryEntry,
   getPantry,
-  type PantryEntry,
   updatePantryEntry,
 } from "../apis/pantry";
+import { type ShoppingListEntry } from "../apis/shoppingLists";
+import { useIngredientsQuery } from "../hooks/queries/useIngredients";
+import { pantryKeys, usePantryQuery } from "../hooks/queries/usePantry";
 import {
-  addIngredientToShoppingList,
-  createShoppingList,
-  deleteShoppingListEntry,
-  getShoppingLists,
-  type ShoppingListEntry,
-  updateShoppingListEntry,
-} from "../apis/shoppingLists";
+  shoppingListKeys,
+  useAddShoppingListEntry,
+  useCurrentShoppingListQuery,
+  useDeleteShoppingListEntry,
+  useUpdateShoppingListEntry,
+} from "../hooks/queries/useShoppingLists";
+import ConfirmDialog from "../components/ConfirmDialog";
+import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import EntryAmountEditor, {
+  type EntryAmount,
+} from "../components/EntryAmountEditor";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
-import type { TranslationDictionary } from "../i18n";
+import { formatEntryQuantity } from "../lib/units";
+import { showApiError } from "../lib/toast";
+import { type TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 export default function ShoppingListScreen({
@@ -32,13 +40,28 @@ export default function ShoppingListScreen({
 }: {
   t: TranslationDictionary;
 }) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
-  const [entries, setEntries] = useState<ShoppingListEntry[]>([]);
-  const [pantryEntries, setPantryEntries] = useState<PantryEntry[]>([]);
-  const [shoppingListId, setShoppingListId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const { data: ingredients = [], isLoading: ingredientsLoading } =
+    useIngredientsQuery();
+  const { data: pantryEntries = [] } = usePantryQuery();
+  const {
+    data: currentList,
+    isLoading: listLoading,
+    isError: listError,
+    refetch: refetchList,
+  } = useCurrentShoppingListQuery(t.shoppingList.defaultName);
+  const shoppingListId = currentList?.id ?? null;
+  const entries: ShoppingListEntry[] = currentList?.entries ?? [];
   const [searchText, setSearchText] = useState("");
-  const [loading, setLoading] = useState(true);
   const [finishing, setFinishing] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [pendingPantryAdd, setPendingPantryAdd] = useState<Ingredient | null>(
+    null,
+  );
+  const addEntryMutation = useAddShoppingListEntry();
+  const updateEntryMutation = useUpdateShoppingListEntry();
+  const deleteEntryMutation = useDeleteShoppingListEntry();
+  const loading = ingredientsLoading || listLoading;
   const {
     createForm,
     setCreateForm,
@@ -50,68 +73,38 @@ export default function ShoppingListScreen({
     openCreateSheet,
   } = useIngredientCreateSheet();
 
-  const loadShoppingListData = useCallback(async () => {
-    try {
-      setLoading(true);
-
-      const [ingredientData, shoppingLists, pantryData] = await Promise.all([
-        getIngredients(),
-        getShoppingLists(),
-        getPantry(),
-      ]);
-
-      setIngredients(ingredientData);
-      setPantryEntries(pantryData);
-
-      const existingList = shoppingLists[0];
-      const currentList =
-        existingList ??
-        (await createShoppingList({ name: t.shoppingList.defaultName }));
-
-      setShoppingListId(currentList.id);
-      setEntries(currentList.entries ?? []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadShoppingListData();
-    }, [loadShoppingListData]),
-  );
-
   const ingredientStatusMap = useIngredientStatusMap(pantryEntries, entries);
 
-  const knownIngredientIds = useMemo(
-    () => new Set(entries.map((entry) => entry.ingredientId)),
-    [entries],
-  );
-
-  const handleAddIngredient = async (ingredient: Ingredient) => {
-    if (!shoppingListId) {
-      return;
-    }
-
+  const performAdd = async (ingredient: Ingredient) => {
     try {
-      const createdEntry = await addIngredientToShoppingList({
+      if (!shoppingListId) {
+        return;
+      }
+
+      await addEntryMutation.mutateAsync({
         shoppingListId,
         ingredientId: ingredient.id,
-        quantity: 1,
       });
 
-      setEntries((currentEntries) => [createdEntry, ...currentEntries]);
       setSearchText("");
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
+  };
+
+  const handleAddIngredient = async (ingredient: Ingredient) => {
+    // Soft guard only: warn when it's already in the pantry, never block.
+    if (ingredientStatusMap[ingredient.id]?.inPantry) {
+      setPendingPantryAdd(ingredient);
+      return;
+    }
+
+    await performAdd(ingredient);
   };
 
   const { handleSubmitCreateIngredient } = useQuickAddIngredient({
     ingredients,
-    setIngredients,
     createForm,
     setSubmitting: setSubmittingIngredient,
     resetCreateSheet,
@@ -121,30 +114,35 @@ export default function ShoppingListScreen({
 
   const handleToggleChecked = async (entryId: string, checked: boolean) => {
     try {
-      const updatedEntry = await updateShoppingListEntry(entryId, {
-        checked: !checked,
+      await updateEntryMutation.mutateAsync({
+        id: entryId,
+        payload: { checked: !checked },
       });
-
-      setEntries((currentEntries) =>
-        currentEntries.map((entry) =>
-          entry.id === entryId
-            ? { ...entry, checked: updatedEntry.checked }
-            : entry,
-        ),
-      );
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
+    }
+  };
+
+  const handleSaveAmount = async (entryId: string, amount: EntryAmount) => {
+    try {
+      await updateEntryMutation.mutateAsync({
+        id: entryId,
+        payload: amount,
+      });
+      setExpandedId(null);
+    } catch (error) {
+      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
   const handleRemoveEntry = async (entryId: string) => {
     try {
-      await deleteShoppingListEntry(entryId);
-      setEntries((currentEntries) =>
-        currentEntries.filter((entry) => entry.id !== entryId),
-      );
+      await deleteEntryMutation.mutateAsync(entryId);
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
@@ -163,36 +161,57 @@ export default function ShoppingListScreen({
       let nextPantry = [...freshPantry];
 
       for (const entry of checkedEntries) {
-        const quantity = entry.quantity ?? 1;
+        const entryQuantity = entry.quantity ?? null;
+        const entryUnit = entry.unit ?? null;
         const existingIndex = nextPantry.findIndex(
-          (pantryEntry) => pantryEntry.ingredientId === entry.ingredientId,
+          (pantryEntry) =>
+            pantryEntry.ingredientId === entry.ingredientId &&
+            (pantryEntry.unit ?? null) === entryUnit,
         );
 
-        if (existingIndex >= 0) {
-          const updatedEntry = await updatePantryEntry(
-            nextPantry[existingIndex].id,
-            { quantity: nextPantry[existingIndex].quantity + quantity },
+        if (entryQuantity == null) {
+          const hasAnyPantryRow = nextPantry.some(
+            (pantryEntry) => pantryEntry.ingredientId === entry.ingredientId,
           );
+          if (!hasAnyPantryRow) {
+            const createdEntry = await createPantryEntry({
+              ingredientId: entry.ingredientId,
+              quantity: null,
+              unit: null,
+              note: entry.note ?? null,
+            });
+            nextPantry = [createdEntry, ...nextPantry];
+          }
+          continue;
+        }
+
+        if (existingIndex >= 0) {
+          const existing = nextPantry[existingIndex];
+          const existingQuantity = existing.quantity ?? 0;
+          const updatedEntry = await updatePantryEntry(existing.id, {
+            quantity: existingQuantity + entryQuantity,
+          });
           nextPantry[existingIndex] = updatedEntry;
         } else {
           const createdEntry = await createPantryEntry({
             ingredientId: entry.ingredientId,
-            quantity,
+            quantity: entryQuantity,
+            unit: entryUnit,
+            note: entry.note ?? null,
           });
           nextPantry = [createdEntry, ...nextPantry];
         }
       }
 
       for (const entry of checkedEntries) {
-        await deleteShoppingListEntry(entry.id);
+        await deleteEntryMutation.mutateAsync(entry.id);
       }
 
-      setPantryEntries(nextPantry);
-      setEntries((currentEntries) =>
-        currentEntries.filter((entry) => !entry.checked),
-      );
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     } catch (error) {
       console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     } finally {
       setFinishing(false);
     }
@@ -233,14 +252,8 @@ export default function ShoppingListScreen({
         onChangeText={setSearchText}
         onCreate={openCreateSheet}
         context="shopping-list"
-        onSelect={async (ingredient) => {
-          if (knownIngredientIds.has(ingredient.id)) {
-            return;
-          }
-
-          await handleAddIngredient(ingredient);
-        }}
-        excludeIds={[...knownIngredientIds]}
+        onSelect={handleAddIngredient}
+        excludeIds={[]}
         statusMap={ingredientStatusMap}
       />
 
@@ -258,31 +271,96 @@ export default function ShoppingListScreen({
         sheetTranslateY={createSheetTranslateY}
       />
 
+      <ConfirmDialog
+        visible={pendingPantryAdd !== null}
+        message={
+          pendingPantryAdd
+            ? t.shoppingList.alreadyInPantryConfirm.replace(
+                "{name}",
+                pendingPantryAdd.name,
+              )
+            : ""
+        }
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.shoppingList.addAnyway}
+        onCancel={() => setPendingPantryAdd(null)}
+        onConfirm={() => {
+          const ingredient = pendingPantryAdd;
+          setPendingPantryAdd(null);
+          if (ingredient) {
+            void performAdd(ingredient);
+          }
+        }}
+      />
+
+      {listError && !loading ? (
+        <ErrorState
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={() => void refetchList()}
+        />
+      ) : null}
+
       <IngredientList
         title={t.shoppingList.sectionTitle}
         items={entries}
         loading={loading}
         emptyText={t.shoppingList.emptyState}
-        renderItem={(entry) => (
-          <InventoryEntryRow
-            name={entry.ingredient?.name ?? t.common.ingredientFallback}
-            onRemove={() => handleRemoveEntry(entry.id)}
-            checked={entry.checked}
-            leading={
+        renderItem={(entry) => {
+          const quantityText = formatEntryQuantity(
+            entry.quantity,
+            entry.unit,
+            { qb: t.units.qb, times: t.units.times },
+          );
+          const noteText = entry.note ? ` · ${entry.note}` : "";
+          const expanded = expandedId === entry.id;
+          return (
+            <View>
+              <InventoryEntryRow
+                name={entry.ingredient?.name ?? t.common.ingredientFallback}
+                meta={`${quantityText}${noteText}`}
+                onRemove={() => handleRemoveEntry(entry.id)}
+                checked={entry.checked}
+                leading={
+                  <Pressable
+                    onPress={() => handleToggleChecked(entry.id, entry.checked)}
+                    style={[
+                      styles.checkButton,
+                      entry.checked && styles.checkButtonChecked,
+                    ]}
+                  >
+                    <Text style={styles.checkButtonText}>
+                      {entry.checked ? "✓" : ""}
+                    </Text>
+                  </Pressable>
+                }
+              />
               <Pressable
-                onPress={() => handleToggleChecked(entry.id, entry.checked)}
-                style={[
-                  styles.checkButton,
-                  entry.checked && styles.checkButtonChecked,
-                ]}
+                onPress={() => setExpandedId(expanded ? null : entry.id)}
+                style={styles.editToggle}
               >
-                <Text style={styles.checkButtonText}>
-                  {entry.checked ? "✓" : ""}
+                <Text style={styles.editToggleText}>
+                  {quantityText}
+                  {" · "}
+                  {expanded ? "−" : "+"}
                 </Text>
               </Pressable>
-            }
-          />
-        )}
+              {expanded ? (
+                <EntryAmountEditor
+                  t={t}
+                  initial={{
+                    quantity: entry.quantity ?? null,
+                    unit: entry.unit ?? null,
+                    note: entry.note ?? null,
+                  }}
+                  saving={updateEntryMutation.isPending}
+                  onSave={(amount) => handleSaveAmount(entry.id, amount)}
+                  onCancel={() => setExpandedId(null)}
+                />
+              ) : null}
+            </View>
+          );
+        }}
       />
     </View>
   );
@@ -342,5 +420,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: colors.white,
+  },
+  editToggle: {
+    alignSelf: "flex-end",
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  editToggleText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.vividOrange,
   },
 });

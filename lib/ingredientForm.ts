@@ -8,7 +8,6 @@ import type { IngredientFormState } from "../components/IngredientModal";
 
 export const emptyIngredientForm: IngredientFormState = {
   name: "",
-  unit: "",
   category: "",
   categoryId: "",
   // PRICE_HIDDEN: price/supermarket fields stay live but empty for now.
@@ -48,12 +47,6 @@ export const normalizeIngredientPayload = (
   //       entry.price >= 0,
   //   );
 
-  const emptyToValue = (value: string) => {
-    const trimmed = value.trim();
-    if (trimmed) return trimmed;
-    return mode === "edit" ? null : undefined;
-  };
-
   const emptyIdToValue = (value: string) => {
     const trimmed = value.trim();
     if (trimmed) return trimmed;
@@ -62,7 +55,6 @@ export const normalizeIngredientPayload = (
 
   return {
     name: form.name.trim(),
-    unit: emptyToValue(form.unit),
     // The backend only stores `categoryId`; the combobox name is UI-only.
     categoryId: emptyIdToValue(form.categoryId),
     prices: normalizedPriceEntries,

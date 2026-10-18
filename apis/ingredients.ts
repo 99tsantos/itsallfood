@@ -24,9 +24,11 @@ export type IngredientPriceInput = {
 
 export type IngredientInput = {
   name: string;
-  unit?: string | null;
   categoryId?: string | null;
   prices?: IngredientPriceInput[];
+  isStaple?: boolean;
+  stapleFloorQty?: number | null;
+  stapleFloorUnit?: string | null;
 };
 
 export const getIngredients = async (): Promise<Ingredient[]> =>

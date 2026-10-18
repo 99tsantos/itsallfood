@@ -1,58 +1,140 @@
-import { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { Prisma } from "@prisma/client";
+import { isKnownUnit } from "../lib/units.js";
+import {
+  entryQuantityUnitRefine,
+  normalizeNote,
+  noteSchema,
+  unitSchema,
+} from "../lib/entryValidation.js";
 
-const createRecipeIngredientSchema = z.object({
-  ingredientId: z.string().min(1),
-  quantity: z.number().positive().default(1),
+const createRecipeIngredientSchema = z
+  .object({
+    ingredientId: z.string().min(1),
+    quantity: z.number().positive().nullish(),
+    unit: unitSchema,
+    note: noteSchema,
+  })
+  .refine(entryQuantityUnitRefine, {
+    message: "unit requires quantity",
+    path: ["unit"],
+  });
+
+const updateRecipeIngredientSchema = z
+  .object({
+    quantity: z.number().positive().nullish(),
+    unit: unitSchema,
+    note: noteSchema,
+  })
+  .refine(entryQuantityUnitRefine, {
+    message: "unit requires quantity",
+    path: ["unit"],
+  });
+
+const stepInputSchema = z.object({
+  text: z.string().trim().min(1).max(2000),
 });
 
-const updateRecipeIngredientSchema = z.object({
-  quantity: z.number().positive(),
+const recipeIngredientInputSchema = z
+  .object({
+    ingredientId: z.string().min(1),
+    quantity: z.number().positive().nullish(),
+    unit: unitSchema,
+    note: noteSchema,
+  })
+  .refine(entryQuantityUnitRefine, {
+    message: "unit requires quantity",
+    path: ["unit"],
+  });
+
+const createRecipeSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+  description: z.string().trim().max(1000).nullish(),
+  imageUrl: z.string().trim().url().max(2000).nullish(),
+  prepTimeMin: z.number().int().positive().nullish(),
+  cookTimeMin: z.number().int().positive().nullish(),
+  servings: z.number().int().positive().default(2),
+  categoryId: z.string().min(1).nullish(),
+  steps: z.array(stepInputSchema).min(1).max(50),
+  ingredients: z.array(recipeIngredientInputSchema).max(50).optional(),
+});
+
+const updateRecipeSchema = createRecipeSchema.partial().extend({
+  steps: z
+    .array(stepInputSchema.extend({ id: z.string().optional() }))
+    .min(1)
+    .max(50)
+    .optional(),
 });
 
 const recipeInclude = {
   ingredients: { include: { ingredient: true } },
   steps: { orderBy: { order: Prisma.SortOrder.asc } },
   category: true,
+  _count: { select: { cookLogs: true } },
+  cookLogs: { orderBy: { cookedAt: Prisma.SortOrder.desc }, take: 1 },
 };
 
 type RecipeIngredientInput = {
   ingredientId?: string;
-  quantity?: number;
+  quantity?: number | null;
+  unit?: string | null;
+  note?: string | null;
+};
+
+type NormalizedRecipeIngredient = {
+  ingredientId: string;
+  quantity: number | null;
+  unit: string | null;
+  note: string | null;
 };
 
 const validateRecipeIngredientInputs = async (
   ingredients: unknown,
 ): Promise<
   | { valid: false; error: string }
-  | { valid: true; value: Array<{ ingredientId: string; quantity: number }> }
+  | { valid: true; value: NormalizedRecipeIngredient[] }
 > => {
   if (!Array.isArray(ingredients)) {
     return { valid: false, error: "ingredients must be an array" };
   }
 
   const seenIngredientIds = new Set<string>();
-  const normalized: Array<{ ingredientId: string; quantity: number }> = [];
+  const normalized: NormalizedRecipeIngredient[] = [];
 
   for (const item of ingredients) {
-    const ingredientId = (item as RecipeIngredientInput)?.ingredientId;
-    const quantity = (item as RecipeIngredientInput)?.quantity ?? 1;
+    const input = item as RecipeIngredientInput;
+    const ingredientId = input?.ingredientId;
+    const quantity = input?.quantity ?? null;
+    const unit = input?.unit ?? null;
+    const note = normalizeNote(input?.note) ?? null;
 
     if (!ingredientId) {
       return { valid: false, error: "ingredientId is required" };
     }
 
-    if (
-      typeof quantity !== "number" ||
-      !Number.isFinite(quantity) ||
-      quantity <= 0
-    ) {
-      return {
-        valid: false,
-        error: "quantity must be a number greater than 0",
-      };
+    if (quantity !== null) {
+      if (
+        typeof quantity !== "number" ||
+        !Number.isFinite(quantity) ||
+        quantity <= 0
+      ) {
+        return {
+          valid: false,
+          error: "quantity must be a number greater than 0",
+        };
+      }
+    }
+
+    if (unit !== null) {
+      if (!isKnownUnit(unit)) {
+        return { valid: false, error: "invalid unit" };
+      }
+      if (quantity === null) {
+        return { valid: false, error: "unit requires quantity" };
+      }
     }
 
     if (seenIngredientIds.has(ingredientId)) {
@@ -67,7 +149,7 @@ const validateRecipeIngredientInputs = async (
       return { valid: false, error: "ingredient not found" };
     }
 
-    normalized.push({ ingredientId, quantity });
+    normalized.push({ ingredientId, quantity, unit, note });
   }
 
   return { valid: true, value: normalized };
@@ -78,6 +160,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     prisma.recipe.findMany({
       include: recipeInclude,
       orderBy: { createdAt: "desc" },
+      take: 50,
     }),
   );
 
@@ -107,44 +190,18 @@ export async function recipesRoutes(server: FastifyInstance) {
       categoryId,
       steps,
       ingredients,
-    } = (request.body ?? {}) as {
-      title?: string;
-      description?: string;
-      imageUrl?: string;
-      prepTimeMin?: number;
-      cookTimeMin?: number;
-      servings?: number;
-      categoryId?: string;
-      steps?: { text: string }[];
-      ingredients?: RecipeIngredientInput[];
-    };
-
-    if (!title?.trim()) {
-      return reply.code(400).send({ error: "title is required" });
-    }
-
-    if (!steps || steps.length === 0) {
-      return reply.code(400).send({ error: "at least one step is required" });
-    }
-
-    for (const step of steps) {
-      if (!step.text?.trim()) {
-        return reply.code(400).send({ error: "step text cannot be empty" });
-      }
-    }
+    } = createRecipeSchema.parse(request.body ?? {});
 
     if (categoryId) {
       const category = await prisma.category.findUnique({
         where: { id: categoryId },
       });
-      if (category?.type !== "RECIPE") {
+      if (!category || category.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
 
-    let normalizedIngredients:
-      | Array<{ ingredientId: string; quantity: number }>
-      | undefined;
+    let normalizedIngredients: NormalizedRecipeIngredient[] | undefined;
     if (ingredients !== undefined) {
       const result = await validateRecipeIngredientInputs(ingredients);
       if (!result.valid) {
@@ -188,17 +245,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       categoryId,
       steps,
       ingredients,
-    } = (request.body ?? {}) as {
-      title?: string;
-      description?: string;
-      imageUrl?: string;
-      prepTimeMin?: number;
-      cookTimeMin?: number;
-      servings?: number;
-      categoryId?: string | null;
-      steps?: { id?: string; text: string }[];
-      ingredients?: RecipeIngredientInput[];
-    };
+    } = updateRecipeSchema.parse(request.body ?? {});
 
     const existingRecipe = await prisma.recipe.findUnique({ where: { id } });
     if (!existingRecipe) {
@@ -209,14 +256,12 @@ export async function recipesRoutes(server: FastifyInstance) {
       const category = await prisma.category.findUnique({
         where: { id: categoryId },
       });
-      if (category?.type !== "RECIPE") {
+      if (!category || category.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
 
-    let normalizedIngredients:
-      | Array<{ ingredientId: string; quantity: number }>
-      | undefined;
+    let normalizedIngredients: NormalizedRecipeIngredient[] | undefined;
     if (ingredients !== undefined) {
       const result = await validateRecipeIngredientInputs(ingredients);
       if (!result.valid) {
@@ -228,13 +273,28 @@ export async function recipesRoutes(server: FastifyInstance) {
     return prisma.recipe.update({
       where: { id },
       data: {
-        title: title?.trim() ?? existingRecipe.title,
-        description: description?.trim() ?? existingRecipe.description,
-        imageUrl: imageUrl?.trim() ?? existingRecipe.imageUrl,
-        prepTimeMin: prepTimeMin ?? existingRecipe.prepTimeMin,
-        cookTimeMin: cookTimeMin ?? existingRecipe.cookTimeMin,
-        servings: servings ?? existingRecipe.servings,
-        categoryId: categoryId ?? existingRecipe.categoryId,
+        title: title === undefined ? existingRecipe.title : title.trim(),
+        description:
+          description === undefined
+            ? existingRecipe.description
+            : description?.trim() || null,
+        imageUrl:
+          imageUrl === undefined
+            ? existingRecipe.imageUrl
+            : imageUrl?.trim() || null,
+        prepTimeMin:
+          prepTimeMin === undefined
+            ? existingRecipe.prepTimeMin
+            : prepTimeMin ?? null,
+        cookTimeMin:
+          cookTimeMin === undefined
+            ? existingRecipe.cookTimeMin
+            : cookTimeMin ?? null,
+        servings: servings === undefined ? existingRecipe.servings : servings,
+        categoryId:
+          categoryId === undefined
+            ? existingRecipe.categoryId
+            : categoryId || null,
         steps:
           steps !== undefined
             ? {
@@ -264,17 +324,37 @@ export async function recipesRoutes(server: FastifyInstance) {
     return reply.code(204).send();
   });
 
-  server.post("/recipes/:recipeId/ingredients", async (request) => {
+  server.post("/recipes/:id/cook", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const recipe = await prisma.recipe.findUnique({ where: { id } });
+    if (!recipe) {
+      return reply.code(404).send({ error: "Recipe not found" });
+    }
+
+    // Logging twice is allowed — it's history, not a counter.
+    return prisma.cookLog.create({ data: { recipeId: id } });
+  });
+
+  server.post("/recipes/:recipeId/ingredients", async (request, reply) => {
     const { recipeId } = request.params as { recipeId: string };
-    const { ingredientId, quantity } = createRecipeIngredientSchema.parse(
-      request.body ?? {},
-    );
+    const { ingredientId, quantity, unit, note } =
+      createRecipeIngredientSchema.parse(request.body ?? {});
+
+    const existing = await prisma.recipeIngredient.findUnique({
+      where: { recipeId_ingredientId: { recipeId, ingredientId } },
+    });
+    if (existing) {
+      return reply.code(409).send({ error: "Already exists" });
+    }
 
     return prisma.recipeIngredient.create({
       data: {
         recipeId,
         ingredientId,
-        quantity,
+        quantity: quantity ?? null,
+        unit: unit ?? null,
+        note: normalizeNote(note) ?? null,
       },
       include: { ingredient: true },
     });
@@ -282,7 +362,9 @@ export async function recipesRoutes(server: FastifyInstance) {
 
   server.patch("/recipe-ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { quantity } = updateRecipeIngredientSchema.parse(request.body ?? {});
+    const { quantity, unit, note } = updateRecipeIngredientSchema.parse(
+      request.body ?? {},
+    );
 
     const existingIngredient = await prisma.recipeIngredient.findUnique({
       where: { id },
@@ -292,9 +374,20 @@ export async function recipesRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Recipe ingredient not found" });
     }
 
+    const nextQuantity =
+      quantity === undefined ? existingIngredient.quantity : quantity;
+    const nextUnit = unit === undefined ? existingIngredient.unit : unit;
+    if (nextUnit != null && nextQuantity == null) {
+      return reply.code(400).send({ error: "unit requires quantity" });
+    }
+
     return prisma.recipeIngredient.update({
       where: { id },
-      data: { quantity },
+      data: {
+        ...(quantity !== undefined ? { quantity } : {}),
+        ...(unit !== undefined ? { unit } : {}),
+        ...(note !== undefined ? { note: normalizeNote(note) } : {}),
+      },
       include: { ingredient: true },
     });
   });

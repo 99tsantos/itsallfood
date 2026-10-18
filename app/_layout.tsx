@@ -1,11 +1,19 @@
 import { Stack } from "expo-router";
-import { createContext, useContext, useMemo, useState } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
+import Toast from "react-native-toast-message";
 
 import {
   getTranslations,
   type LanguageCode,
   type TranslationDictionary,
 } from "../i18n";
+import { queryClient } from "../lib/queryClient";
 
 type AppLanguageContextValue = {
   language: LanguageCode;
@@ -32,14 +40,17 @@ export default function RootLayout() {
   const t = useMemo(() => getTranslations(language), [language]);
 
   return (
-    <AppLanguageContext.Provider
-      value={{
-        language,
-        setLanguage,
-        t,
-      }}
-    >
-      <Stack screenOptions={{ headerShown: false }} />
-    </AppLanguageContext.Provider>
+    <QueryClientProvider client={queryClient}>
+      <AppLanguageContext.Provider
+        value={{
+          language,
+          setLanguage,
+          t,
+        }}
+      >
+        <Stack screenOptions={{ headerShown: false }} />
+        <Toast />
+      </AppLanguageContext.Provider>
+    </QueryClientProvider>
   );
 }

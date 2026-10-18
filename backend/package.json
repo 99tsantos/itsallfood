@@ -5,16 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "node node_modules/.bin/prisma generate && npx tsc -p tsconfig.json",
-    "postinstall": "chmod +x node_modules/.bin/* 2>/dev/null; node node_modules/.bin/prisma generate",
-    "prestart": "node node_modules/.bin/prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "postinstall": "prisma generate",
+    "prestart": "prisma generate",
     "start": "node ./dist/server.js",
-    "prisma:generate": "npx prisma generate",
-    "prisma:deploy": "npx prisma migrate deploy",
-    "prisma:push": "npx prisma db push",
-    "prisma:studio": "npx prisma studio",
-    "prisma:migrate": "npx prisma migrate dev",
-    "prisma:migrate-supermarkets": "tsx scripts/migrate-supermarkets.ts"
+    "prisma:generate": "prisma generate",
+    "prisma:deploy": "prisma migrate deploy",
+    "prisma:push": "prisma db push",
+    "prisma:studio": "prisma studio",
+    "prisma:migrate": "prisma migrate dev"
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",
@@ -22,13 +21,13 @@
     "@fastify/rate-limit": "^11.2.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
-    "@types/node": "^22.10.2",
     "dotenv": "^18.0.1",
     "fastify": "^5.12.5",
     "pg": "^8.13.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@types/node": "^22.10.2",
     "prisma": "^7.10.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2"
