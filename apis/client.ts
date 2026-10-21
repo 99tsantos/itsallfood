@@ -4,10 +4,28 @@ const rawApiBaseUrl =
 
 export const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, "");
 
-const apiKey = process.env.EXPO_PUBLIC_API_KEY?.trim() || null;
+type AccessTokenGetter = () => Promise<string | null> | string | null;
 
-if (!apiKey && process.env.NODE_ENV !== "production") {
-  console.warn("EXPO_PUBLIC_API_KEY is not set – API requests will miss x-api-key");
+let accessTokenGetter: AccessTokenGetter | null = null;
+let sessionRefresher: (() => Promise<string | null>) | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+export function setAccessTokenGetter(
+  getter: AccessTokenGetter | null,
+): void {
+  accessTokenGetter = getter;
+}
+
+// Called once when a request comes back 401: returns a fresh access token if
+// the session could be refreshed, or null if the caller should sign out.
+export function setSessionRefresher(
+  refresher: (() => Promise<string | null>) | null,
+): void {
+  sessionRefresher = refresher;
+}
+
+export function setOnUnauthorized(handler: (() => void) | null): void {
+  onUnauthorized = handler;
 }
 
 export type ApiIssue = {
@@ -49,41 +67,67 @@ export async function request<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  if (apiKey && !headers.has("x-api-key")) {
-    headers.set("x-api-key", apiKey);
+  let sentToken = false;
+  if (accessTokenGetter && !headers.has("Authorization")) {
+    try {
+      const token = await accessTokenGetter();
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+        sentToken = true;
+      }
+    } catch {
+      // Send the request unauthenticated; the API will answer with a 401.
+    }
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const performFetch = async (): Promise<Response> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
-  const externalSignal = fetchInit.signal;
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort();
-    } else {
-      externalSignal.addEventListener("abort", () => controller.abort(), {
-        once: true,
+    const externalSignal = fetchInit.signal;
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener("abort", () => controller.abort(), {
+          once: true,
+        });
+      }
+    }
+
+    try {
+      return await fetch(`${API_BASE_URL}${path}`, {
+        ...fetchInit,
+        headers,
+        signal: controller.signal,
       });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new ApiError("Request timed out", 0);
+      }
+      throw new ApiError(
+        error instanceof Error ? error.message : "Network request failed",
+        0,
+      );
+    } finally {
+      clearTimeout(timeout);
     }
-  }
+  };
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...fetchInit,
-      headers,
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new ApiError("Request timed out", 0);
+  let response = await performFetch();
+
+  // An expired access token is routine: try a single silent refresh and retry
+  // before deciding the session is really dead.
+  if (response.status === 401 && sentToken && sessionRefresher) {
+    try {
+      const refreshedToken = await sessionRefresher();
+      if (refreshedToken) {
+        headers.set("Authorization", `Bearer ${refreshedToken}`);
+        response = await performFetch();
+      }
+    } catch {
+      // Treat a failed refresh like a failed request; sign out below.
     }
-    throw new ApiError(
-      error instanceof Error ? error.message : "Network request failed",
-      0,
-    );
-  } finally {
-    clearTimeout(timeout);
   }
 
   if (!response.ok) {
@@ -101,6 +145,9 @@ export async function request<T>(
       issues = parsed.issues;
     } catch {
       // Keep raw text as the message when the body is not JSON.
+    }
+    if (response.status === 401) {
+      onUnauthorized?.();
     }
     throw new ApiError(message, response.status, issues);
   }

@@ -93,6 +93,7 @@ type NormalizedRecipeIngredient = {
 
 const validateRecipeIngredientInputs = async (
   ingredients: unknown,
+  userId: string,
 ): Promise<
   | { valid: false; error: string }
   | { valid: true; value: NormalizedRecipeIngredient[] }
@@ -142,8 +143,8 @@ const validateRecipeIngredientInputs = async (
     }
     seenIngredientIds.add(ingredientId);
 
-    const ingredient = await prisma.ingredient.findUnique({
-      where: { id: ingredientId },
+    const ingredient = await prisma.ingredient.findFirst({
+      where: { id: ingredientId, userId },
     });
     if (!ingredient) {
       return { valid: false, error: "ingredient not found" };
@@ -156,8 +157,9 @@ const validateRecipeIngredientInputs = async (
 };
 
 export async function recipesRoutes(server: FastifyInstance) {
-  server.get("/recipes", async () =>
+  server.get("/recipes", async (request) =>
     prisma.recipe.findMany({
+      where: { userId: request.userId },
       include: recipeInclude,
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -167,8 +169,8 @@ export async function recipesRoutes(server: FastifyInstance) {
   server.get("/recipes/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const recipe = await prisma.recipe.findUnique({
-      where: { id },
+    const recipe = await prisma.recipe.findFirst({
+      where: { id, userId: request.userId },
       include: recipeInclude,
     });
 
@@ -193,8 +195,8 @@ export async function recipesRoutes(server: FastifyInstance) {
     } = createRecipeSchema.parse(request.body ?? {});
 
     if (categoryId) {
-      const category = await prisma.category.findUnique({
-        where: { id: categoryId },
+      const category = await prisma.category.findFirst({
+        where: { id: categoryId, userId: request.userId },
       });
       if (!category || category.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
@@ -203,7 +205,10 @@ export async function recipesRoutes(server: FastifyInstance) {
 
     let normalizedIngredients: NormalizedRecipeIngredient[] | undefined;
     if (ingredients !== undefined) {
-      const result = await validateRecipeIngredientInputs(ingredients);
+      const result = await validateRecipeIngredientInputs(
+        ingredients,
+        request.userId,
+      );
       if (!result.valid) {
         return reply.code(400).send({ error: result.error });
       }
@@ -212,6 +217,7 @@ export async function recipesRoutes(server: FastifyInstance) {
 
     return prisma.recipe.create({
       data: {
+        userId: request.userId,
         title: title.trim(),
         description: description?.trim() || null,
         imageUrl: imageUrl?.trim() || null,
@@ -247,14 +253,16 @@ export async function recipesRoutes(server: FastifyInstance) {
       ingredients,
     } = updateRecipeSchema.parse(request.body ?? {});
 
-    const existingRecipe = await prisma.recipe.findUnique({ where: { id } });
+    const existingRecipe = await prisma.recipe.findFirst({
+      where: { id, userId: request.userId },
+    });
     if (!existingRecipe) {
       return reply.code(404).send({ error: "Recipe not found" });
     }
 
     if (categoryId) {
-      const category = await prisma.category.findUnique({
-        where: { id: categoryId },
+      const category = await prisma.category.findFirst({
+        where: { id: categoryId, userId: request.userId },
       });
       if (!category || category.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
@@ -263,7 +271,10 @@ export async function recipesRoutes(server: FastifyInstance) {
 
     let normalizedIngredients: NormalizedRecipeIngredient[] | undefined;
     if (ingredients !== undefined) {
-      const result = await validateRecipeIngredientInputs(ingredients);
+      const result = await validateRecipeIngredientInputs(
+        ingredients,
+        request.userId,
+      );
       if (!result.valid) {
         return reply.code(400).send({ error: result.error });
       }
@@ -271,7 +282,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     }
 
     return prisma.recipe.update({
-      where: { id },
+      where: { id, userId: request.userId },
       data: {
         title: title === undefined ? existingRecipe.title : title.trim(),
         description:
@@ -320,14 +331,16 @@ export async function recipesRoutes(server: FastifyInstance) {
   server.delete("/recipes/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    await prisma.recipe.delete({ where: { id } });
+    await prisma.recipe.delete({ where: { id, userId: request.userId } });
     return reply.code(204).send();
   });
 
   server.post("/recipes/:id/cook", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const recipe = await prisma.recipe.findUnique({ where: { id } });
+    const recipe = await prisma.recipe.findFirst({
+      where: { id, userId: request.userId },
+    });
     if (!recipe) {
       return reply.code(404).send({ error: "Recipe not found" });
     }
@@ -340,6 +353,20 @@ export async function recipesRoutes(server: FastifyInstance) {
     const { recipeId } = request.params as { recipeId: string };
     const { ingredientId, quantity, unit, note } =
       createRecipeIngredientSchema.parse(request.body ?? {});
+
+    const recipe = await prisma.recipe.findFirst({
+      where: { id: recipeId, userId: request.userId },
+    });
+    if (!recipe) {
+      return reply.code(404).send({ error: "Recipe not found" });
+    }
+
+    const ingredient = await prisma.ingredient.findFirst({
+      where: { id: ingredientId, userId: request.userId },
+    });
+    if (!ingredient) {
+      return reply.code(400).send({ error: "invalid ingredient" });
+    }
 
     const existing = await prisma.recipeIngredient.findUnique({
       where: { recipeId_ingredientId: { recipeId, ingredientId } },
@@ -366,8 +393,8 @@ export async function recipesRoutes(server: FastifyInstance) {
       request.body ?? {},
     );
 
-    const existingIngredient = await prisma.recipeIngredient.findUnique({
-      where: { id },
+    const existingIngredient = await prisma.recipeIngredient.findFirst({
+      where: { id, recipe: { userId: request.userId } },
     });
 
     if (!existingIngredient) {
@@ -382,7 +409,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     }
 
     return prisma.recipeIngredient.update({
-      where: { id },
+      where: { id, recipe: { userId: request.userId } },
       data: {
         ...(quantity !== undefined ? { quantity } : {}),
         ...(unit !== undefined ? { unit } : {}),
@@ -394,6 +421,13 @@ export async function recipesRoutes(server: FastifyInstance) {
 
   server.delete("/recipe-ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
+
+    const existingIngredient = await prisma.recipeIngredient.findFirst({
+      where: { id, recipe: { userId: request.userId } },
+    });
+    if (!existingIngredient) {
+      return reply.code(404).send({ error: "Recipe ingredient not found" });
+    }
 
     await prisma.recipeIngredient.delete({ where: { id } });
     return reply.code(204).send();

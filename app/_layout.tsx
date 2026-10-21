@@ -1,19 +1,34 @@
 import { Stack } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
+import type { Session } from "@supabase/supabase-js";
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Toast from "react-native-toast-message";
 
+import {
+  getSession,
+  refreshSession,
+  signOut,
+  subscribeToAuth,
+} from "../apis/auth";
+import {
+  setAccessTokenGetter,
+  setOnUnauthorized,
+  setSessionRefresher,
+} from "../apis/client";
 import {
   getTranslations,
   type LanguageCode,
   type TranslationDictionary,
 } from "../i18n";
 import { queryClient } from "../lib/queryClient";
+import { colors } from "../theme/colors";
 
 type AppLanguageContextValue = {
   language: LanguageCode;
@@ -37,7 +52,69 @@ export function useAppLanguage() {
 
 export default function RootLayout() {
   const [language, setLanguage] = useState<LanguageCode>("en");
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
   const t = useMemo(() => getTranslations(language), [language]);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadSession = async () => {
+      try {
+        const nextSession = await getSession();
+        if (active) {
+          setSession(nextSession);
+        }
+      } catch (error) {
+        console.error("Could not restore the session", error);
+      } finally {
+        if (active) {
+          setSessionReady(true);
+        }
+      }
+    };
+
+    void loadSession();
+
+    const unsubscribe = subscribeToAuth((event, nextSession) => {
+      if (!active) {
+        return;
+      }
+
+      setSession(nextSession);
+      setSessionReady(true);
+
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        queryClient.clear();
+      }
+    });
+
+    setAccessTokenGetter(async () => (await getSession())?.access_token ?? null);
+    setSessionRefresher(refreshSession);
+    setOnUnauthorized(() => {
+      // Local scope always drops the dead client session, even when the
+      // refresh-token revoke request fails (e.g. offline).
+      void signOut("local").catch((error) => {
+        console.error("Could not sign out after 401", error);
+      });
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+      setAccessTokenGetter(null);
+      setSessionRefresher(null);
+      setOnUnauthorized(null);
+    };
+  }, []);
+
+  if (!sessionReady) {
+    return (
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.vividOrange} />
+      </View>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -48,9 +125,26 @@ export default function RootLayout() {
           t,
         }}
       >
-        <Stack screenOptions={{ headerShown: false }} />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={!!session}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+          </Stack.Protected>
+          <Stack.Protected guard={!session}>
+            <Stack.Screen name="sign-in" />
+          </Stack.Protected>
+        </Stack>
         <Toast />
       </AppLanguageContext.Provider>
     </QueryClientProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.offWhite,
+  },
+});
