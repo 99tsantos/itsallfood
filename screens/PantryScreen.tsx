@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { type Ingredient } from "../apis/ingredients";
-import { type PantryEntry } from "../apis/pantry";
+import type { Ingredient } from "../apis/ingredients";
+import type { PantryEntry } from "../apis/pantry";
 import {
   pantryKeys,
   useCreatePantryEntry,
@@ -37,7 +37,7 @@ import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import { formatEntryQuantity } from "../lib/units";
 import { showApiError, showSuccess } from "../lib/toast";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {

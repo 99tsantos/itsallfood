@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 
-import { type Ingredient } from "../apis/ingredients";
+import type { Ingredient } from "../apis/ingredients";
 import {
   useCreateIngredient,
   useIngredientsQuery,
@@ -19,7 +19,7 @@ import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { useBottomSheetAnimation } from "../hooks/useBottomSheetAnimation";
 import {
   emptyIngredientForm,

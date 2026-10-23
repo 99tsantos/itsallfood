@@ -1,22 +1,14 @@
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-const connectionString = process.env.DATABASE_URL?.trim() || null;
+const dbPath = process.env.DATABASE_URL?.replace("file:", "")?.trim() || "./prisma/dev.db";
 
-if (!connectionString && process.env.NODE_ENV === "production") {
-  throw new Error("DATABASE_URL is required in production");
-}
-
-const adapter = new PrismaPg({
-  connectionString:
-    connectionString ??
-    "postgresql://postgres:postgres@localhost:5432/itsallfood",
-});
+const adapter = new PrismaBetterSqlite3({ url: dbPath });
 
 export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
 
