@@ -17,7 +17,7 @@
     "lint": "biome lint . --max-diagnostics 100",
     "lint:fix": "biome lint . --max-diagnostics 100 --write",
     "format": "biome format . --max-diagnostics 100 --write",
-    "check": "biome check --max-diagnostics 100."
+    "check": "biome check --max-diagnostics 100"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",

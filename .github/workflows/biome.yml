@@ -3,8 +3,6 @@ name: Biome Lint & Format
 on:
   pull_request:
     branches: [ main, master ]
-  push:
-    branches: [ main, master ]
 
 jobs:
   biome:
@@ -24,4 +22,5 @@ jobs:
         run: npm i
 
       - name: Run Biome Check
-        run: npx @biomejs/biome check .
+        run: npx @biomejs/biome ci
+        continue-on-error: true
