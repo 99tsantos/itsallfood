@@ -9,7 +9,7 @@ import ErrorState from "../components/ErrorState";
 import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { getCookInfo } from "../lib/cookInfo";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { formatTotalTime } from "../lib/formatTime";
 import { useWindowDimensions } from "react-native";

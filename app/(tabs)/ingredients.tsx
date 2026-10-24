@@ -1,5 +1,5 @@
-import { useAppLanguage } from "../_layout";
 import IngredientsScreen from "@/screens/IngredientsScreen";
+import { useAppLanguage } from "../_layout";
 
 export default function IngredientsRoute() {
   const { t } = useAppLanguage();

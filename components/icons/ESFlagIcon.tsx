@@ -39,35 +39,96 @@ export default function ESFlagIcon({
           strokeWidth={0.6}
         />
 
-        <Path d="M80 122h120v36H80z" fill="#c8b100" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M80 122h120v36H80z"
+          fill="#c8b100"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
-        <Path d="M96 166h88v34H96z" fill="#c8b100" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M96 166h88v34H96z"
+          fill="#c8b100"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
-        <Path d="M72 160c12-20 30-30 48-30 18 0 36 10 48 30H72z" fill="#ad1519" />
+        <Path
+          d="M72 160c12-20 30-30 48-30 18 0 36 10 48 30H72z"
+          fill="#ad1519"
+        />
 
-        <Path d="M106 141c11 0 20 9 20 20 0 11-9 20-20 20s-20-9-20-20c0-11 9-20 20-20zm54 0c11 0 20 9 20 20 0 11-9 20-20 20s-20-9-20-20c0-11 9-20 20-20z" fill="#c8b100" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M106 141c11 0 20 9 20 20 0 11-9 20-20 20s-20-9-20-20c0-11 9-20 20-20zm54 0c11 0 20 9 20 20 0 11-9 20-20 20s-20-9-20-20c0-11 9-20 20-20z"
+          fill="#c8b100"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
-        <Path d="M80 186c10 22 30 34 55 34s45-12 55-34H80z" fill="#c8b100" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M80 186c10 22 30 34 55 34s45-12 55-34H80z"
+          fill="#c8b100"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
         <Path d="M96 186h88v26H96z" fill="#ad1519" />
 
-        <Path d="M115 226h50v18h-50z" fill="#c8b100" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M115 226h50v18h-50z"
+          fill="#c8b100"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
-        <Path d="M111 227c0-8 10-15 22-15 12 0 22 7 22 15v8h-44v-8z" fill="#ad1519" />
+        <Path
+          d="M111 227c0-8 10-15 22-15 12 0 22 7 22 15v8h-44v-8z"
+          fill="#ad1519"
+        />
 
-        <Path d="M118 250q18-7 42 0v28h-42z" fill="#c8b100" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M118 250q18-7 42 0v28h-42z"
+          fill="#c8b100"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
-        <Path d="M74 124c15 12 28 16 46 16 18 0 31-4 46-16" fill="none" stroke="#000" strokeWidth={0.5} />
-        <Path d="M78 104c15 11 27 15 42 15 15 0 27-4 42-15" fill="none" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M74 124c15 12 28 16 46 16 18 0 31-4 46-16"
+          fill="none"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
+        <Path
+          d="M78 104c15 11 27 15 42 15 15 0 27-4 42-15"
+          fill="none"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
         <Path d="M94 84h52" fill="none" stroke="#000" strokeWidth={0.5} />
         <Path d="M85 204h90" fill="none" stroke="#000" strokeWidth={0.5} />
 
-        <Path d="M73 212h104v18H73z" fill="#c8b100" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M73 212h104v18H73z"
+          fill="#c8b100"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
-        <Path d="M70 233h110v16H70z" fill="#ad1519" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M70 233h110v16H70z"
+          fill="#ad1519"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
         <Path d="M40 116h12v54H40zM186 116h12v54h-12z" fill="#ad1519" />
-        <Path d="M97 236h46v34H97z" fill="#ad1519" stroke="#000" strokeWidth={0.5} />
+        <Path
+          d="M97 236h46v34H97z"
+          fill="#ad1519"
+          stroke="#000"
+          strokeWidth={0.5}
+        />
 
         <G fill="#fff" stroke="#000" strokeWidth={0.35}>
           <Path d="M116 98l8-7 8 7-8 7-8-7z" />

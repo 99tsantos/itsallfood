@@ -84,9 +84,7 @@ export default function ManageNamedList({
       setRenameValue("");
     } catch (renameError) {
       console.error(renameError);
-      setLocalError(
-        renameError instanceof Error ? renameError.message : null,
-      );
+      setLocalError(renameError instanceof Error ? renameError.message : null);
     }
   };
 
@@ -100,9 +98,7 @@ export default function ManageNamedList({
       }
     } catch (deleteError) {
       console.error(deleteError);
-      setLocalError(
-        deleteError instanceof Error ? deleteError.message : null,
-      );
+      setLocalError(deleteError instanceof Error ? deleteError.message : null);
     }
   };
 

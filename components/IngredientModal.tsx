@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 // PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
 // import { parsePriceInput } from "../lib/parsePrice";
 import { colors } from "../theme/colors";

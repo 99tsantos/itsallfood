@@ -1,13 +1,13 @@
-import Fastify from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
+import Fastify from "fastify";
 import { z } from "zod";
+import { categoriesRoutes } from "./routes/categories.js";
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
-import { shoppingListRoutes } from "./routes/shoppingLists.js";
 import { recipesRoutes } from "./routes/recipes.js";
-import { categoriesRoutes } from "./routes/categories.js";
+import { shoppingListRoutes } from "./routes/shoppingLists.js";
 import { supermarketsRoutes } from "./routes/supermarkets.js";
 
 const server = Fastify({ logger: true });
@@ -103,10 +103,7 @@ await server.register(cors, {
       return;
     }
 
-    if (
-      process.env.NODE_ENV !== "production" &&
-      origin.startsWith("exp://")
-    ) {
+    if (process.env.NODE_ENV !== "production" && origin.startsWith("exp://")) {
       cb(null, true);
       return;
     }

@@ -1,6 +1,6 @@
-import { useAppLanguage } from "../../_layout";
 import { useLocalSearchParams } from "expo-router";
 import RecipeDetailScreen from "@/screens/RecipeDetailScreen";
+import { useAppLanguage } from "../../_layout";
 
 export default function RecipeDetailRoute() {
   const { t } = useAppLanguage();

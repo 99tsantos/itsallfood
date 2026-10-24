@@ -40,7 +40,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
 }: SearchComboboxWithCreateProps<T>) {
   const [creating, setCreating] = useState(false);
 
-  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds.join(",")]);
+  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds]);
   const normalizedQuery = normalizeName(value);
 
   const exactMatchExists = useMemo(
@@ -157,7 +157,9 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
           >
             <View style={styles.searchRowText}>
               <Text style={styles.searchName}>
-                {createLabel ? createLabel(value.trim()) : `+ '${value.trim()}'`}
+                {createLabel
+                  ? createLabel(value.trim())
+                  : `+ '${value.trim()}'`}
               </Text>
             </View>
             <Text style={styles.actionPill}>+</Text>

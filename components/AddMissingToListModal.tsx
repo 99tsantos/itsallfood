@@ -45,6 +45,7 @@ export default function AddMissingToListModal({
 
   // Seed the editable amounts from the recipe rows every time the modal opens.
   useEffect(() => {
+    console.log('[AddMissingToListModal] Effect ran, items.length:', items.length);
     if (!visible) return;
     const next: Record<string, EntryAmount> = {};
     for (const ri of items) {
@@ -58,7 +59,7 @@ export default function AddMissingToListModal({
     setExpandedId(null);
     // Re-seed on open and whenever the candidate set shrinks (e.g. after a
     // partial failure + refetch), so a retry can't re-post what already landed.
-  }, [visible, items.length]);
+  }, [visible, items]);
 
   const handleConfirm = () => {
     onConfirm(

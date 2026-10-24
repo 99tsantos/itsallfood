@@ -7,7 +7,7 @@ import {
   useUpdateSupermarket,
 } from "../hooks/queries/useSupermarkets";
 import ManageNamedList from "../components/ManageNamedList";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 type ManageSupermarketsScreenProps = {

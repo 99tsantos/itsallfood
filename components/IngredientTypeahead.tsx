@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { type Ingredient } from "../apis/ingredients";
+import type { Ingredient } from "../apis/ingredients";
 import type { IngredientStatus } from "../apis/types";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { normalizeName } from "../lib/normalizeName";
 import { colors } from "../theme/colors";
 
@@ -41,7 +41,7 @@ export default function IngredientTypeahead({
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const lastCreatedNameRef = useRef<string | null>(null);
 
-  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds.join(",")]);
+  const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds]);
 
   const normalizedQuery = normalizeName(value);
 

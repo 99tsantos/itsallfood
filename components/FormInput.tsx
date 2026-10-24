@@ -1,4 +1,10 @@
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextInputProps,
+  View,
+} from "react-native";
 
 import { colors } from "../theme/colors";
 
@@ -35,7 +41,9 @@ export default function FormInput({
         onBlur={onBlur}
         style={[styles.input, errorMessage ? styles.inputError : null]}
       />
-      {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+      {errorMessage ? (
+        <Text style={styles.errorText}>{errorMessage}</Text>
+      ) : null}
       {!errorMessage && helperMessage ? (
         <Text style={styles.helperText}>{helperMessage}</Text>
       ) : null}

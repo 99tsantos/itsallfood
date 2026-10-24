@@ -16,9 +16,7 @@ export const emptyIngredientForm: IngredientFormState = {
   prices: [],
 };
 
-export const getDraftPriceError = (
-  form: IngredientFormState,
-): boolean => {
+export const getDraftPriceError = (form: IngredientFormState): boolean => {
   // PRICE_HIDDEN: no draft price UI, so no draft price errors.
   void form;
   return false;

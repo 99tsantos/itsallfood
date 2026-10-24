@@ -1,5 +1,5 @@
-import { prisma } from "../src/lib/prisma.js";
 import { normalizeName } from "../src/lib/normalizeName.js";
+import { prisma } from "../src/lib/prisma.js";
 
 const main = async () => {
   const ingredients = await prisma.ingredient.findMany({
@@ -13,11 +13,18 @@ const main = async () => {
   const keyGroups = new Map<string, string[]>();
   for (const item of ingredients) {
     const key = normalizeName(item.name);
-    keyGroups.set(key, [...(keyGroups.get(key) ?? []), `${item.name} (${item.id})`]);
+    keyGroups.set(key, [
+      ...(keyGroups.get(key) ?? []),
+      `${item.name} (${item.id})`,
+    ]);
   }
-  const collisions = [...keyGroups.entries()].filter(([, names]) => names.length > 1);
+  const collisions = [...keyGroups.entries()].filter(
+    ([, names]) => names.length > 1,
+  );
   if (collisions.length > 0) {
-    console.error("Normalized collisions found — resolve manually before backfill:");
+    console.error(
+      "Normalized collisions found — resolve manually before backfill:",
+    );
     for (const [key, names] of collisions) {
       console.error(`  ${key}: ${names.join(" | ")}`);
     }
@@ -28,11 +35,18 @@ const main = async () => {
   const categoryGroups = new Map<string, string[]>();
   for (const item of categories) {
     const key = `${item.type}:${normalizeName(item.name)}`;
-    categoryGroups.set(key, [...(categoryGroups.get(key) ?? []), `${item.name} (${item.id})`]);
+    categoryGroups.set(key, [
+      ...(categoryGroups.get(key) ?? []),
+      `${item.name} (${item.id})`,
+    ]);
   }
-  const categoryCollisions = [...categoryGroups.entries()].filter(([, names]) => names.length > 1);
+  const categoryCollisions = [...categoryGroups.entries()].filter(
+    ([, names]) => names.length > 1,
+  );
   if (categoryCollisions.length > 0) {
-    console.error("Category collisions found — resolve manually before backfill:");
+    console.error(
+      "Category collisions found — resolve manually before backfill:",
+    );
     for (const [key, names] of categoryCollisions) {
       console.error(`  ${key}: ${names.join(" | ")}`);
     }

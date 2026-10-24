@@ -4,7 +4,6 @@ import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
 
 const CATEGORY_TYPES = ["INGREDIENT", "RECIPE"] as const;
-type CategoryType = (typeof CATEGORY_TYPES)[number];
 
 const categoryQuerySchema = z.object({
   type: z.enum(CATEGORY_TYPES).optional(),

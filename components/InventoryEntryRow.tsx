@@ -26,7 +26,11 @@ export default function InventoryEntryRow({
     <View style={styles.listItem}>
       {leading}
       <View style={styles.listItemText}>
-        <Text style={[styles.listItemName, checked && styles.listItemNameChecked]}>{name}</Text>
+        <Text
+          style={[styles.listItemName, checked && styles.listItemNameChecked]}
+        >
+          {name}
+        </Text>
         {metaText ? <Text style={styles.listItemMeta}>{metaText}</Text> : null}
       </View>
       <Pressable onPress={onRemove} hitSlop={8} style={styles.removeButton}>

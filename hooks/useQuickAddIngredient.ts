@@ -1,10 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import {
-  createIngredient,
-  type Ingredient,
-} from "../apis/ingredients";
+import { createIngredient, type Ingredient } from "../apis/ingredients";
 import type { IngredientFormState } from "../components/IngredientModal";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";

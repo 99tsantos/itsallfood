@@ -25,7 +25,7 @@ import AddMissingToListModal, {
 } from "../components/AddMissingToListModal";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { formatEntryQuantity } from "../lib/units";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { formatShortDate, formatTotalTime } from "../lib/formatTime";
 import { getCookInfo } from "../lib/cookInfo";
