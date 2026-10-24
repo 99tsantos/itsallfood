@@ -16,7 +16,7 @@ import {
   signUpWithEmail,
 } from "../apis/auth";
 import FormInput from "../components/FormInput";
-import { type TranslationDictionary } from "../i18n";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
 type AuthMode = "sign-in" | "sign-up";

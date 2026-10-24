@@ -5,7 +5,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
-import { type LanguageCode, type TranslationDictionary } from "../i18n";
+import type { LanguageCode, TranslationDictionary } from "../i18n";
 import { showApiError } from "../lib/toast";
 import { colors } from "../theme/colors";
 
