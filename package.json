@@ -17,7 +17,8 @@
     "lint": "biome lint . --max-diagnostics 100",
     "lint:fix": "biome lint . --max-diagnostics 100 --write",
     "format": "biome format . --max-diagnostics 100 --write",
-    "check": "biome check --max-diagnostics 100"
+    "check": "biome check --max-diagnostics 100",
+    "prepare": "husky"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -42,6 +43,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
     "@types/react": "~19.2.2",
+    "husky": "^9.1.7",
     "typescript": "~6.0.3"
   },
   "overrides": {
