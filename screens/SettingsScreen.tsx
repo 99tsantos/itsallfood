@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
-import type { LanguageCode, TranslationDictionary } from "../i18n";
+import { type LanguageCode, type TranslationDictionary } from "../i18n";
+import { showApiError } from "../lib/toast";
 import { colors } from "../theme/colors";
 
 type SettingsScreenProps = {
@@ -11,6 +14,7 @@ type SettingsScreenProps = {
   onLanguageChange: (language: LanguageCode) => void;
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
+  onSignOut?: () => void | Promise<void>;
   t: TranslationDictionary;
 };
 
@@ -19,8 +23,35 @@ export default function SettingsScreen({
   onLanguageChange,
   onManageCategories,
   onManageSupermarkets,
+  onSignOut,
   t,
 }: SettingsScreenProps) {
+  const [signingOut, setSigningOut] = useState(false);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+
+  const handleSignOut = () => {
+    if (!onSignOut || signingOut) {
+      return;
+    }
+    setConfirmingSignOut(true);
+  };
+
+  const handleConfirmedSignOut = async () => {
+    if (!onSignOut || signingOut) {
+      return;
+    }
+
+    setConfirmingSignOut(false);
+    setSigningOut(true);
+    try {
+      await onSignOut();
+    } catch (error) {
+      showApiError(error, t.auth.signOutError);
+    } finally {
+      setSigningOut(false);
+    }
+  };
+
   const options: Array<{ value: LanguageCode; label: string }> = [
     { value: "pt", label: t.settings.pt },
     { value: "en", label: t.settings.en },
@@ -79,6 +110,31 @@ export default function SettingsScreen({
           <Text style={styles.linkLabel}>{t.settings.manageSupermarkets}</Text>
         </Pressable>
       ) : null}
+
+      {onSignOut ? (
+        <Pressable
+          style={styles.linkCard}
+          onPress={handleSignOut}
+          disabled={signingOut}
+          accessibilityRole="button"
+        >
+          <Text style={styles.signOutLabel}>
+            {signingOut ? t.auth.signingOut : t.auth.signOut}
+          </Text>
+          <Text style={styles.signOutDescription}>
+            {t.auth.signOutDescription}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      <ConfirmDialog
+        visible={confirmingSignOut}
+        message={t.auth.signOutDescription}
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.auth.signOut}
+        onCancel={() => setConfirmingSignOut(false)}
+        onConfirm={handleConfirmedSignOut}
+      />
     </View>
   );
 }
@@ -161,5 +217,15 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
     color: colors.darkNavy,
+  },
+  signOutLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.errorRed,
+  },
+  signOutDescription: {
+    fontSize: 13,
+    color: colors.mutedGray,
+    marginTop: 4,
   },
 });

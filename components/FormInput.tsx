@@ -14,6 +14,11 @@ type FormInputProps = {
   onChangeText: (value: string) => void;
   placeholder?: string;
   keyboardType?: TextInputProps["keyboardType"];
+  autoCapitalize?: TextInputProps["autoCapitalize"];
+  autoCorrect?: boolean;
+  autoComplete?: TextInputProps["autoComplete"];
+  textContentType?: TextInputProps["textContentType"];
+  secureTextEntry?: boolean;
   errorMessage?: string | null;
   helperMessage?: string | null;
   onBlur?: () => void;
@@ -25,6 +30,11 @@ export default function FormInput({
   onChangeText,
   placeholder,
   keyboardType,
+  autoCapitalize,
+  autoCorrect,
+  autoComplete,
+  textContentType,
+  secureTextEntry,
   errorMessage,
   helperMessage,
   onBlur,
@@ -38,6 +48,11 @@ export default function FormInput({
         placeholder={placeholder}
         placeholderTextColor={colors.darkNavyPlaceholder}
         keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCorrect}
+        autoComplete={autoComplete}
+        textContentType={textContentType}
+        secureTextEntry={secureTextEntry}
         onBlur={onBlur}
         style={[styles.input, errorMessage ? styles.inputError : null]}
       />

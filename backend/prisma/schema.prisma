@@ -1,3 +1,8 @@
+// All top-level models carry a `userId` column that stores the Supabase auth
+// user id (`auth.users.id`, i.e. the verified JWT `sub` claim). There is
+// intentionally no `User` model in this database: Supabase owns identity, and
+// Prisma only owns the app data, scoped by the authed userId in every query.
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,8 +13,9 @@ datasource db {
 
 model Ingredient {
   id              String   @id @default(cuid())
+  userId          String
   name            String
-  nameKey         String   @unique
+  nameKey         String
   categoryId      String?
   // Staple-ness + optional rebuy floor live on the ingredient (global), never
   // on PantryEntry rows — those die on merge/delete.
@@ -25,6 +31,7 @@ model Ingredient {
   shoppingListEntries ShoppingListEntry[]
   recipeIngredients   RecipeIngredient[]
 
+  @@unique([userId, nameKey])
   @@index([categoryId])
 }
 
@@ -45,16 +52,20 @@ model IngredientPrice {
 
 model Supermarket {
   id        String   @id @default(cuid())
+  userId    String
   name      String
-  nameKey   String   @unique
+  nameKey   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   prices IngredientPrice[]
+
+  @@unique([userId, nameKey])
 }
 
 model PantryEntry {
   id           String   @id @default(cuid())
+  userId       String
   ingredientId String
   quantity     Float?
   unit         String?
@@ -63,15 +74,19 @@ model PantryEntry {
 
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])
 
+  @@index([userId])
   @@index([ingredientId])
 }
 
 model ShoppingList {
   id        String   @id @default(cuid())
+  userId    String
   name      String
   createdAt DateTime @default(now())
 
   entries ShoppingListEntry[]
+
+  @@index([userId])
 }
 
 model ShoppingListEntry {
@@ -99,6 +114,7 @@ enum CategoryType {
 
 model Category {
   id        String       @id @default(cuid())
+  userId    String
   type      CategoryType
   name      String
   nameKey   String
@@ -108,7 +124,7 @@ model Category {
   recipes     Recipe[]
   ingredients Ingredient[] @relation("IngredientCategory")
 
-  @@unique([type, nameKey])
+  @@unique([userId, type, nameKey])
   @@index([type])
 }
 
@@ -130,6 +146,7 @@ model RecipeStep {
 // UPDATED: Recipe model
 model Recipe {
   id          String   @id @default(cuid())
+  userId      String
   title       String
   description String? // NEW: short blurb for hub cards
   imageUrl    String? // NEW: optional image URL
@@ -146,6 +163,7 @@ model Recipe {
   steps       RecipeStep[] // NEW: replaces old instructions string
   cookLogs    CookLog[]
 
+  @@index([userId])
   @@index([categoryId])
 }
 

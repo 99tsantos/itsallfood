@@ -21,9 +21,10 @@ const updateCategorySchema = z.object({
 export async function categoriesRoutes(server: FastifyInstance) {
   server.get("/categories", async (request) => {
     const { type } = categoryQuerySchema.parse(request.query);
-    const where = type ? { type } : undefined;
     return prisma.category.findMany({
-      where,
+      where: type
+        ? { userId: request.userId, type }
+        : { userId: request.userId },
       orderBy: { name: "asc" },
     });
   });
@@ -34,8 +35,8 @@ export async function categoriesRoutes(server: FastifyInstance) {
     const trimmedName = name.trim();
     const nameKey = normalizeName(trimmedName);
 
-    const existing = await prisma.category.findUnique({
-      where: { type_nameKey: { type, nameKey } },
+    const existing = await prisma.category.findFirst({
+      where: { userId: request.userId, type, nameKey },
     });
     if (existing) {
       return reply.code(409).send({ error: "category already exists" });
@@ -43,6 +44,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
 
     return await prisma.category.create({
       data: {
+        userId: request.userId,
         name: trimmedName,
         nameKey,
         type,
@@ -56,22 +58,28 @@ export async function categoriesRoutes(server: FastifyInstance) {
 
     const trimmedName = name.trim();
 
-    const existing = await prisma.category.findUnique({ where: { id } });
+    const existing = await prisma.category.findFirst({
+      where: { id, userId: request.userId },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Category not found" });
     }
 
     const nameKey = normalizeName(trimmedName);
 
-    const duplicate = await prisma.category.findUnique({
-      where: { type_nameKey: { type: existing.type, nameKey } },
+    const duplicate = await prisma.category.findFirst({
+      where: {
+        userId: request.userId,
+        type: existing.type,
+        nameKey,
+      },
     });
     if (duplicate && duplicate.id !== id) {
       return reply.code(409).send({ error: "category already exists" });
     }
 
     return prisma.category.update({
-      where: { id },
+      where: { id, userId: request.userId },
       data: { name: trimmedName, nameKey },
     });
   });
@@ -79,7 +87,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
   server.delete("/categories/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    await prisma.category.delete({ where: { id } });
+    await prisma.category.delete({ where: { id, userId: request.userId } });
     return reply.code(204).send();
   });
 }
