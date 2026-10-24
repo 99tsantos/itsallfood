@@ -36,5 +36,23 @@ yarn-error.log
 # testing
 /coverage
 
-# expo
+# env
+.env
+.env.local
+backend/.env
+backend/.env.local
+backend/.env.production
+
+# node modules & packages
+node_modules
+backend/node_modules
+android
+ios
 .expo
+.claude
+.github
+.agents
+
+#dist
+dist
+backend/dist
