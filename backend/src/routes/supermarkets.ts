@@ -12,8 +12,9 @@ const updateSupermarketSchema = z.object({
 });
 
 export async function supermarketsRoutes(server: FastifyInstance) {
-  server.get("/supermarkets", async () =>
+  server.get("/supermarkets", async (request) =>
     prisma.supermarket.findMany({
+      where: { userId: request.userId },
       orderBy: { name: "asc" },
     }),
   );
@@ -24,8 +25,8 @@ export async function supermarketsRoutes(server: FastifyInstance) {
     const trimmedName = name.trim();
     const nameKey = normalizeName(trimmedName);
 
-    const existing = await prisma.supermarket.findUnique({
-      where: { nameKey },
+    const existing = await prisma.supermarket.findFirst({
+      where: { userId: request.userId, nameKey },
     });
     if (existing) {
       return reply.code(409).send({ error: "supermarket already exists" });
@@ -33,6 +34,7 @@ export async function supermarketsRoutes(server: FastifyInstance) {
 
     return await prisma.supermarket.create({
       data: {
+        userId: request.userId,
         name: trimmedName,
         nameKey,
       },
@@ -45,22 +47,24 @@ export async function supermarketsRoutes(server: FastifyInstance) {
 
     const trimmedName = name.trim();
 
-    const existing = await prisma.supermarket.findUnique({ where: { id } });
+    const existing = await prisma.supermarket.findFirst({
+      where: { id, userId: request.userId },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Supermarket not found" });
     }
 
     const nameKey = normalizeName(trimmedName);
 
-    const duplicate = await prisma.supermarket.findUnique({
-      where: { nameKey },
+    const duplicate = await prisma.supermarket.findFirst({
+      where: { userId: request.userId, nameKey },
     });
     if (duplicate && duplicate.id !== id) {
       return reply.code(409).send({ error: "supermarket already exists" });
     }
 
     return prisma.supermarket.update({
-      where: { id },
+      where: { id, userId: request.userId },
       data: { name: trimmedName, nameKey },
     });
   });
@@ -68,7 +72,9 @@ export async function supermarketsRoutes(server: FastifyInstance) {
   server.delete("/supermarkets/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    await prisma.supermarket.delete({ where: { id } });
+    await prisma.supermarket.delete({
+      where: { id, userId: request.userId },
+    });
     return reply.code(204).send();
   });
 }

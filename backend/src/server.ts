@@ -1,9 +1,16 @@
+import "dotenv/config";
+import Fastify from "fastify";
+import type { FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
-import Fastify from "fastify";
 import { z } from "zod";
 import { categoriesRoutes } from "./routes/categories.js";
+import {
+  verifyAccessToken,
+  AuthInfrastructureError,
+  assertAuthConfig,
+} from "./lib/auth.js";
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
 import { recipesRoutes } from "./routes/recipes.js";
@@ -12,13 +19,27 @@ import { supermarketsRoutes } from "./routes/supermarkets.js";
 
 const server = Fastify({ logger: true });
 
-const apiKey = process.env.API_KEY?.trim() || null;
-if (!apiKey && process.env.NODE_ENV === "production") {
-  throw new Error("API_KEY is required in production");
-}
-if (!apiKey) {
-  server.log.warn("API_KEY is not set – API key check is disabled");
-}
+// Reading request.userId outside a route behind the auth hook must fail loudly:
+// Prisma treats `where: { userId: undefined }` as no filter, which would leak
+// every user's data. The hidden symbol field is only set by the hook itself.
+const userIdFieldKey = Symbol("userId");
+
+server.decorateRequest("userId", {
+  getter(this: FastifyRequest) {
+    const value = (this as unknown as Record<symbol, unknown>)[userIdFieldKey];
+    if (typeof value !== "string" || !value) {
+      throw new Error(
+        "userId is not available - route is not behind the auth hook",
+      );
+    }
+    return value;
+  },
+  setter(this: FastifyRequest, value: string) {
+    (this as unknown as Record<symbol, unknown>)[userIdFieldKey] = value;
+  },
+});
+
+assertAuthConfig();
 
 const prismaErrorCode = (error: unknown): string | null => {
   if (error instanceof Error && "code" in error) {
@@ -111,7 +132,7 @@ await server.register(cors, {
     cb(new Error("Not allowed by CORS"), false);
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "Accept", "x-api-key"],
+  allowedHeaders: ["Content-Type", "Authorization", "Accept"],
   credentials: true,
 });
 
@@ -120,19 +141,36 @@ server.get("/health", async () => ({
   timestamp: new Date().toISOString(),
 }));
 
-if (apiKey) {
-  server.addHook("preHandler", async (request, reply) => {
-    if (request.method === "OPTIONS") {
-      return;
+// onRequest (not preHandler) so an unauthenticated caller cannot make the
+// server parse and validate large request bodies.
+server.addHook("onRequest", async (request, reply) => {
+  if (request.method === "OPTIONS") {
+    return;
+  }
+  if (request.url.split("?")[0] === "/health") {
+    return;
+  }
+
+  // RFC 7235 allows any casing for the auth scheme, e.g. "bearer ...".
+  const bearerToken = /^Bearer\s+(.+)$/i.exec(
+    request.headers.authorization ?? "",
+  )?.[1];
+  if (!bearerToken?.trim()) {
+    return reply.code(401).send({ error: "Unauthorized" });
+  }
+
+  try {
+    request.userId = await verifyAccessToken(bearerToken.trim());
+  } catch (error) {
+    if (error instanceof AuthInfrastructureError) {
+      // A Supabase/JWKS outage is not the user's fault; 503 keeps clients from
+      // dropping their session over a problem they cannot fix.
+      request.log.error({ err: error }, "Access token verification failed");
+      return reply.code(503).send({ error: "Service unavailable" });
     }
-    if (request.url.split("?")[0] === "/health") {
-      return;
-    }
-    if (request.headers["x-api-key"] !== apiKey) {
-      return reply.code(401).send({ error: "Unauthorized" });
-    }
-  });
-}
+    return reply.code(401).send({ error: "Unauthorized" });
+  }
+});
 
 await server.register(ingredientsRoutes);
 await server.register(pantryRoutes);
