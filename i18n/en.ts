@@ -16,6 +16,9 @@ export const en = {
   settings: {
     title: "Settings",
     languageLabel: "Language",
+    currencyLabel: "Currency",
+    currencyAppliesToNewPricesOnly:
+      "Applies to new prices only — logged prices keep the currency they were captured in.",
     pt: "PT",
     en: "EN",
     es: "ES",

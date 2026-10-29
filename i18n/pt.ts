@@ -16,6 +16,9 @@ export const pt = {
   settings: {
     title: "Definições",
     languageLabel: "Idioma",
+    currencyLabel: "Moeda",
+    currencyAppliesToNewPricesOnly:
+      "Aplica-se só a preços novos — os preços registados mantêm a moeda com que foram capturados.",
     pt: "PT",
     en: "EN",
     es: "ES",
@@ -117,7 +120,8 @@ export const pt = {
     alreadyInList: "Na lista",
     finishList: "Terminar",
     finishing: "A terminar...",
-    alreadyInPantryConfirm: "{name} já está na sua dispensa. Adicionar mesmo assim?",
+    alreadyInPantryConfirm:
+      "{name} já está na sua dispensa. Adicionar mesmo assim?",
     addAnyway: "Adicionar mesmo assim",
     addedToast: "Adicionado à lista",
   },

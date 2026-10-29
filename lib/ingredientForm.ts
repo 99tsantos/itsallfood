@@ -1,3 +1,4 @@
+import type { PriceObservationInput } from "../apis/ingredients";
 import type { IngredientFormState } from "../components/IngredientModal";
 // PRICE_HIDDEN: price helpers are unused while the price/supermarket UI is hidden.
 // import {
@@ -34,7 +35,7 @@ export const normalizeIngredientPayload = (
   // PRICE_HIDDEN: prices are not collected in the UI, so always send an empty
   // list. The backend treats a missing/empty `prices` as a no-op, so existing
   // stored prices are untouched.
-  const normalizedPriceEntries: { supermarketId: string; price: number }[] = [];
+  const normalizedPriceEntries: PriceObservationInput[] = [];
   // const normalizedPriceEntries = getIngredientPriceEntriesFromForm(form)
   //   .map(({ supermarket, price }) => ({
   //     supermarket: supermarket.trim(),

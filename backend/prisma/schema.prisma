@@ -30,22 +30,40 @@ model Ingredient {
   pantryEntries       PantryEntry[]
   shoppingListEntries ShoppingListEntry[]
   recipeIngredients   RecipeIngredient[]
+  expenses            Expense[]
 
   @@unique([userId, nameKey])
   @@index([categoryId])
 }
 
+// Append-only price observations. There is no unique key: duplicates are
+// prevented at write time (same ingredient + supermarket + pack + brand +
+// price + currency within one local day returns the existing row), and the
+// "current price" is the latest observation per that same tuple — defined once
+// in src/lib/prices.ts, never re-derived in any consumer.
 model IngredientPrice {
   id            String   @id @default(cuid())
   ingredientId  String
   supermarketId String
-  price         Float
-  updatedAt     DateTime @updatedAt
+  priceMinor    Int
+  // Snapshot per observation so changing the preferred currency setting never
+  // reinterprets history. Validated against CURRENCY_LIST at the route.
+  currency      String
+  observedAt    DateTime
+  // Pack size of the observed product (both-or-neither, same rule as entry
+  // quantity/unit). Also the size used for €/kg series later: 500g pack @
+  // 3.49 -> packQty 500, packUnit "g".
+  packQty       Float?
+  packUnit      String?
+  // Observable, not identity: varies by supermarket, lives only here. Empty
+  // string is normalized to null at the route; null matches only null.
+  brand         String?
+  isPromo       Boolean?
 
   ingredient  Ingredient  @relation(fields: [ingredientId], references: [id])
   supermarket Supermarket @relation(fields: [supermarketId], references: [id])
 
-  @@unique([ingredientId, supermarketId])
+  @@index([ingredientId, supermarketId, observedAt])
   @@index([ingredientId])
   @@index([supermarketId])
 }
@@ -58,7 +76,9 @@ model Supermarket {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  prices IngredientPrice[]
+  prices        IngredientPrice[]
+  shoppingLists ShoppingList[]
+  expenses      Expense[]
 
   @@unique([userId, nameKey])
 }
@@ -83,10 +103,49 @@ model ShoppingList {
   userId    String
   name      String
   createdAt DateTime @default(now())
+  // The store this list is planned for. Optional; pre-fills price capture and
+  // defines "total at this store" for the estimator (Phase 1).
+  supermarketId       String?
+  // CompletedAt + snapshot of the auto-estimated total are written once, on
+  // completion; they stay editable-free ledger evidence (see Expense.ESTIMATE).
+  completedAt         DateTime?
+  estimatedTotalMinor Int?
 
-  entries ShoppingListEntry[]
+  supermarket Supermarket?        @relation(fields: [supermarketId], references: [id], onDelete: SetNull)
+  entries     ShoppingListEntry[]
+  expenses    Expense[]
 
   @@index([userId])
+  @@index([supermarketId])
+}
+
+// Expense ledger rows (view ships in Phase 4). ESTIMATE rows are written by
+// the shopping-list flow on completion; MANUAL rows are one-off grabs;
+// RECEIPT rows are future receipt-scan sources.
+enum ExpenseSource {
+  ESTIMATE
+  MANUAL
+  RECEIPT
+}
+
+model Expense {
+  id             String        @id @default(cuid())
+  amountMinor    Int
+  currency       String
+  spentAt        DateTime
+  source         ExpenseSource @default(MANUAL)
+  supermarketId  String?
+  ingredientId   String?
+  note           String?
+  shoppingListId String?
+  createdAt      DateTime      @default(now())
+
+  supermarket  Supermarket?  @relation(fields: [supermarketId], references: [id], onDelete: SetNull)
+  ingredient   Ingredient?   @relation(fields: [ingredientId], references: [id], onDelete: SetNull)
+  shoppingList ShoppingList? @relation(fields: [shoppingListId], references: [id], onDelete: SetNull)
+
+  @@index([spentAt])
+  @@index([ingredientId])
 }
 
 model ShoppingListEntry {

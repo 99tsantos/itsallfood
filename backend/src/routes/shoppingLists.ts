@@ -1,12 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { prisma } from "../lib/prisma.js";
 import {
   entryQuantityUnitRefine,
   normalizeNote,
   noteSchema,
   unitSchema,
 } from "../lib/entryValidation.js";
+import { prisma } from "../lib/prisma.js";
 
 const createShoppingListEntrySchema = z
   .object({
@@ -24,6 +24,20 @@ const createShoppingListEntrySchema = z
 const createShoppingListSchema = z.object({
   name: z.string().trim().min(1).max(80),
 });
+
+// PATCH accepts name and/or store. Store-only updates (setting/clearing the
+// list's supermarket) intentionally don't require a name.
+const updateShoppingListSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    supermarketId: z.string().min(1).nullish(),
+  })
+  .refine(
+    (body) => body.name !== undefined || body.supermarketId !== undefined,
+    {
+      message: "name or supermarketId is required",
+    },
+  );
 
 const currentShoppingListQuerySchema = z.object({
   defaultName: z.string().trim().min(1).max(80).nullish(),
@@ -102,7 +116,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     return shoppingList;
   });
 
-  server.post("/shopping-lists", async (request, reply) => {
+  server.post("/shopping-lists", async (request) => {
     const { name } = createShoppingListSchema.parse(request.body ?? {});
 
     return prisma.shoppingList.create({
@@ -115,7 +129,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
   server.patch("/shopping-lists/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name } = createShoppingListSchema.parse(request.body ?? {});
+    const { name, supermarketId } = updateShoppingListSchema.parse(
+      request.body ?? {},
+    );
 
     const shoppingList = await prisma.shoppingList.findFirst({
       where: { id, userId: request.userId },
@@ -124,9 +140,31 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Shopping list not found" });
     }
 
+    // Turning empty string / null into null clears the store; a missing field
+    // leaves the existing store untouched.
+    const nextSupermarketId =
+      supermarketId === undefined
+        ? shoppingList.supermarketId
+        : supermarketId == null || supermarketId.trim() === ""
+          ? null
+          : supermarketId.trim();
+    if (nextSupermarketId) {
+      const supermarket = await prisma.supermarket.findUnique({
+        where: { id: nextSupermarketId },
+      });
+      if (!supermarket) {
+        return reply.code(400).send({ error: "Invalid supermarket" });
+      }
+    }
+
     return prisma.shoppingList.update({
       where: { id, userId: request.userId },
-      data: { name: name.trim() },
+      data: {
+        ...(name !== undefined ? { name: name.trim() } : {}),
+        ...(supermarketId !== undefined
+          ? { supermarketId: nextSupermarketId }
+          : {}),
+      },
       include: {
         entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
       },

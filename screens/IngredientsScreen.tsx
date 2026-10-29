@@ -8,25 +8,26 @@ import {
 } from "react-native";
 
 import type { Ingredient } from "../apis/ingredients";
-import {
-  useCreateIngredient,
-  useIngredientsQuery,
-  useUpdateIngredient,
-} from "../hooks/queries/useIngredients";
 import AddIngredientCard from "../components/AddIngredientCard";
 import ErrorState from "../components/ErrorState";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
-import type { TranslationDictionary } from "../i18n";
+import {
+  useCreateIngredient,
+  useIngredientsQuery,
+  useUpdateIngredient,
+} from "../hooks/queries/useIngredients";
 import { useBottomSheetAnimation } from "../hooks/useBottomSheetAnimation";
+import type { TranslationDictionary } from "../i18n";
 import {
   emptyIngredientForm,
   // PRICE_HIDDEN: draft price check is skipped while the UI is hidden.
   // getDraftPriceError,
   normalizeIngredientPayload,
 } from "../lib/ingredientForm";
+import { majorFromMinor } from "../lib/money";
 import { colors } from "../theme/colors";
 
 type IngredientSheetMode = "create" | "edit" | "details";
@@ -42,7 +43,7 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   prices:
     ingredient?.prices?.map((entry) => ({
       supermarket: entry.supermarket?.name ?? "",
-      price: String(entry.price),
+      price: String(majorFromMinor(entry.priceMinor, entry.currency)),
     })) ?? [],
 });
 

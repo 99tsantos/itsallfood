@@ -18,6 +18,12 @@ export type ShoppingListEntry = {
 export type ShoppingList = {
   id: string;
   name: string;
+  /** Store this list is planned for (optional; pre-fills price capture UI). */
+  supermarketId?: string | null;
+  /** Written once, when the list is completed. */
+  completedAt?: string | null;
+  /** Snapshot of the auto-estimated total at completion, in minor units. */
+  estimatedTotalMinor?: number | null;
   createdAt: string;
   entries: ShoppingListEntry[];
 };
@@ -46,9 +52,14 @@ export const createShoppingList = async (payload: {
     body: JSON.stringify(payload),
   });
 
+// PATCH accepts name and/or store; a store-only update doesn't require a
+// rename. `supermarketId: null` clears the store.
 export const updateShoppingList = async (
   id: string,
-  payload: { name: string },
+  payload: {
+    name?: string;
+    supermarketId?: string | null;
+  },
 ): Promise<ShoppingList> =>
   request<ShoppingList>(`/shopping-lists/${id}`, {
     method: "PATCH",

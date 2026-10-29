@@ -1,14 +1,19 @@
 import "dotenv/config";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-const dbPath = process.env.DATABASE_URL?.replace("file:", "")?.trim() || "./prisma/dev.db";
+// Runtime connection (prisma.config.ts DIRECT_URL is only for migrations).
+const url = process.env.DATABASE_URL?.trim() || "";
 
-const adapter = new PrismaBetterSqlite3({ url: dbPath });
+if (!url) {
+  throw new Error("DATABASE_URL is required to build the Prisma client");
+}
+
+const adapter = new PrismaPg({ connectionString: url });
 
 export const prisma = globalForPrisma.prisma ?? new PrismaClient({ adapter });
 

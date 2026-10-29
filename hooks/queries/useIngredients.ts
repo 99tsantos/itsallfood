@@ -6,8 +6,9 @@ import {
   getIngredientById,
   getIngredientPrices,
   getIngredients,
+  logPrice,
+  type PriceObservationInput,
   updateIngredient,
-  upsertIngredientPrice,
 } from "../../apis/ingredients";
 
 export const ingredientKeys = {
@@ -79,18 +80,16 @@ export function useDeleteIngredient() {
   });
 }
 
-export function useUpsertIngredientPrice() {
+export function useLogPrice() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       ingredientId,
-      supermarketId,
-      price,
+      observation,
     }: {
       ingredientId: string;
-      supermarketId: string;
-      price: number;
-    }) => upsertIngredientPrice(ingredientId, supermarketId, price),
+      observation: PriceObservationInput;
+    }) => logPrice(ingredientId, observation),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
       void queryClient.invalidateQueries({

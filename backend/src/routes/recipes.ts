@@ -198,7 +198,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       const category = await prisma.category.findFirst({
         where: { id: categoryId, userId: request.userId },
       });
-      if (!category || category.type !== "RECIPE") {
+      if (category?.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -264,7 +264,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       const category = await prisma.category.findFirst({
         where: { id: categoryId, userId: request.userId },
       });
-      if (!category || category.type !== "RECIPE") {
+      if (category?.type !== "RECIPE") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -296,11 +296,11 @@ export async function recipesRoutes(server: FastifyInstance) {
         prepTimeMin:
           prepTimeMin === undefined
             ? existingRecipe.prepTimeMin
-            : prepTimeMin ?? null,
+            : (prepTimeMin ?? null),
         cookTimeMin:
           cookTimeMin === undefined
             ? existingRecipe.cookTimeMin
-            : cookTimeMin ?? null,
+            : (cookTimeMin ?? null),
         servings: servings === undefined ? existingRecipe.servings : servings,
         categoryId:
           categoryId === undefined

@@ -7,11 +7,16 @@ import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
 import { showApiError } from "../lib/toast";
+import type { CurrencyCode } from "../lib/money";
 import { colors } from "../theme/colors";
 
 type SettingsScreenProps = {
   language: LanguageCode;
   onLanguageChange: (language: LanguageCode) => void;
+  /** Null while the persisted currency is still loading. */
+  currency: CurrencyCode | null;
+  onCurrencyChange: (currency: CurrencyCode) => void;
+  hasPriceObservations: boolean;
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
   onSignOut?: () => void | Promise<void>;
@@ -21,6 +26,9 @@ type SettingsScreenProps = {
 export default function SettingsScreen({
   language,
   onLanguageChange,
+  currency,
+  onCurrencyChange,
+  hasPriceObservations,
   onManageCategories,
   onManageSupermarkets,
   onSignOut,
@@ -57,6 +65,8 @@ export default function SettingsScreen({
     { value: "en", label: t.settings.en },
     { value: "es", label: t.settings.es },
   ];
+
+  const currencyOptions: CurrencyCode[] = ["EUR", "USD"];
 
   return (
     <View style={styles.container}>
@@ -97,6 +107,34 @@ export default function SettingsScreen({
             </Pressable>
           );
         })}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.label}>{t.settings.currencyLabel}</Text>
+
+        {currencyOptions.map((option) => {
+          const isSelected = currency === option;
+
+          return (
+            <Pressable
+              key={option}
+              style={styles.optionRow}
+              onPress={() => onCurrencyChange(option)}
+            >
+              <View style={[styles.radio, isSelected && styles.radioSelected]}>
+                {isSelected ? <View style={styles.radioInner} /> : null}
+              </View>
+
+              <Text style={styles.optionText}>{option}</Text>
+            </Pressable>
+          );
+        })}
+
+        {hasPriceObservations ? (
+          <Text style={styles.currencyNote}>
+            {t.settings.currencyAppliesToNewPricesOnly}
+          </Text>
+        ) : null}
       </View>
 
       {onManageCategories ? (
@@ -227,5 +265,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.mutedGray,
     marginTop: 4,
+  },
+  currencyNote: {
+    fontSize: 13,
+    color: colors.mutedGray,
+    marginTop: 8,
   },
 });

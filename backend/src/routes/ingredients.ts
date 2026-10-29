@@ -1,18 +1,51 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { prisma } from "../lib/prisma.js";
-import { normalizeName } from "../lib/normalizeName.js";
+import { currencySchema } from "../lib/currency.js";
 import { unitSchema } from "../lib/entryValidation.js";
+import { normalizeName } from "../lib/normalizeName.js";
+import {
+  getCurrentPricesForIngredient,
+  logPriceObservation,
+  packQuantityUnitRefine,
+} from "../lib/prices.js";
+import { prisma } from "../lib/prisma.js";
 
-const priceInputSchema = z.object({
-  supermarketId: z.string().trim().min(1).max(100),
-  price: z.union([z.number(), z.string()]),
+// A price observation: one row of what something actually cost at one store.
+// Prices are append-only observations (see lib/prices.ts), not upserts —
+// each write either logs a new row or returns today's identical one.
+const priceObservationSchema = z
+  .object({
+    supermarketId: z.string().trim().min(1).max(100),
+    priceMinor: z.number().int().min(0),
+    currency: currencySchema,
+    packQty: z.number().positive().nullish(),
+    packUnit: unitSchema,
+    brand: z.string().trim().max(80).nullish(),
+    isPromo: z.boolean().nullish(),
+  })
+  .refine(packQuantityUnitRefine, {
+    message: "packUnit requires packQty",
+    path: ["packUnit"],
+  });
+
+const observationData = (
+  ingredientId: string,
+  input: z.infer<typeof priceObservationSchema>,
+) => ({
+  ingredientId,
+  supermarketId: input.supermarketId,
+  priceMinor: input.priceMinor,
+  currency: input.currency,
+  packQty: input.packQty ?? null,
+  packUnit: input.packUnit ?? null,
+  brand: input.brand ?? null,
+  isPromo: input.isPromo ?? null,
 });
 
 const ingredientFieldsSchema = z.object({
   name: z.string().trim().min(1).max(100),
   categoryId: z.string().min(1).nullish(),
-  prices: z.array(priceInputSchema).max(50).optional(),
+  prices: z.array(priceObservationSchema).max(50).optional(),
   isStaple: z.boolean().optional(),
   stapleFloorQty: z.number().positive().nullish(),
   stapleFloorUnit: unitSchema,
@@ -33,39 +66,6 @@ const createIngredientSchema = ingredientFieldsSchema.refine(
 // floor qty, so the merged check in the PATCH handler is the source of truth.
 const updateIngredientSchema = ingredientFieldsSchema.partial();
 
-const priceBodySchema = z.object({
-  price: z.union([z.number(), z.string()]),
-});
-
-export const parsePriceValue = (value: unknown): number | null => {
-  if (typeof value !== "string" && typeof value !== "number") return null;
-  const normalized = String(value).trim().replace(",", ".");
-  if (!normalized) return null;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-};
-
-const normalizePriceInputsStrict = (
-  prices: Array<{ supermarketId: string; price: number | string }> | undefined,
-):
-  | { valid: true; value: Array<{ supermarketId: string; price: number }> }
-  | { valid: false; error: string } => {
-  const entries: Array<{ supermarketId: string; price: number }> = [];
-
-  for (const item of prices ?? []) {
-    const supermarketId = item.supermarketId.trim();
-    const numericPrice = parsePriceValue(item.price);
-
-    if (!supermarketId || numericPrice === null) {
-      return { valid: false, error: "invalid price entry" };
-    }
-
-    entries.push({ supermarketId, price: numericPrice });
-  }
-
-  return { valid: true, value: entries };
-};
-
 const supermarketsBelongToUser = async (
   userId: string,
   prices: Array<{ supermarketId: string }>,
@@ -84,10 +84,16 @@ const supermarketsBelongToUser = async (
 };
 
 const PRICE_INCLUDE = {
-  prices: { include: { supermarket: true }, orderBy: { updatedAt: "desc" } },
+  prices: {
+    include: { supermarket: true },
+    orderBy: { observedAt: "desc" },
+  },
 } as const;
 const FULL_INCLUDE = {
-  prices: { include: { supermarket: true }, orderBy: { updatedAt: "desc" } },
+  prices: {
+    include: { supermarket: true },
+    orderBy: { observedAt: "desc" },
+  },
   categoryRef: true,
 } as const;
 
@@ -131,20 +137,23 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     return ingredient.prices;
   });
 
-  server.put("/ingredients/:id/prices/:supermarketId", async (request, reply) => {
-    const { id, supermarketId } = request.params as {
-      id: string;
-      supermarketId: string;
-    };
-    const { price } = priceBodySchema.parse(request.body ?? {});
-    const parsedPrice = parsePriceValue(price);
-    const normalizedSupermarketId = supermarketId.trim();
+  server.get("/ingredients/:id/prices/current", async (request, reply) => {
+    const { id } = request.params as { id: string };
 
-    if (!normalizedSupermarketId || parsedPrice === null) {
-      return reply
-        .code(400)
-        .send({ error: "A valid supermarket and price are required" });
+    const ingredient = await prisma.ingredient.findFirst({
+      where: { id, userId: request.userId },
+    });
+    if (!ingredient) {
+      return reply.code(404).send({ error: "Ingredient not found" });
     }
+    return getCurrentPricesForIngredient(prisma, id);
+  });
+
+  // Insert-only price logging. A same-day identical observation returns the
+  // existing row (dedupe lives in lib/prices.ts) instead of raising a conflict.
+  server.post("/ingredients/:id/prices", async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const parsedInput = priceObservationSchema.parse(request.body ?? {});
 
     const ingredient = await prisma.ingredient.findFirst({
       where: { id, userId: request.userId },
@@ -153,26 +162,21 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Ingredient not found" });
     }
 
-    const supermarket = await prisma.supermarket.findFirst({
-      where: { id: normalizedSupermarketId, userId: request.userId },
-    });
-    if (!supermarket) {
+    if (
+      !(await supermarketsBelongToUser(request.userId, [
+        { supermarketId: parsedInput.supermarketId },
+      ]))
+    ) {
       return reply.code(400).send({ error: "invalid supermarket" });
     }
 
-    return prisma.ingredientPrice.upsert({
-      where: {
-        ingredientId_supermarketId: {
-          ingredientId: id,
-          supermarketId: normalizedSupermarketId,
-        },
-      },
-      update: { price: parsedPrice },
-      create: {
-        ingredientId: id,
-        supermarketId: normalizedSupermarketId,
-        price: parsedPrice,
-      },
+    const observation = await prisma.$transaction(async (tx) =>
+      logPriceObservation(tx, observationData(id, parsedInput), new Date()),
+    );
+
+    return prisma.ingredientPrice.findUnique({
+      where: { id: observation.id },
+      include: { supermarket: true },
     });
   });
 
@@ -192,7 +196,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       const categoryRow = await prisma.category.findFirst({
         where: { id: categoryId, userId: request.userId },
       });
-      if (!categoryRow || categoryRow.type !== "INGREDIENT") {
+      if (categoryRow?.type !== "INGREDIENT") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -209,11 +213,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       });
     }
 
-    const priceResult = normalizePriceInputsStrict(prices);
-    if (!priceResult.valid) {
-      return reply.code(400).send({ error: priceResult.error });
-    }
-    const normalizedPrices = priceResult.value;
+    const normalizedPrices = prices ?? [];
 
     if (!(await supermarketsBelongToUser(request.userId, normalizedPrices))) {
       return reply.code(400).send({ error: "invalid supermarket" });
@@ -232,19 +232,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
         },
       });
 
-      if (normalizedPrices.length > 0) {
-        for (const { supermarketId, price } of normalizedPrices) {
-          await tx.ingredientPrice.upsert({
-            where: {
-              ingredientId_supermarketId: {
-                ingredientId: ingredient.id,
-                supermarketId,
-              },
-            },
-            update: { price },
-            create: { ingredientId: ingredient.id, supermarketId, price },
-          });
-        }
+      for (const observationInput of normalizedPrices) {
+        await logPriceObservation(
+          tx,
+          observationData(ingredient.id, observationInput),
+          new Date(),
+        );
       }
 
       return ingredient;
@@ -279,7 +272,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       const categoryRow = await prisma.category.findFirst({
         where: { id: categoryId, userId: request.userId },
       });
-      if (!categoryRow || categoryRow.type !== "INGREDIENT") {
+      if (categoryRow?.type !== "INGREDIENT") {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -298,11 +291,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       }
     }
 
-    const priceResult = normalizePriceInputsStrict(prices);
-    if (!priceResult.valid) {
-      return reply.code(400).send({ error: priceResult.error });
-    }
-    const normalizedPrices = priceResult.value;
+    const normalizedPrices = prices ?? [];
 
     if (!(await supermarketsBelongToUser(request.userId, normalizedPrices))) {
       return reply.code(400).send({ error: "invalid supermarket" });
@@ -341,17 +330,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
         },
       });
 
-      for (const { supermarketId, price } of normalizedPrices) {
-        await tx.ingredientPrice.upsert({
-          where: {
-            ingredientId_supermarketId: {
-              ingredientId: id,
-              supermarketId,
-            },
-          },
-          update: { price },
-          create: { ingredientId: id, supermarketId, price },
-        });
+      for (const observationInput of normalizedPrices) {
+        await logPriceObservation(
+          tx,
+          observationData(id, observationInput),
+          new Date(),
+        );
       }
     });
 
