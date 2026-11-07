@@ -105,22 +105,81 @@ export const logPriceObservation = (
       });
     });
 
-// "Current price" for one ingredient: the latest observation per
-// (supermarket, pack, brand). Read-side only; ordered by the DB index and
-// deduped in memory.
-export const getCurrentPricesForIngredient = (db: Db, ingredientId: string) =>
-  db.ingredientPrice
+// "Current price" for a set of ingredients: the latest observation per
+// (ingredient, supermarket, pack, brand). Read-side only; one query for the
+// whole set (shopping-list estimator), ordered by the DB index and deduped in
+// memory. Callers group the result by `ingredientId`.
+export const getCurrentPricesForIngredients = (
+  db: Db,
+  ingredientIds: string[],
+) => {
+  if (ingredientIds.length === 0) {
+    return Promise.resolve<CurrentPriceObservation[]>([]);
+  }
+
+  return db.ingredientPrice
     .findMany({
-      where: { ingredientId },
+      where: { ingredientId: { in: ingredientIds } },
       orderBy: { observedAt: "desc" },
       include: { supermarket: true },
     })
     .then((observations) => {
       const seen = new Set<string>();
       return observations.filter((entry) => {
-        const key = currentPriceGroupKey(entry);
+        const key = `${entry.ingredientId}|${currentPriceGroupKey(entry)}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       });
     });
+};
+
+// "Current price" for one ingredient: same rule as above, single-id wrapper.
+export const getCurrentPricesForIngredient = (db: Db, ingredientId: string) =>
+  getCurrentPricesForIngredients(db, [ingredientId]);
+
+export type CurrentPriceObservation = Prisma.IngredientPriceGetPayload<{
+  include: { supermarket: true };
+}>;
+
+// Cheapest current observation: prefer the given store, fall back to any store
+// when the preferred one has no current price for that ingredient. Ties go to
+// the most recently observed row.
+export const pickCheapestPriceObservation = (
+  observations: CurrentPriceObservation[],
+  preferredSupermarketId?: string | null,
+): CurrentPriceObservation | null => {
+  const preferred = preferredSupermarketId
+    ? observations.filter(
+        (entry) => entry.supermarketId === preferredSupermarketId,
+      )
+    : [];
+  const candidates = preferred.length > 0 ? preferred : observations;
+
+  return candidates.reduce<CurrentPriceObservation | null>((cheapest, entry) => {
+    if (!cheapest) return entry;
+    if (entry.priceMinor < cheapest.priceMinor) return entry;
+    if (
+      entry.priceMinor === cheapest.priceMinor &&
+      entry.observedAt > cheapest.observedAt
+    ) {
+      return entry;
+    }
+    return cheapest;
+  }, null);
+};
+
+// Latest current observation: same store preference, then newest observedAt.
+// The DB query already orders by observedAt desc, so the first match is the
+// newest.
+export const pickLatestPriceObservation = (
+  observations: CurrentPriceObservation[],
+  preferredSupermarketId?: string | null,
+): CurrentPriceObservation | null => {
+  const preferred = preferredSupermarketId
+    ? observations.filter(
+        (entry) => entry.supermarketId === preferredSupermarketId,
+      )
+    : [];
+  return (preferred.length > 0 ? preferred : observations)[0] ?? null;
+};

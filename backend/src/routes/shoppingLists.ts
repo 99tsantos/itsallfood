@@ -6,6 +6,12 @@ import {
   noteSchema,
   unitSchema,
 } from "../lib/entryValidation.js";
+import {
+  getCurrentPricesForIngredients,
+  pickCheapestPriceObservation,
+  pickLatestPriceObservation,
+  type CurrentPriceObservation,
+} from "../lib/prices.js";
 import { prisma } from "../lib/prisma.js";
 
 const createShoppingListEntrySchema = z
@@ -57,13 +63,126 @@ const updateShoppingListEntrySchema = z
 
 const INGREDIENT_INCLUDE = { categoryRef: true } as const;
 
+// Store is included so the list header can show the planned store without a
+// second request (and so the estimate can name the store for each candidate).
+const LIST_INCLUDE = {
+  entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
+  supermarket: true,
+} as const;
+
+type ShoppingListEstimateSource = {
+  id: string;
+  supermarketId: string | null;
+  entries: Array<{
+    id: string;
+    ingredientId: string;
+    ingredient: { name: string };
+  }>;
+};
+
+const toPriceCandidate = (observation: CurrentPriceObservation | null) =>
+  observation
+    ? {
+        priceMinor: observation.priceMinor,
+        currency: observation.currency,
+        supermarketId: observation.supermarketId,
+        supermarketName: observation.supermarket?.name ?? null,
+        packQty: observation.packQty,
+        packUnit: observation.packUnit,
+        brand: observation.brand,
+        observedAt: observation.observedAt,
+      }
+    : null;
+
+// One shared estimate definition: the list total uses the cheapest current
+// price per ingredient (store first, cheapest elsewhere as fallback), while
+// `prefill` is the latest observation used to pre-fill the capture form.
+// Completion reuses this so the stored snapshot can't drift from the UI.
+const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
+  const ingredientIds = [
+    ...new Set(shoppingList.entries.map((entry) => entry.ingredientId)),
+  ];
+  const observations = await getCurrentPricesForIngredients(
+    prisma,
+    ingredientIds,
+  );
+
+  const observationsByIngredient = new Map<string, CurrentPriceObservation[]>();
+  for (const observation of observations) {
+    const current =
+      observationsByIngredient.get(observation.ingredientId) ?? [];
+    current.push(observation);
+    observationsByIngredient.set(observation.ingredientId, current);
+  }
+
+  const rows = shoppingList.entries.map((entry) => {
+    const ingredientObservations =
+      observationsByIngredient.get(entry.ingredientId) ?? [];
+
+    return {
+      entryId: entry.id,
+      ingredientId: entry.ingredientId,
+      ingredientName: entry.ingredient.name,
+      candidate: toPriceCandidate(
+        pickCheapestPriceObservation(
+          ingredientObservations,
+          shoppingList.supermarketId,
+        ),
+      ),
+      prefill: toPriceCandidate(
+        pickLatestPriceObservation(
+          ingredientObservations,
+          shoppingList.supermarketId,
+        ),
+      ),
+    };
+  });
+
+  // Honest total: sum the dominant currency only; other currencies are
+  // reported as counts, never FX-converted.
+  const currencyCounts = new Map<string, number>();
+  for (const row of rows) {
+    if (!row.candidate) continue;
+    currencyCounts.set(
+      row.candidate.currency,
+      (currencyCounts.get(row.candidate.currency) ?? 0) + 1,
+    );
+  }
+
+  const [dominantCurrency] = [...currencyCounts.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
+  const currency = dominantCurrency?.[0] ?? null;
+  const totalMinor = currency
+    ? rows.reduce(
+        (sum, row) =>
+          row.candidate?.currency === currency
+            ? sum + row.candidate.priceMinor
+            : sum,
+        0,
+      )
+    : null;
+  const pricedCount = rows.filter((row) => row.candidate).length;
+
+  return {
+    shoppingListId: shoppingList.id,
+    supermarketId: shoppingList.supermarketId,
+    currency,
+    totalMinor,
+    pricedCount,
+    unpricedCount: rows.length - pricedCount,
+    otherCurrencies: [...currencyCounts.entries()]
+      .filter(([code]) => code !== currency)
+      .map(([code, count]) => ({ currency: code, count })),
+    rows,
+  };
+};
+
 export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists", async (request) =>
     prisma.shoppingList.findMany({
       where: { userId: request.userId },
-      include: {
-        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
-      },
+      include: LIST_INCLUDE,
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
@@ -81,9 +200,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     // Oldest wins so concurrent first-loads converge on one canonical list.
     const existing = await prisma.shoppingList.findFirst({
       where: { userId: request.userId },
-      include: {
-        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
-      },
+      include: LIST_INCLUDE,
       orderBy: { createdAt: "asc" },
     });
 
@@ -93,9 +210,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     return prisma.shoppingList.create({
       data: { userId: request.userId, name },
-      include: {
-        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
-      },
+      include: LIST_INCLUDE,
     });
   });
 
@@ -104,9 +219,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     const shoppingList = await prisma.shoppingList.findFirst({
       where: { id, userId: request.userId },
-      include: {
-        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
-      },
+      include: LIST_INCLUDE,
     });
 
     if (!shoppingList) {
@@ -116,14 +229,88 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     return shoppingList;
   });
 
+  // Estimator: one request returns the cheapest candidate per ingredient
+  // (store first, cheapest elsewhere as fallback) plus the capture prefill.
+  server.get("/shopping-lists/:id/estimate", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const shoppingList = await prisma.shoppingList.findFirst({
+      where: { id, userId: request.userId },
+      include: {
+        entries: {
+          include: { ingredient: { select: { name: true } } },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    });
+
+    if (!shoppingList) {
+      return reply.code(404).send({ error: "Shopping list not found" });
+    }
+
+    return buildEstimate(shoppingList);
+  });
+
+  // Completion writes the snapshot and one ledger estimate. Entries stay in
+  // place: the client's pantry merge + entry cleanup is unchanged.
+  server.post("/shopping-lists/:id/complete", async (request, reply) => {
+    const { id } = request.params as { id: string };
+
+    const shoppingList = await prisma.shoppingList.findFirst({
+      where: { id, userId: request.userId },
+      include: {
+        entries: {
+          include: { ingredient: { select: { name: true } } },
+        },
+      },
+    });
+
+    if (!shoppingList) {
+      return reply.code(404).send({ error: "Shopping list not found" });
+    }
+    if (shoppingList.completedAt) {
+      return reply.code(409).send({ error: "Shopping list already completed" });
+    }
+
+    const estimate = await buildEstimate(shoppingList);
+    const completedAt = new Date();
+
+    return prisma.$transaction(async (tx) => {
+      const completed = await tx.shoppingList.update({
+        where: { id, userId: request.userId },
+        data: {
+          completedAt,
+          estimatedTotalMinor: estimate.totalMinor,
+        },
+        include: LIST_INCLUDE,
+      });
+
+      // Nothing priced means nothing to record in the ledger; the snapshot
+      // stays null rather than pretending the trip cost zero.
+      if (estimate.currency && estimate.totalMinor != null) {
+        await tx.expense.create({
+          data: {
+            amountMinor: estimate.totalMinor,
+            currency: estimate.currency,
+            spentAt: completedAt,
+            source: "ESTIMATE",
+            supermarketId: shoppingList.supermarketId,
+            shoppingListId: id,
+            note: shoppingList.name,
+          },
+        });
+      }
+
+      return completed;
+    });
+  });
+
   server.post("/shopping-lists", async (request) => {
     const { name } = createShoppingListSchema.parse(request.body ?? {});
 
     return prisma.shoppingList.create({
       data: { userId: request.userId, name: name.trim() },
-      include: {
-        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
-      },
+      include: LIST_INCLUDE,
     });
   });
 
@@ -165,9 +352,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
           ? { supermarketId: nextSupermarketId }
           : {}),
       },
-      include: {
-        entries: { include: { ingredient: { include: INGREDIENT_INCLUDE } } },
-      },
+      include: LIST_INCLUDE,
     });
   });
 

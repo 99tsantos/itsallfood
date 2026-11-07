@@ -93,7 +93,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     createSheetOpen,
     submittingIngredient,
     setSubmittingIngredient,
-    createSheetTranslateY,
     resetCreateSheet,
     openCreateSheet,
   } = useIngredientCreateSheet();
@@ -670,7 +669,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         onSubmit={handleSubmitCreateIngredient}
         submitting={submittingIngredient}
         t={t}
-        sheetTranslateY={createSheetTranslateY}
       />
     </KeyboardAvoidingView>
   );

@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { BaseIngredient } from "./types";
+import type { BaseIngredient, Supermarket } from "./types";
 
 export type ShoppingListEntryIngredient = BaseIngredient;
 
@@ -20,12 +20,45 @@ export type ShoppingList = {
   name: string;
   /** Store this list is planned for (optional; pre-fills price capture UI). */
   supermarketId?: string | null;
+  supermarket?: Supermarket | null;
   /** Written once, when the list is completed. */
   completedAt?: string | null;
   /** Snapshot of the auto-estimated total at completion, in minor units. */
   estimatedTotalMinor?: number | null;
   createdAt: string;
   entries: ShoppingListEntry[];
+};
+
+export type ShoppingListEstimateCandidate = {
+  priceMinor: number;
+  currency: string;
+  supermarketId: string;
+  supermarketName: string | null;
+  packQty: number | null;
+  packUnit: string | null;
+  brand: string | null;
+  observedAt: string;
+};
+
+export type ShoppingListEstimateRow = {
+  entryId: string;
+  ingredientId: string;
+  ingredientName: string;
+  /** Cheapest current price: list store first, cheapest elsewhere as fallback. */
+  candidate: ShoppingListEstimateCandidate | null;
+  /** Latest observation, used to pre-fill the capture form. */
+  prefill: ShoppingListEstimateCandidate | null;
+};
+
+export type ShoppingListEstimate = {
+  shoppingListId: string;
+  supermarketId: string | null;
+  currency: string | null;
+  totalMinor: number | null;
+  pricedCount: number;
+  unpricedCount: number;
+  otherCurrencies: Array<{ currency: string; count: number }>;
+  rows: ShoppingListEstimateRow[];
 };
 
 export const getShoppingLists = async (): Promise<ShoppingList[]> =>
@@ -69,6 +102,21 @@ export const updateShoppingList = async (
 export const deleteShoppingList = async (id: string): Promise<void> =>
   request<void>(`/shopping-lists/${id}`, {
     method: "DELETE",
+  });
+
+// Cheapest current price per ingredient + honest total + capture prefill.
+export const getShoppingListEstimate = async (
+  id: string,
+): Promise<ShoppingListEstimate> =>
+  request<ShoppingListEstimate>(`/shopping-lists/${id}/estimate`);
+
+// Writes completedAt + estimatedTotalMinor + one ESTIMATE expense row.
+// A second completion returns 409 (callers treat it as a no-op).
+export const completeShoppingList = async (
+  id: string,
+): Promise<ShoppingList> =>
+  request<ShoppingList>(`/shopping-lists/${id}/complete`, {
+    method: "POST",
   });
 
 export const addIngredientToShoppingList = async (payload: {

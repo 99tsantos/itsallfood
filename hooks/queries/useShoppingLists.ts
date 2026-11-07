@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addIngredientToShoppingList,
+  completeShoppingList,
   createShoppingList,
   deleteShoppingList,
   deleteShoppingListEntry,
   getCurrentShoppingList,
+  getShoppingListEstimate,
   getShoppingLists,
   updateShoppingList,
   updateShoppingListEntry,
@@ -14,6 +16,7 @@ import {
 export const shoppingListKeys = {
   all: ["shopping-lists"] as const,
   current: ["shopping-lists", "current"] as const,
+  estimate: (id: string) => ["shopping-lists", "estimate", id] as const,
 };
 
 export function useShoppingListsQuery() {
@@ -27,6 +30,14 @@ export function useCurrentShoppingListQuery(defaultName: string) {
   return useQuery({
     queryKey: [...shoppingListKeys.current, defaultName],
     queryFn: () => getCurrentShoppingList(defaultName),
+  });
+}
+
+export function useShoppingListEstimate(id: string | null) {
+  return useQuery({
+    queryKey: shoppingListKeys.estimate(id ?? ""),
+    queryFn: () => getShoppingListEstimate(id as string),
+    enabled: Boolean(id),
   });
 }
 
@@ -60,6 +71,14 @@ export function useDeleteShoppingList() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteShoppingList,
+    onSuccess: () => invalidateShoppingLists(queryClient),
+  });
+}
+
+export function useCompleteShoppingList() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: completeShoppingList,
     onSuccess: () => invalidateShoppingLists(queryClient),
   });
 }

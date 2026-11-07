@@ -72,6 +72,26 @@ export async function supermarketsRoutes(server: FastifyInstance) {
   server.delete("/supermarkets/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
+    const supermarket = await prisma.supermarket.findFirst({
+      where: { id, userId: request.userId },
+    });
+    if (!supermarket) {
+      return reply.code(404).send({ error: "Supermarket not found" });
+    }
+
+    // Price observations are ledger evidence: deleting the store would orphan
+    // them, so report a readable 409 instead of a generic FK error.
+    const priceCount = await prisma.ingredientPrice.count({
+      where: { supermarketId: id },
+    });
+    if (priceCount > 0) {
+      return reply.code(409).send({
+        error: `this store has ${priceCount} logged ${
+          priceCount === 1 ? "price" : "prices"
+        }`,
+      });
+    }
+
     await prisma.supermarket.delete({
       where: { id, userId: request.userId },
     });

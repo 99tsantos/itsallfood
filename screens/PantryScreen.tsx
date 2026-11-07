@@ -84,7 +84,6 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     createSheetOpen,
     submittingIngredient,
     setSubmittingIngredient,
-    createSheetTranslateY,
     resetCreateSheet,
     openCreateSheet,
   } = useIngredientCreateSheet();
@@ -271,7 +270,6 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
         onSubmit={handleSubmitCreateIngredient}
         submitting={submittingIngredient}
         t={t}
-        sheetTranslateY={createSheetTranslateY}
       />
 
       {hasError && !loading ? (

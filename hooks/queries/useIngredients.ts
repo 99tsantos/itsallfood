@@ -10,6 +10,7 @@ import {
   type PriceObservationInput,
   updateIngredient,
 } from "../../apis/ingredients";
+import { shoppingListKeys } from "./useShoppingLists";
 
 export const ingredientKeys = {
   all: ["ingredients"] as const,
@@ -95,6 +96,8 @@ export function useLogPrice() {
       void queryClient.invalidateQueries({
         queryKey: ingredientKeys.prices(variables.ingredientId),
       });
+      // Shopping-list estimates derive from these observations.
+      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     },
   });
 }

@@ -1,8 +1,9 @@
 // PRICE_HIDDEN: only used by the hidden price form state.
 // import { useState } from "react";
 import {
-  Animated,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,8 +15,12 @@ import {
 import type { TranslationDictionary } from "../i18n";
 // PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
 // import { parsePriceInput } from "../lib/parsePrice";
+import type { PriceCurrency } from "../apis/ingredients";
 import { colors } from "../theme/colors";
 import CategoryCombobox from "./CategoryCombobox";
+import PriceCaptureEditor, {
+  type PriceCaptureInput,
+} from "./PriceCaptureEditor";
 // PRICE_HIDDEN: only used by the hidden price inputs.
 // import FormInput from "./FormInput";
 
@@ -78,7 +83,12 @@ type IngredientModalProps = {
   onSubmit: () => void;
   submitting?: boolean;
   t: TranslationDictionary;
-  sheetTranslateY?: Animated.Value;
+  /** Details mode only: inline price capture (shared client logPrice call). */
+  priceCapture?: {
+    currency: PriceCurrency;
+    saving?: boolean;
+    onSave: (input: PriceCaptureInput) => void;
+  };
 };
 
 export default function IngredientModal({
@@ -90,7 +100,7 @@ export default function IngredientModal({
   onSubmit,
   submitting = false,
   t,
-  sheetTranslateY = new Animated.Value(360),
+  priceCapture,
 }: IngredientModalProps) {
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
   // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
@@ -179,7 +189,7 @@ export default function IngredientModal({
 
   return (
     <Modal
-      animationType="none"
+      animationType="slide"
       transparent
       visible={visible}
       onRequestClose={onClose}
@@ -187,18 +197,18 @@ export default function IngredientModal({
       <View style={styles.modalContainer}>
         <Pressable style={styles.modalBackdrop} onPress={onClose} />
 
-        <Animated.View
-          style={[
-            styles.sheet,
-            { transform: [{ translateY: sheetTranslateY }] },
-          ]}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={20}
+          style={styles.sheetWrapper}
         >
-          <Pressable onPress={() => undefined}>
+          <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{title}</Text>
 
             <ScrollView
               contentContainerStyle={styles.form}
+              keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
               {isReadOnly ? (
@@ -216,6 +226,19 @@ export default function IngredientModal({
                       {form.category || "—"}
                     </Text>
                   </View>
+
+                  {priceCapture ? (
+                    <View style={styles.field}>
+                      <Text style={styles.label}>{t.shoppingList.logPrice}</Text>
+                      <PriceCaptureEditor
+                        t={t}
+                        currency={priceCapture.currency}
+                        saving={priceCapture.saving}
+                        showStorePicker
+                        onSave={priceCapture.onSave}
+                      />
+                    </View>
+                  ) : null}
 
                   {/* PRICE_HIDDEN: price/supermarket details hidden for now.
                   <View style={styles.field}>
@@ -353,8 +376,8 @@ export default function IngredientModal({
                 <Text style={styles.submitButtonText}>{submitLabel}</Text>
               </Pressable>
             )}
-          </Pressable>
-        </Animated.View>
+          </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -373,6 +396,9 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: colors.blackSoft,
   },
+  sheetWrapper: {
+    maxHeight: "85%",
+  },
   sheet: {
     backgroundColor: colors.offWhite,
     borderTopLeftRadius: 24,
@@ -380,7 +406,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 28,
-    maxHeight: "85%",
   },
   sheetHandle: {
     width: 48,
