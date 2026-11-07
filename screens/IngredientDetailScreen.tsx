@@ -1,0 +1,484 @@
+import { useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import type { IngredientPrice } from "../apis/ingredients";
+import ErrorState from "../components/ErrorState";
+import PriceCaptureEditor, {
+  type PriceCaptureInput,
+} from "../components/PriceCaptureEditor";
+import PriceHistoryChart from "../components/PriceHistoryChart";
+import {
+  useCurrentIngredientPricesQuery,
+  useIngredientPricesQuery,
+  useIngredientQuery,
+  useLogPrice,
+} from "../hooks/queries/useIngredients";
+import { useAppCurrency } from "../hooks/useAppCurrency";
+import type { TranslationDictionary } from "../i18n";
+import { formatRelativeShort } from "../lib/formatTime";
+import { formatMoney } from "../lib/money";
+import {
+  DEFAULT_PRICE_RANGE,
+  FAMILY_BASE_UNIT,
+  PRICE_RANGES,
+  buildChartSlots,
+  buildPriceSeries,
+  buildStoreComparisonRows,
+  dominantCurrency,
+  dominantUnitFamily,
+  latestObservations,
+  unitSeriesVisible,
+  type PriceRange,
+  type UnitFamily,
+} from "../lib/priceHistory";
+import { showApiError, showSuccess } from "../lib/toast";
+import { colors } from "../theme/colors";
+
+type Props = {
+  t: TranslationDictionary;
+  ingredientId: string;
+};
+
+export default function IngredientDetailScreen({ t, ingredientId }: Props) {
+  const { data: ingredient } = useIngredientQuery(ingredientId);
+  const { data: prices, isLoading, isError, refetch } = useIngredientPricesQuery(ingredientId);
+  const { data: currentPrices = [] } = useCurrentIngredientPricesQuery(
+    ingredientId,
+  );
+  const logPriceMutation = useLogPrice();
+  const { currency } = useAppCurrency();
+
+  const [range, setRange] = useState<PriceRange>(DEFAULT_PRICE_RANGE);
+  const [unitMode, setUnitMode] = useState(false);
+
+  const rangeLabels: Record<PriceRange, string> = {
+    "1M": t.ingredientHistory.range1m,
+    "3M": t.ingredientHistory.range3m,
+    "1Y": t.ingredientHistory.range1y,
+    ALL: t.ingredientHistory.rangeAll,
+  };
+
+  // One series per selection: dominant currency only, ascending by time.
+  const series = useMemo(
+    () => buildPriceSeries(prices ?? [], range),
+    [prices, range],
+  );
+  const family = useMemo(() => dominantUnitFamily(series.points), [series]);
+  const unitVisible = family !== null && unitSeriesVisible(series.points, family);
+  const effectiveUnitMode = unitVisible && unitMode && family !== null;
+  const chartPlan = useMemo(
+    () => buildChartSlots(series, effectiveUnitMode, family ?? "mass"),
+    [series, effectiveUnitMode, family],
+  );
+
+  // Store table: latest current observation per (store, pack, brand), stable
+  // against range selection — it uses the ingredient-wide dominant currency.
+  const tableCurrency = useMemo(
+    () => dominantCurrency(prices ?? []),
+    [prices],
+  );
+  const storeRows = useMemo(() => {
+    const tableRows = currentPrices.filter(
+      (row) => row.currency === tableCurrency,
+    );
+    return buildStoreComparisonRows(tableRows);
+  }, [currentPrices, tableCurrency]);
+
+  // Current rows logged in another currency are excluded from the table —
+  // counted, never FX-converted (same honesty rule as the estimator).
+  const storeExcludedCurrencies = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of currentPrices) {
+      if (row.currency !== tableCurrency) {
+        counts.set(row.currency, (counts.get(row.currency) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()].map(([rowCurrency, count]) => ({
+      currency: rowCurrency,
+      count,
+    }));
+  }, [currentPrices, tableCurrency]);
+
+  // Capture prefill: latest current observation captured in the preferred
+  // currency — a foreign-currency prefill is skipped (never reinterpret).
+  const captureInitial = useMemo(() => {
+    if (!currency || currentPrices.length === 0) return undefined;
+    const latest = currentPrices.find((row) => row.currency === currency);
+    if (!latest) return undefined;
+    return {
+      supermarketId: latest.supermarketId,
+      supermarketName: latest.supermarket?.name ?? null,
+      priceMinor: latest.priceMinor,
+      packQty: latest.packQty,
+      packUnit: latest.packUnit,
+      brand: latest.brand,
+    };
+  }, [currentPrices, currency]);
+
+  const recentObservations = useMemo(
+    () => latestObservations(prices ?? [], 20),
+    [prices],
+  );
+
+  const handleLogPrice = async (input: PriceCaptureInput) => {
+    try {
+      await logPriceMutation.mutateAsync({
+        ingredientId,
+        observation: input,
+      });
+      showSuccess(t.shoppingList.priceLogged);
+    } catch (error) {
+      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
+    }
+  };
+
+  const unitLabelFor = (unit: string | null): string =>
+    unit
+      ? (t.units as Record<string, string>)[unit] ?? unit
+      : "";
+
+  const unitPriceText = (
+    unitPrice: { value: number; family: UnitFamily },
+    currency: string,
+  ): string =>
+    t.ingredientHistory.unitPriceFormat
+      .replace("{value}", formatMoney(unitPrice.value, currency))
+      .replace("{unit}", FAMILY_BASE_UNIT[unitPrice.family]);
+
+  const packagingText = (price: IngredientPrice): string =>
+    price.packQty != null && price.packUnit
+      ? `${price.packQty}${unitLabelFor(price.packUnit)}`
+      : "";
+
+  const secondaryText = (parts: Array<string | null | undefined>): string =>
+    parts.filter((part) => part).join(" · ");
+
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={colors.vividOrange} />
+      </View>
+    );
+  }
+
+  if (isError) {
+    return (
+      <View style={styles.container}>
+        <ErrorState
+          message={t.common.errors.requestFailed}
+          retryLabel={t.common.errors.retry}
+          onRetry={() => void refetch()}
+        />
+      </View>
+    );
+  }
+
+  const priceCount = prices?.length ?? 0;
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {ingredient?.name ?? t.common.ingredientFallback}
+        </Text>
+        <Text style={styles.subtitle}>
+          {ingredient?.categoryRef?.name ?? ingredient?.category ??
+            t.common.uncategorized}
+        </Text>
+      </View>
+
+      {priceCount === 0 ? (
+        <Text style={styles.emptyText}>{t.ingredientHistory.emptyAll}</Text>
+      ) : null}
+
+      {priceCount > 0 ? (
+        <View style={styles.section}>
+          <View style={styles.chipRow}>
+            {/* Series toggle — only when the unit series shows honestly. */}
+            {unitVisible && family ? (
+              <>
+                <Chip
+                  label={t.ingredientHistory.absolutePrice}
+                  active={!effectiveUnitMode}
+                  onPress={() => setUnitMode(false)}
+                />
+                <Chip
+                  label={t.ingredientHistory.unitPriceToggle}
+                  active={effectiveUnitMode}
+                  onPress={() => setUnitMode(true)}
+                />
+              </>
+            ) : null}
+          </View>
+
+          <View style={styles.chipRow}>
+            {PRICE_RANGES.map((option) => (
+              <Chip
+                key={option}
+                label={rangeLabels[option]}
+                active={range === option}
+                onPress={() => setRange(option)}
+              />
+            ))}
+          </View>
+
+          <PriceHistoryChart plan={chartPlan} currency={chartPlan.currency} />
+
+          {series.points.length === 0 ? (
+            <Text style={styles.noteText}>
+              {t.ingredientHistory.emptyInRange}
+            </Text>
+          ) : null}
+          {series.otherCurrencies.map((other) => (
+            <Text key={other.currency} style={styles.noteText}>
+              {t.ingredientHistory.otherCurrencies
+                .replace("{count}", String(other.count))
+                .replace("{currency}", other.currency)}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
+      {storeRows.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            {t.ingredientHistory.storeComparison}
+          </Text>
+          {storeRows.map((row) => {
+            const packText = packagingText(row.price);
+            return (
+              <View key={row.price.id} style={styles.storeRow}>
+                <View style={styles.storeInfo}>
+                  <Text style={styles.storeName}>
+                    {row.price.supermarket?.name ?? "—"}
+                  </Text>
+                  <Text style={styles.secondary}>
+                    {secondaryText([
+                      row.price.brand,
+                      packText,
+                      t.ingredientHistory.seenSuffix.replace(
+                        "{when}",
+                        formatRelativeShort(row.price.observedAt),
+                      ),
+                    ])}
+                  </Text>
+                </View>
+                <Text style={styles.storeValue}>
+                  {row.unitPrice
+                    ? unitPriceText(row.unitPrice, row.price.currency)
+                    : formatMoney(row.price.priceMinor, row.price.currency)}
+                </Text>
+              </View>
+            );
+          })}
+          {storeExcludedCurrencies.map((other) => (
+            <Text key={other.currency} style={styles.noteText}>
+              {t.ingredientHistory.otherCurrencies
+                .replace("{count}", String(other.count))
+                .replace("{currency}", other.currency)}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
+      {recentObservations.length > 0 ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>
+            {t.ingredientHistory.observationsTitle}
+          </Text>
+          {recentObservations.map((price) => {
+            const promo = price.isPromo === true;
+            return (
+              <View key={price.id} style={styles.observationRow}>
+                <View style={styles.storeInfo}>
+                  <Text style={styles.storeName}>
+                    {price.supermarket?.name ?? "—"}
+                    {promo
+                      ? ` · ${t.ingredientHistory.promoTag}`
+                      : ""}
+                  </Text>
+                  <Text style={styles.secondary}>
+                    {secondaryText([
+                      price.brand,
+                      packagingText(price),
+                      t.ingredientHistory.seenSuffix.replace(
+                        "{when}",
+                        formatRelativeShort(price.observedAt),
+                      ),
+                    ])}
+                  </Text>
+                </View>
+                <Text
+                  style={[
+                    styles.storeValue,
+                    promo && styles.promoValue,
+                  ]}
+                >
+                  {formatMoney(price.priceMinor, price.currency)}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {currency ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t.shoppingList.logPrice}</Text>
+          <PriceCaptureEditor
+            t={t}
+            currency={currency}
+            initial={captureInitial}
+            showStorePicker
+            saving={logPriceMutation.isPending}
+            onSave={handleLogPrice}
+          />
+        </View>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+type ChipProps = {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+};
+
+function Chip({ label, active, onPress }: ChipProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, active && styles.chipActive]}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.offWhite,
+  },
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: colors.offWhite,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  header: {
+    marginBottom: 16,
+  },
+  title: {
+    fontSize: 26,
+    fontWeight: "700",
+    color: colors.darkNavy,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: colors.mutedGray,
+    marginTop: 4,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: colors.mutedGray,
+    marginBottom: 12,
+  },
+  section: {
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.darkNavy,
+    marginBottom: 10,
+  },
+  chipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 10,
+  },
+  chip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    backgroundColor: colors.white,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  chipActive: {
+    backgroundColor: colors.vividOrange,
+    borderColor: colors.vividOrange,
+  },
+  chipText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.mutedGray,
+  },
+  chipTextActive: {
+    color: colors.white,
+  },
+  noteText: {
+    fontSize: 12,
+    color: colors.mutedGray,
+    marginTop: 6,
+  },
+  storeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.dividerGray,
+  },
+  storeInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  storeName: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.darkNavy,
+  },
+  secondary: {
+    fontSize: 12,
+    color: colors.mutedGray,
+    marginTop: 2,
+  },
+  storeValue: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.darkNavy,
+  },
+  promoValue: {
+    color: colors.vividOrange,
+  },
+  observationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.dividerGray,
+  },
+});

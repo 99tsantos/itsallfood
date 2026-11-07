@@ -30,6 +30,7 @@ import {
 } from "../lib/ingredientForm";
 import { majorFromMinor } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
+import { useRouter } from "expo-router";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import { colors } from "../theme/colors";
 
@@ -51,6 +52,7 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
 });
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
+  const router = useRouter();
   const {
     data: ingredients = [],
     isLoading: loading,
@@ -130,6 +132,15 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setForm(toFormState(ingredient));
     setSheetMode("edit");
     setSheetOpen(true);
+  };
+
+  // The detail page owns the full price history; the details modal is the
+  // quick-edit/quick-capture surface and links out to it.
+  const handleOpenFullPage = () => {
+    const id = selectedIngredientId;
+    if (!id) return;
+    resetSheet();
+    router.push(`/ingredients/${id}`);
   };
 
   const handleLogPrice = async (input: PriceCaptureInput) => {
@@ -217,6 +228,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
               }
             : undefined
         }
+        onOpenFullPage={handleOpenFullPage}
       />
     </View>
   );

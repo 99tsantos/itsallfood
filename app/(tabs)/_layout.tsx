@@ -40,6 +40,7 @@ export default function TabLayout() {
           }}
         >
           <Tabs.Screen name="ingredients" />
+          <Tabs.Screen name="ingredients/[id]" options={{ href: null }} />
           <Tabs.Screen name="shopping-list" />
           <Tabs.Screen name="pantry" />
           <Tabs.Screen name="recipes" />

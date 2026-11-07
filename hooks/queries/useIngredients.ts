@@ -5,6 +5,7 @@ import {
   deleteIngredient,
   getIngredientById,
   getIngredientPrices,
+  getIngredientPricesCurrent,
   getIngredients,
   logPrice,
   type PriceObservationInput,
@@ -17,6 +18,8 @@ export const ingredientKeys = {
   detail: (id: string) => ["ingredients", id] as const,
   prices: (ingredientId: string) =>
     ["ingredient-prices", ingredientId] as const,
+  current: (ingredientId: string) =>
+    ["ingredient-prices-current", ingredientId] as const,
 };
 
 export function useIngredientsQuery() {
@@ -38,6 +41,14 @@ export function useIngredientPricesQuery(ingredientId: string) {
   return useQuery({
     queryKey: ingredientKeys.prices(ingredientId),
     queryFn: () => getIngredientPrices(ingredientId),
+    enabled: Boolean(ingredientId),
+  });
+}
+
+export function useCurrentIngredientPricesQuery(ingredientId: string) {
+  return useQuery({
+    queryKey: ingredientKeys.current(ingredientId),
+    queryFn: () => getIngredientPricesCurrent(ingredientId),
     enabled: Boolean(ingredientId),
   });
 }
@@ -95,6 +106,9 @@ export function useLogPrice() {
       void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
       void queryClient.invalidateQueries({
         queryKey: ingredientKeys.prices(variables.ingredientId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ingredientKeys.current(variables.ingredientId),
       });
       // Shopping-list estimates derive from these observations.
       void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });

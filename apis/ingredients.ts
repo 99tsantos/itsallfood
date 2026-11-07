@@ -57,6 +57,14 @@ export const getIngredientPrices = async (
 ): Promise<IngredientPrice[]> =>
   request<IngredientPrice[]>(`/ingredients/${ingredientId}/prices`);
 
+// Server-computed "current price": the latest observation per
+// (supermarket, pack, brand), derived by the shared backend helper
+// (lib/prices.ts) that also drives the shopping-list estimate.
+export const getIngredientPricesCurrent = async (
+  ingredientId: string,
+): Promise<IngredientPrice[]> =>
+  request<IngredientPrice[]>(`/ingredients/${ingredientId}/prices/current`);
+
 // Insert-only price logging, shared by every price capture entry point
 // (shopping-list row capture and "Log price" both call this one function).
 // The backend dedupes: a same-day identical observation returns the existing

@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
 
 import type { TranslationDictionary } from "../i18n";
 // PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
@@ -89,6 +90,8 @@ type IngredientModalProps = {
     saving?: boolean;
     onSave: (input: PriceCaptureInput) => void;
   };
+  /** Details mode only: navigates to the full ingredient history page. */
+  onOpenFullPage?: () => void;
 };
 
 export default function IngredientModal({
@@ -101,6 +104,7 @@ export default function IngredientModal({
   submitting = false,
   t,
   priceCapture,
+  onOpenFullPage,
 }: IngredientModalProps) {
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
   // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
@@ -226,6 +230,22 @@ export default function IngredientModal({
                       {form.category || "—"}
                     </Text>
                   </View>
+
+                  {onOpenFullPage ? (
+                    <Pressable
+                      onPress={onOpenFullPage}
+                      style={styles.fullPageLink}
+                    >
+                      <Text style={styles.fullPageLinkText}>
+                        {t.ingredientHistory.openFullPage}
+                      </Text>
+                      <MaterialIcons
+                        name="open-in-new"
+                        size={16}
+                        color={colors.vividOrange}
+                      />
+                    </Pressable>
+                  ) : null}
 
                   {priceCapture ? (
                     <View style={styles.field}>
@@ -438,6 +458,19 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.darkNavy,
     paddingVertical: 4,
+  },
+  fullPageLink: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 6,
+    marginBottom: 12,
+  },
+  fullPageLinkText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.vividOrange,
   },
   priceList: {
     borderWidth: 1,
