@@ -39,6 +39,7 @@ export type Recipe = {
   updatedAt?: string;
   categoryId?: string | null;
   category?: Category | null;
+  sourceUrl?: string | null;
   ingredients: RecipeIngredient[];
   steps: RecipeStep[];
   cookLogs?: CookLog[];
@@ -52,6 +53,30 @@ export type RecipeIngredientInput = {
   note?: string | null;
 };
 
+// Draft produced by the import parse/fetch endpoints. Ingredient rows carry
+// RAW NAMES — linking them to catalog ingredients happens in the review
+// screen, never server-side. `unit` is always null or a known unit; nothing
+// is guessed for the user.
+export type RecipeDraftIngredient = {
+  rawName: string;
+  quantity: number | null;
+  unit: string | null;
+  note: string | null;
+};
+
+export type RecipeDraft = {
+  title: string;
+  description: string | null;
+  imageUrl: string | null;
+  prepTimeMin: number | null;
+  cookTimeMin: number | null;
+  servings: number | null;
+  sourceUrl: string | null;
+  steps: string[];
+  ingredients: RecipeDraftIngredient[];
+  warnings: string[];
+};
+
 export const getRecipes = async (): Promise<Recipe[]> =>
   request<Recipe[]>("/recipes");
 
@@ -62,6 +87,8 @@ export const createRecipe = async (payload: {
   title: string;
   description?: string;
   imageUrl?: string;
+  // Import provenance, written by the import confirm flow only.
+  sourceUrl?: string;
   prepTimeMin?: number;
   cookTimeMin?: number;
   servings?: number;
@@ -96,6 +123,22 @@ export const updateRecipe = async (
 export const deleteRecipe = async (id: string): Promise<void> =>
   request<void>(`/recipes/${id}`, {
     method: "DELETE",
+  });
+
+// Import: both endpoints only PARSE. Server-side fetch is slow (8s budget) —
+// allow a longer client timeout than the default 10s.
+export const parseRecipeDraft = async (text: string): Promise<RecipeDraft> =>
+  request<RecipeDraft>("/recipes/import/parse", {
+    method: "POST",
+    body: JSON.stringify({ text }),
+    timeoutMs: 20_000,
+  });
+
+export const fetchRecipeDraft = async (url: string): Promise<RecipeDraft> =>
+  request<RecipeDraft>("/recipes/import/url", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+    timeoutMs: 30_000,
   });
 
 export const logCook = async (recipeId: string): Promise<CookLog> =>

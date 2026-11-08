@@ -222,9 +222,18 @@ export default function RecipesScreen({ t }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>{t.screenTitles.recipes}</Text>
-        <Pressable onPress={() => router.push("/recipes/new")} style={styles.addButton}>
-          <MaterialIcons name="add" size={24} color={colors.white} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={() => router.push("/recipes/import")}
+            style={styles.importButton}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          >
+            <MaterialIcons name="download" size={22} color={colors.darkNavy} />
+          </Pressable>
+          <Pressable onPress={() => router.push("/recipes/new")} style={styles.addButton}>
+            <MaterialIcons name="add" size={24} color={colors.white} />
+          </Pressable>
+        </View>
       </View>
 
       {recipesError ? (
@@ -358,6 +367,21 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     backgroundColor: colors.vividOrange,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  importButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
     alignItems: "center",
     justifyContent: "center",
   },

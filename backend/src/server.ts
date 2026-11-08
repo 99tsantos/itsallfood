@@ -14,6 +14,7 @@ import {
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
 import { recipesRoutes } from "./routes/recipes.js";
+import { importRecipesRoutes } from "./routes/importRecipes.js";
 import { shoppingListRoutes } from "./routes/shoppingLists.js";
 import { supermarketsRoutes } from "./routes/supermarkets.js";
 
@@ -176,6 +177,7 @@ await server.register(ingredientsRoutes);
 await server.register(pantryRoutes);
 await server.register(shoppingListRoutes);
 await server.register(recipesRoutes);
+await server.register(importRecipesRoutes);
 await server.register(categoriesRoutes);
 await server.register(supermarketsRoutes);
 

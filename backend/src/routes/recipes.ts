@@ -53,6 +53,9 @@ const createRecipeSchema = z.object({
   title: z.string().trim().min(1).max(150),
   description: z.string().trim().max(1000).nullish(),
   imageUrl: z.string().trim().url().max(2000).nullish(),
+  // Import provenance: written by the import confirm flow, kept nullable
+  // everywhere else ("adapted from" UI is later work).
+  sourceUrl: z.string().trim().url().max(2000).nullish(),
   prepTimeMin: z.number().int().positive().nullish(),
   cookTimeMin: z.number().int().positive().nullish(),
   servings: z.number().int().positive().default(2),
@@ -186,6 +189,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       title,
       description,
       imageUrl,
+      sourceUrl,
       prepTimeMin,
       cookTimeMin,
       servings,
@@ -221,6 +225,7 @@ export async function recipesRoutes(server: FastifyInstance) {
         title: title.trim(),
         description: description?.trim() || null,
         imageUrl: imageUrl?.trim() || null,
+        sourceUrl: sourceUrl?.trim() || null,
         prepTimeMin: prepTimeMin ?? null,
         cookTimeMin: cookTimeMin ?? null,
         servings: servings ?? 2,
@@ -245,6 +250,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       title,
       description,
       imageUrl,
+      sourceUrl,
       prepTimeMin,
       cookTimeMin,
       servings,
@@ -293,6 +299,10 @@ export async function recipesRoutes(server: FastifyInstance) {
           imageUrl === undefined
             ? existingRecipe.imageUrl
             : imageUrl?.trim() || null,
+        sourceUrl:
+          sourceUrl === undefined
+            ? existingRecipe.sourceUrl
+            : sourceUrl?.trim() || null,
         prepTimeMin:
           prepTimeMin === undefined
             ? existingRecipe.prepTimeMin

@@ -5,9 +5,11 @@ import {
   createRecipe,
   deleteRecipe,
   deleteRecipeIngredient,
+  fetchRecipeDraft,
   getRecipeById,
   getRecipes,
   logCook,
+  parseRecipeDraft,
   updateRecipe,
   updateRecipeIngredient,
 } from "../../apis/recipes";
@@ -123,5 +125,19 @@ export function useDeleteRecipeIngredient() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: recipeKeys.all });
     },
+  });
+}
+
+// Import helpers: parse/fetch only produce drafts (no cache to invalidate;
+// the confirm flow's useCreateRecipe invalidates the recipe list itself).
+export function useParseRecipeDraft() {
+  return useMutation({
+    mutationFn: (text: string) => parseRecipeDraft(text),
+  });
+}
+
+export function useImportRecipeFromUrl() {
+  return useMutation({
+    mutationFn: (url: string) => fetchRecipeDraft(url),
   });
 }

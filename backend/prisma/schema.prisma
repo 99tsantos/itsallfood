@@ -218,6 +218,10 @@ model Recipe {
   categoryId String? // NEW: FK to Category
   category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
+  // Where the recipe was imported from (Phase 3 URL import). Written silently
+  // by the import confirm flow; "adapted from" display is later work.
+  sourceUrl  String?
+
   ingredients RecipeIngredient[]
   steps       RecipeStep[] // NEW: replaces old instructions string
   cookLogs    CookLog[]
