@@ -197,21 +197,60 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         ? defaultName.trim()
         : "Shopping List";
 
-    // Oldest wins so concurrent first-loads converge on one canonical list.
-    const existing = await prisma.shoppingList.findFirst({
-      where: { userId: request.userId },
+    const current = await prisma.shoppingList.findFirst({
+      where: { userId: request.userId, currentMarker: true },
       include: LIST_INCLUDE,
-      orderBy: { createdAt: "asc" },
     });
+    if (current) return current;
 
-    if (existing) {
-      return existing;
+    // Preserve the prior oldest-list behavior if the canonical list was
+    // deleted, and claim it atomically so concurrent requests converge.
+    const oldest = await prisma.shoppingList.findFirst({
+      where: { userId: request.userId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    if (oldest) {
+      await prisma.shoppingList.updateMany({
+        where: {
+          id: oldest.id,
+          userId: request.userId,
+          currentMarker: null,
+        },
+        data: { currentMarker: true },
+      });
+
+      const claimed = await prisma.shoppingList.findFirst({
+        where: { userId: request.userId, currentMarker: true },
+        include: LIST_INCLUDE,
+      });
+      if (claimed) return claimed;
     }
 
-    return prisma.shoppingList.create({
-      data: { userId: request.userId, name },
-      include: LIST_INCLUDE,
-    });
+    try {
+      return await prisma.shoppingList.create({
+        data: {
+          userId: request.userId,
+          name,
+          currentMarker: true,
+        },
+        include: LIST_INCLUDE,
+      });
+    } catch (error) {
+      // The unique marker arbitrates simultaneous first requests. Return the
+      // winner instead of turning the losing request into a 409.
+      if (
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "P2002"
+      ) {
+        const winner = await prisma.shoppingList.findFirst({
+          where: { userId: request.userId, currentMarker: true },
+          include: LIST_INCLUDE,
+        });
+        if (winner) return winner;
+      }
+      throw error;
+    }
   });
 
   server.get("/shopping-lists/:id", async (request, reply) => {
@@ -275,15 +314,23 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     const estimate = await buildEstimate(shoppingList);
     const completedAt = new Date();
 
-    return prisma.$transaction(async (tx) => {
-      const completed = await tx.shoppingList.update({
-        where: { id, userId: request.userId },
+    const completed = await prisma.$transaction(async (tx) => {
+      // Claim completion only while the row is still incomplete. PostgreSQL
+      // rechecks this predicate after waiting on another concurrent updater.
+      const claim = await tx.shoppingList.updateMany({
+        where: { id, userId: request.userId, completedAt: null },
         data: {
           completedAt,
           estimatedTotalMinor: estimate.totalMinor,
         },
+      });
+      if (claim.count === 0) return null;
+
+      const completed = await tx.shoppingList.findFirst({
+        where: { id, userId: request.userId },
         include: LIST_INCLUDE,
       });
+      if (!completed) return null;
 
       // Nothing priced means nothing to record in the ledger; the snapshot
       // stays null rather than pretending the trip cost zero.
@@ -304,6 +351,10 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
       return completed;
     });
+    if (!completed) {
+      return reply.code(409).send({ error: "Shopping list already completed" });
+    }
+    return completed;
   });
 
   server.post("/shopping-lists", async (request) => {
@@ -337,8 +388,8 @@ export async function shoppingListRoutes(server: FastifyInstance) {
           ? null
           : supermarketId.trim();
     if (nextSupermarketId) {
-      const supermarket = await prisma.supermarket.findUnique({
-        where: { id: nextSupermarketId },
+      const supermarket = await prisma.supermarket.findFirst({
+        where: { id: nextSupermarketId, userId: request.userId },
       });
       if (!supermarket) {
         return reply.code(400).send({ error: "Invalid supermarket" });

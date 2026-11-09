@@ -40,8 +40,6 @@ const updateExpenseSchema = z
     { message: "nothing to update" },
   );
 
-const MONTHLY_ROW_LIMIT = 500;
-
 // Names only: the ledger shows "what and where", never recipe-style detail.
 const EXPENSE_INCLUDE = {
   ingredient: { select: { name: true } },
@@ -62,29 +60,30 @@ export async function expenseRoutes(server: FastifyInstance) {
     const { month } = listExpensesQuerySchema.parse(request.query ?? {});
     const { start, end } = monthRange(month);
 
-    const rows = await prisma.expense.findMany({
-      where: {
-        userId: request.userId,
-        spentAt: { gte: start, lt: end },
-      },
-      include: EXPENSE_INCLUDE,
-      orderBy: { spentAt: "desc" },
-      take: MONTHLY_ROW_LIMIT,
-    });
-
-    // Honest totals: one sum per currency, never FX-converted.
-    const totalsByCurrency = new Map<string, number>();
-    for (const row of rows) {
-      totalsByCurrency.set(
-        row.currency,
-        (totalsByCurrency.get(row.currency) ?? 0) + row.amountMinor,
-      );
-    }
+    const where = {
+      userId: request.userId,
+      spentAt: { gte: start, lt: end },
+    };
+    const [rows, totalsByCurrency] = await Promise.all([
+      prisma.expense.findMany({
+        where,
+        include: EXPENSE_INCLUDE,
+        orderBy: { spentAt: "desc" },
+      }),
+      prisma.expense.groupBy({
+        by: ["currency"],
+        where,
+        _sum: { amountMinor: true },
+      }),
+    ]);
 
     return {
       month,
-      totals: [...totalsByCurrency.entries()]
-        .map(([currency, totalMinor]) => ({ currency, totalMinor }))
+      totals: totalsByCurrency
+        .map(({ currency, _sum }) => ({
+          currency,
+          totalMinor: _sum.amountMinor ?? 0,
+        }))
         .sort((a, b) => a.currency.localeCompare(b.currency)),
       rows,
     };

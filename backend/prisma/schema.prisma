@@ -103,6 +103,9 @@ model ShoppingList {
   userId    String
   name      String
   createdAt DateTime @default(now())
+  // Only the canonical /current list is true; null keeps normal lists out of
+  // the per-user unique slot while allowing the current list to be replaced.
+  currentMarker Boolean?
   // The store this list is planned for. Optional; pre-fills price capture and
   // defines "total at this store" for the estimator (Phase 1).
   supermarketId       String?
@@ -115,6 +118,7 @@ model ShoppingList {
   entries     ShoppingListEntry[]
   expenses    Expense[]
 
+  @@unique([userId, currentMarker])
   @@index([userId])
   @@index([supermarketId])
 }
