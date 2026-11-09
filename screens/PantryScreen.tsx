@@ -29,9 +29,7 @@ import InventoryEntryRow from "../components/InventoryEntryRow";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
-import StapleEditor, {
-  type StapleSettings,
-} from "../components/StapleEditor";
+import StapleEditor, { type StapleSettings } from "../components/StapleEditor";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
@@ -286,11 +284,10 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
         loading={loading}
         emptyText={t.pantry.emptyState}
         renderItem={(entry) => {
-          const quantityText = formatEntryQuantity(
-            entry.quantity,
-            entry.unit,
-            { qb: t.units.qb, times: t.units.times },
-          );
+          const quantityText = formatEntryQuantity(entry.quantity, entry.unit, {
+            qb: t.units.qb,
+            times: t.units.times,
+          });
           const categoryText =
             entry.ingredient?.categoryRef?.name ??
             entry.ingredient?.category ??
@@ -317,9 +314,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                           color={colors.darkNavy}
                         />
                       </Pressable>
-                      <Text style={styles.quantityValue}>
-                        {quantityText}
-                      </Text>
+                      <Text style={styles.quantityValue}>{quantityText}</Text>
                       <Pressable
                         onPress={() => handleAdjustQuantity(entry, 1)}
                         hitSlop={8}
@@ -334,9 +329,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                     </View>
                   ) : (
                     <Pressable
-                      onPress={() =>
-                        setExpandedId(expanded ? null : entry.id)
-                      }
+                      onPress={() => setExpandedId(expanded ? null : entry.id)}
                       style={styles.haveBadge}
                     >
                       <Text style={styles.haveBadgeText}>
@@ -394,10 +387,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
         visible={stapleLowIngredient !== null}
         message={
           stapleLowIngredient
-            ? t.pantry.stapleLow.replace(
-                "{name}",
-                stapleLowIngredient.name,
-              )
+            ? t.pantry.stapleLow.replace("{name}", stapleLowIngredient.name)
             : ""
         }
         cancelLabel={t.common.cancel}

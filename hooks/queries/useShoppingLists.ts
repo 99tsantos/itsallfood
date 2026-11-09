@@ -41,7 +41,9 @@ export function useShoppingListEstimate(id: string | null) {
   });
 }
 
-function invalidateShoppingLists(queryClient: ReturnType<typeof useQueryClient>) {
+function invalidateShoppingLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
   void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
 }
 

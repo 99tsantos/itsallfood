@@ -18,10 +18,7 @@ const PROMO_DOT_SIZE = 11;
 // vertices of the headline trend line).
 const PromoDot = () => (
   <View
-    style={[
-      styles.promoDot,
-      { width: PROMO_DOT_SIZE, height: PROMO_DOT_SIZE },
-    ]}
+    style={[styles.promoDot, { width: PROMO_DOT_SIZE, height: PROMO_DOT_SIZE }]}
   />
 );
 
@@ -93,7 +90,9 @@ export default function PriceHistoryChart({
         yAxisLabelWidth={44}
         yAxisTextStyle={styles.yAxisText}
         rulesColor={colors.dividerGray}
-        formatYLabel={(label) => formatMoney(Math.round(Number(label)), currency)}
+        formatYLabel={(label) =>
+          formatMoney(Math.round(Number(label)), currency)
+        }
         xAxisThickness={0}
         initialSpacing={24}
         endSpacing={24}

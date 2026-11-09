@@ -18,10 +18,7 @@ const MAX_POINTS = 20;
 
 const PromoDot = () => (
   <View
-    style={[
-      styles.promoDot,
-      { width: PROMO_DOT_SIZE, height: PROMO_DOT_SIZE },
-    ]}
+    style={[styles.promoDot, { width: PROMO_DOT_SIZE, height: PROMO_DOT_SIZE }]}
   />
 );
 

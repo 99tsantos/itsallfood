@@ -48,10 +48,14 @@ type Props = {
 
 export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const { data: ingredient } = useIngredientQuery(ingredientId);
-  const { data: prices, isLoading, isError, refetch } = useIngredientPricesQuery(ingredientId);
-  const { data: currentPrices = [] } = useCurrentIngredientPricesQuery(
-    ingredientId,
-  );
+  const {
+    data: prices,
+    isLoading,
+    isError,
+    refetch,
+  } = useIngredientPricesQuery(ingredientId);
+  const { data: currentPrices = [] } =
+    useCurrentIngredientPricesQuery(ingredientId);
   const logPriceMutation = useLogPrice();
   const { currency } = useAppCurrency();
 
@@ -71,7 +75,8 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     [prices, range],
   );
   const family = useMemo(() => dominantUnitFamily(series.points), [series]);
-  const unitVisible = family !== null && unitSeriesVisible(series.points, family);
+  const unitVisible =
+    family !== null && unitSeriesVisible(series.points, family);
   const effectiveUnitMode = unitVisible && unitMode && family !== null;
   const chartPlan = useMemo(
     () => buildChartSlots(series, effectiveUnitMode, family ?? "mass"),
@@ -80,10 +85,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
 
   // Store table: latest current observation per (store, pack, brand), stable
   // against range selection — it uses the ingredient-wide dominant currency.
-  const tableCurrency = useMemo(
-    () => dominantCurrency(prices ?? []),
-    [prices],
-  );
+  const tableCurrency = useMemo(() => dominantCurrency(prices ?? []), [prices]);
   const storeRows = useMemo(() => {
     const tableRows = currentPrices.filter(
       (row) => row.currency === tableCurrency,
@@ -141,9 +143,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   };
 
   const unitLabelFor = (unit: string | null): string =>
-    unit
-      ? (t.units as Record<string, string>)[unit] ?? unit
-      : "";
+    unit ? ((t.units as Record<string, string>)[unit] ?? unit) : "";
 
   const unitPriceText = (
     unitPrice: { value: number; family: UnitFamily },
@@ -184,16 +184,14 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const priceCount = prices?.length ?? 0;
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Text style={styles.title}>
           {ingredient?.name ?? t.common.ingredientFallback}
         </Text>
         <Text style={styles.subtitle}>
-          {ingredient?.categoryRef?.name ?? ingredient?.category ??
+          {ingredient?.categoryRef?.name ??
+            ingredient?.category ??
             t.common.uncategorized}
         </Text>
       </View>
@@ -304,9 +302,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                 <View style={styles.storeInfo}>
                   <Text style={styles.storeName}>
                     {price.supermarket?.name ?? "—"}
-                    {promo
-                      ? ` · ${t.ingredientHistory.promoTag}`
-                      : ""}
+                    {promo ? ` · ${t.ingredientHistory.promoTag}` : ""}
                   </Text>
                   <Text style={styles.secondary}>
                     {secondaryText([
@@ -319,12 +315,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                     ])}
                   </Text>
                 </View>
-                <Text
-                  style={[
-                    styles.storeValue,
-                    promo && styles.promoValue,
-                  ]}
-                >
+                <Text style={[styles.storeValue, promo && styles.promoValue]}>
                   {formatMoney(price.priceMinor, price.currency)}
                 </Text>
               </View>

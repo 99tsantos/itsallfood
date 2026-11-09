@@ -78,7 +78,14 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [steps, setSteps] = useState<StepInput[]>([{ text: "" }]);
   const [recipeIngredients, setRecipeIngredients] = useState<IngredientRow[]>([
-    { key: "row-0", ingredientId: null, name: "", unit: null, quantity: "", note: "" },
+    {
+      key: "row-0",
+      ingredientId: null,
+      name: "",
+      unit: null,
+      quantity: "",
+      note: "",
+    },
   ]);
   const [pendingIngredientRowKey, setPendingIngredientRowKey] = useState<
     string | null
@@ -131,7 +138,16 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     setRecipeIngredients(
       loadedIngredients.length > 0
         ? loadedIngredients
-        : [{ key: "row-0", ingredientId: null, name: "", unit: null, quantity: "", note: "" }],
+        : [
+            {
+              key: "row-0",
+              ingredientId: null,
+              name: "",
+              unit: null,
+              quantity: "",
+              note: "",
+            },
+          ],
     );
     nextIngredientRowKey.current = loadedIngredients.length + 1;
     setLoading(false);
@@ -230,8 +246,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     } catch (error) {
       const existingIngredient = ingredientCatalog.find(
         (ingredient) =>
-          normalizeName(ingredient.name) ===
-          normalizeName(createForm.name),
+          normalizeName(ingredient.name) === normalizeName(createForm.name),
       );
 
       if (existingIngredient) {
@@ -280,9 +295,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           const trimmed = row.quantity.trim();
           return {
             ingredientId: row.ingredientId as string,
-            quantity: trimmed
-              ? Number(trimmed.replace(",", "."))
-              : null,
+            quantity: trimmed ? Number(trimmed.replace(",", ".")) : null,
             unit: row.unit,
             note: row.note.trim() || null,
           };

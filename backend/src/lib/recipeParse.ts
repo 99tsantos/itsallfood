@@ -57,8 +57,30 @@ type UnitAlias = {
 };
 
 const UNIT_ALIASES: UnitAlias[] = [
-  { keys: ["colher de sopa", "colheres de sopa", "colher sopa", "colheres sopa", "c sopa", "cs"], unit: "tbsp", factor: 1 },
-  { keys: ["colher de cha", "colheres de cha", "colher cha", "colheres cha", "c cha", "cc"], unit: "tsp", factor: 1 },
+  {
+    keys: [
+      "colher de sopa",
+      "colheres de sopa",
+      "colher sopa",
+      "colheres sopa",
+      "c sopa",
+      "cs",
+    ],
+    unit: "tbsp",
+    factor: 1,
+  },
+  {
+    keys: [
+      "colher de cha",
+      "colheres de cha",
+      "colher cha",
+      "colheres cha",
+      "c cha",
+      "cc",
+    ],
+    unit: "tsp",
+    factor: 1,
+  },
   { keys: ["dl", "decilitro", "decilitros"], unit: "ml", factor: 100 },
   { keys: ["unidade", "unidades"], unit: "pc", factor: 1 },
   { keys: ["lata", "latas"], unit: "can", factor: 1 },
@@ -69,7 +91,11 @@ const UNIT_ALIASES: UnitAlias[] = [
   // English plurals of the known units (singulars hit UNIT_LIST directly).
   { keys: ["grams", "grammes", "grama", "gramas"], unit: "g", factor: 1 },
   { keys: ["kilogram", "quilograma", "quilogramas"], unit: "kg", factor: 1 },
-  { keys: ["milliliters", "millilitres", "mililitro", "mililitros"], unit: "ml", factor: 1 },
+  {
+    keys: ["milliliters", "millilitres", "mililitro", "mililitros"],
+    unit: "ml",
+    factor: 1,
+  },
   { keys: ["liters", "litres", "litro", "litros"], unit: "L", factor: 1 },
   { keys: ["tablespoons", "tablespoon"], unit: "tbsp", factor: 1 },
   { keys: ["teaspoons", "teaspoon"], unit: "tsp", factor: 1 },
@@ -105,12 +131,30 @@ const STEP_HEADINGS = [
 // Fold lowercase + strip accents, preserving string length 1:1 so match
 // offsets found on the folded string are valid cuts on the original text.
 const FOLD_MAP: Record<string, string> = {
-  á: "a", à: "a", â: "a", ã: "a", ä: "a",
-  é: "e", è: "e", ê: "e", ë: "e",
-  í: "i", ì: "i", î: "i", ï: "i",
-  ó: "o", ò: "o", ô: "o", õ: "o", ö: "o",
-  ú: "u", ù: "u", û: "u", ü: "u",
-  ç: "c", ñ: "n",
+  á: "a",
+  à: "a",
+  â: "a",
+  ã: "a",
+  ä: "a",
+  é: "e",
+  è: "e",
+  ê: "e",
+  ë: "e",
+  í: "i",
+  ì: "i",
+  î: "i",
+  ï: "i",
+  ó: "o",
+  ò: "o",
+  ô: "o",
+  õ: "o",
+  ö: "o",
+  ú: "u",
+  ù: "u",
+  û: "u",
+  ü: "u",
+  ç: "c",
+  ñ: "n",
 };
 
 export const foldAsciiSafe = (value: string): string =>
@@ -179,10 +223,16 @@ const matchUnitToken = (
   for (const alias of UNIT_ALIASES) {
     for (const rawKey of alias.keys) {
       const key = foldAsciiSafe(rawKey).replace(/\./g, " ");
-      const pattern = new RegExp(`^${key.replace(/ /g, "[ .]+")}(?:\\b|[ .]|$)`);
+      const pattern = new RegExp(
+        `^${key.replace(/ /g, "[ .]+")}(?:\\b|[ .]|$)`,
+      );
       const match = pattern.exec(foldedForMatch);
       if (match) {
-        return { length: match[0].length, unit: alias.unit, factor: alias.factor };
+        return {
+          length: match[0].length,
+          unit: alias.unit,
+          factor: alias.factor,
+        };
       }
     }
   }
@@ -222,7 +272,10 @@ const stripOneConnective = (value: string): string =>
 // One-line ingredient lexer: used for pasted lines AND for JSON-LD /
 // microdata entries (recipeFeeders.ts), which also arrive as "230 g flour"
 // style strings. Exported as the single definition.
-export const parseIngredientLine = (line: string): RecipeDraftIngredient | null => {  const cleaned = line
+export const parseIngredientLine = (
+  line: string,
+): RecipeDraftIngredient | null => {
+  const cleaned = line
     .replace(/^[-*•–—+]+\s*/, "")
     .replace(/^\d+[.)]\s+/, "")
     .trim();
@@ -272,7 +325,9 @@ const mergeIngredient = (
     return;
   }
   if (next.note) {
-    existing.note = existing.note ? `${existing.note}; ${next.note}` : next.note;
+    existing.note = existing.note
+      ? `${existing.note}; ${next.note}`
+      : next.note;
   }
 };
 
@@ -296,7 +351,11 @@ export const parsePastedRecipe = (
   let sawStepHeading = false;
 
   for (const line of lines) {
-    if (!sawIngredientHeading && !sawStepHeading && isHeading(line, INGREDIENT_HEADINGS)) {
+    if (
+      !sawIngredientHeading &&
+      !sawStepHeading &&
+      isHeading(line, INGREDIENT_HEADINGS)
+    ) {
       sawIngredientHeading = true;
       continue;
     }

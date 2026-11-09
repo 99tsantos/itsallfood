@@ -32,7 +32,7 @@ const FAMILY_BY_UNIT: Partial<Record<string, UnitFamily>> = {
 
 export const unitFamily = (
   packUnit: string | null | undefined,
-): UnitFamily | null => (packUnit ? FAMILY_BY_UNIT[packUnit] ?? null : null);
+): UnitFamily | null => (packUnit ? (FAMILY_BY_UNIT[packUnit] ?? null) : null);
 
 // Price per kg / per L for one observation: null when the pack doesn't
 // convert (no pack, or a unit outside the two families above).
@@ -51,7 +51,10 @@ export const unitPriceMinor = (
 
 // Start of the window shown for a range selection (null = everything).
 // Calendar-accurate: 1M/3M/1Y go back by months/years, not fixed day counts.
-export const rangeStart = (range: PriceRange, now = new Date()): Date | null => {
+export const rangeStart = (
+  range: PriceRange,
+  now = new Date(),
+): Date | null => {
   const start = new Date(now);
   switch (range) {
     case "1M":
@@ -237,7 +240,7 @@ export const buildChartSlots = (
   const meta = plotted.map((point) => {
     const promo = isPromoObservation(point.observation);
     const ownValue = unitMode
-      ? point.unitPrice?.value ?? null
+      ? (point.unitPrice?.value ?? null)
       : point.priceMinor;
     return {
       isTrend: !promo && ownValue != null,
@@ -270,8 +273,8 @@ export const buildChartSlots = (
   const slots: ChartSlot[] = meta.map((entry, i) => ({
     value: entry.isTrend
       ? (entry.ownValue as number)
-      : previous[i] ?? next[i] ?? 0,
-    promoValue: entry.promo ? entry.ownValue ?? null : null,
+      : (previous[i] ?? next[i] ?? 0),
+    promoValue: entry.promo ? (entry.ownValue ?? null) : null,
   }));
 
   return {
@@ -292,7 +295,11 @@ export type StorePriceRow = {
 };
 
 const familyRank = (row: StorePriceRow): number =>
-  row.unitPrice?.family === "mass" ? 0 : row.unitPrice?.family === "volume" ? 1 : 2;
+  row.unitPrice?.family === "mass"
+    ? 0
+    : row.unitPrice?.family === "volume"
+      ? 1
+      : 2;
 
 export const buildStoreComparisonRows = (
   current: IngredientPrice[],

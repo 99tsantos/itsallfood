@@ -157,7 +157,11 @@ export const addIngredientToRecipe = async (
 
 export const updateRecipeIngredient = async (
   id: string,
-  payload: { quantity?: number | null; unit?: string | null; note?: string | null },
+  payload: {
+    quantity?: number | null;
+    unit?: string | null;
+    note?: string | null;
+  },
 ): Promise<RecipeIngredient> =>
   request<RecipeIngredient>(`/recipe-ingredients/${id}`, {
     method: "PATCH",

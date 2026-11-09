@@ -1,0 +1,579 @@
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useMemo, useState } from "react";
+import {
+  Pressable,
+  SectionList,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import type { Expense } from "../apis/expenses";
+import type { Ingredient } from "../apis/ingredients";
+import type { Supermarket } from "../apis/types";
+import ConfirmDialog from "../components/ConfirmDialog";
+import ErrorState from "../components/ErrorState";
+import IngredientTypeahead from "../components/IngredientTypeahead";
+import SupermarketCombobox from "../components/SupermarketCombobox";
+import {
+  useCreateIngredient,
+  useIngredientsQuery,
+} from "../hooks/queries/useIngredients";
+import {
+  useCreateExpense,
+  useDeleteExpense,
+  useExpensesQuery,
+} from "../hooks/queries/useExpenses";
+import { useAppCurrency } from "../hooks/useAppCurrency";
+import type { TranslationDictionary } from "../i18n";
+import { formatMoney } from "../lib/money";
+import { parsePriceInput } from "../lib/parsePrice";
+import { showApiError, showSuccess } from "../lib/toast";
+import { colors } from "../theme/colors";
+
+// "YYYY-MM" month keys keep the ledger windows aligned with the API's
+// month-range query parameter; day keys group the rows per calendar day.
+const pad2 = (value: number) => String(value).padStart(2, "0");
+const monthKey = (date: Date) =>
+  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`;
+const dayKey = (date: Date) =>
+  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
+const shiftMonth = (month: string, delta: number) => {
+  const [year, monthIndex] = month.split("-").map(Number);
+  const date = new Date(year, monthIndex - 1 + delta, 1);
+  return monthKey(date);
+};
+
+const formatMonthLabel = (month: string) => {
+  const [year, monthIndex] = month.split("-").map(Number);
+  return new Date(year, monthIndex - 1, 1).toLocaleDateString(undefined, {
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const formatDayLabel = (key: string) => {
+  const [year, monthIndex, day] = key.split("-").map(Number);
+  return new Date(year, monthIndex - 1, day).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+};
+
+export default function ExpenseLedgerScreen({
+  t,
+}: {
+  t: TranslationDictionary;
+}) {
+  const { currency } = useAppCurrency();
+  const createIngredientMutation = useCreateIngredient();
+  const createExpenseMutation = useCreateExpense();
+  const deleteExpenseMutation = useDeleteExpense();
+
+  const [month, setMonth] = useState(monthKey(new Date()));
+  const {
+    data,
+    isLoading: monthLoading,
+    isError: monthError,
+    refetch: refetchMonth,
+  } = useExpensesQuery(month);
+
+  const { data: ingredients = [] } = useIngredientsQuery();
+
+  // Add-form state: amount typed as text (parsed on submit), and the
+  // optional ingredient/store links as name text + selected object.
+  const [amountText, setAmountText] = useState("");
+  const [ingredientSearch, setIngredientSearch] = useState("");
+  const [selectedIngredient, setSelectedIngredient] =
+    useState<Ingredient | null>(null);
+  const [storeSearch, setStoreSearch] = useState("");
+  const [selectedStore, setSelectedStore] = useState<Supermarket | null>(null);
+  const [noteText, setNoteText] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
+
+  const currentMonth = monthKey(new Date());
+  const nextMonthDisabled = month >= currentMonth;
+
+  const totalsLabel = (data?.totals ?? [])
+    .map((total) => formatMoney(total.totalMinor, total.currency))
+    .join(" · ");
+
+  const sections = useMemo(() => {
+    const rows = data?.rows ?? [];
+    const today = dayKey(new Date());
+    const groups = new Map<string, Expense[]>();
+    for (const row of rows) {
+      const key = dayKey(new Date(row.spentAt));
+      groups.set(key, [...(groups.get(key) ?? []), row]);
+    }
+    return [...groups.entries()].map(([key, sectionRows]) => ({
+      key,
+      title: key === today ? t.expenses.today : formatDayLabel(key),
+      data: sectionRows,
+    }));
+  }, [data, t.expenses.today]);
+
+  const handleAdd = async () => {
+    if (!currency) return;
+    const amountMinor = parsePriceInput(amountText, currency);
+    if (amountMinor == null) {
+      showApiError(null, t.common.errors.invalidPrice);
+      return;
+    }
+
+    try {
+      await createExpenseMutation.mutateAsync({
+        amountMinor,
+        currency,
+        ingredientId: selectedIngredient?.id ?? null,
+        supermarketId: selectedStore?.id ?? null,
+        note: noteText.trim() || null,
+      });
+      showSuccess(t.expenses.addedToast);
+      setAmountText("");
+      setIngredientSearch("");
+      setSelectedIngredient(null);
+      setStoreSearch("");
+      setSelectedStore(null);
+      setNoteText("");
+    } catch (error) {
+      showApiError(error, t.expenses.addError);
+    }
+  };
+
+  const handleCreateIngredient = async (name: string) => {
+    try {
+      const created = await createIngredientMutation.mutateAsync({
+        name: name.trim(),
+      });
+      setSelectedIngredient(created);
+      setIngredientSearch(created.name);
+      showSuccess(t.expenses.ingredientCreated);
+    } catch (error) {
+      showApiError(error, t.expenses.ingredientCreateError);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    try {
+      await deleteExpenseMutation.mutateAsync(pendingDelete.id);
+    } catch (error) {
+      showApiError(error, t.expenses.deleteError);
+    }
+    setPendingDelete(null);
+  };
+
+  const renderRow = ({ item }: { item: Expense }) => {
+    const isEstimate = item.source === "ESTIMATE";
+    const name =
+      item.ingredient?.name ??
+      item.shoppingList?.name ??
+      item.note ??
+      t.expenses.fallbackName;
+    const storeName = item.supermarket?.name ?? null;
+
+    return (
+      <View style={styles.row}>
+        <View style={styles.rowMain}>
+          <Text style={styles.rowName} numberOfLines={1}>
+            {name}
+          </Text>
+          <View style={styles.rowMeta}>
+            {storeName && <Text style={styles.rowStore}>{storeName}</Text>}
+            <Text
+              style={[
+                styles.sourceBadge,
+                isEstimate
+                  ? styles.sourceBadgeEstimate
+                  : styles.sourceBadgeManual,
+              ]}
+            >
+              {isEstimate ? t.expenses.badgeEstimate : t.expenses.badgeManual}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.rowAmount}>
+          {formatMoney(item.amountMinor, item.currency)}
+        </Text>
+        {!isEstimate && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.expenses.deleteEntry}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            onPress={() => setPendingDelete(item)}
+            style={styles.deleteButton}
+          >
+            <MaterialCommunityIcons
+              name="delete-outline"
+              size={20}
+              color={colors.mutedGray}
+            />
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
+  const isSubmitting = createExpenseMutation.isPending;
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>{t.screenTitles.expenses}</Text>
+      </View>
+
+      <SectionList
+        sections={sections}
+        keyExtractor={(row) => row.id}
+        renderItem={renderRow}
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.dayHeader}>{section.title}</Text>
+        )}
+        contentContainerStyle={styles.listContent}
+        ListHeaderComponent={
+          <>
+            <View style={styles.monthNav}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.expenses.previousMonth}
+                onPress={() => setMonth((value) => shiftMonth(value, -1))}
+                style={styles.monthArrow}
+              >
+                <MaterialCommunityIcons
+                  name="chevron-left"
+                  size={22}
+                  color={colors.darkNavy}
+                />
+              </Pressable>
+              <Text style={styles.monthLabel}>{formatMonthLabel(month)}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.expenses.nextMonth}
+                onPress={() =>
+                  setMonth((value) =>
+                    nextMonthDisabled ? value : shiftMonth(value, 1),
+                  )
+                }
+                disabled={nextMonthDisabled}
+                style={[
+                  styles.monthArrow,
+                  nextMonthDisabled && styles.monthArrowDisabled,
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="chevron-right"
+                  size={22}
+                  color={nextMonthDisabled ? colors.mutedGray : colors.darkNavy}
+                />
+              </Pressable>
+            </View>
+
+            <View style={styles.totalCard}>
+              {monthLoading ? (
+                <Text style={styles.totalPending}>{t.common.loading}</Text>
+              ) : monthError ? (
+                <ErrorState
+                  message={t.common.errors.requestFailed}
+                  retryLabel={t.common.errors.retry}
+                  onRetry={() => void refetchMonth()}
+                />
+              ) : (
+                <>
+                  <Text style={styles.totalValue}>
+                    {totalsLabel || formatMoney(0, currency ?? "EUR")}
+                  </Text>
+                  <Text style={styles.totalCaption}>
+                    {t.expenses.monthCaption.replace(
+                      "{count}",
+                      String(data?.rows.length ?? 0),
+                    )}
+                  </Text>
+                </>
+              )}
+            </View>
+
+            <View style={styles.addField}>
+              <Text style={styles.addFieldTitle}>{t.expenses.addTitle}</Text>
+              <View style={styles.addAmountRow}>
+                <TextInput
+                  style={styles.amountInput}
+                  value={amountText}
+                  onChangeText={setAmountText}
+                  placeholder={t.expenses.amountPlaceholder}
+                  placeholderTextColor={colors.darkNavyPlaceholder}
+                  keyboardType="decimal-pad"
+                />
+                <Pressable
+                  onPress={() => void handleAdd()}
+                  disabled={!currency || isSubmitting}
+                  style={[
+                    styles.addButton,
+                    (!currency || isSubmitting) && styles.addButtonDisabled,
+                  ]}
+                >
+                  <Text style={styles.addButtonText}>
+                    {isSubmitting ? t.expenses.adding : t.expenses.add}
+                  </Text>
+                </Pressable>
+              </View>
+              <IngredientTypeahead
+                t={t}
+                ingredients={ingredients}
+                value={ingredientSearch}
+                onChangeText={(text) => {
+                  setIngredientSearch(text);
+                  if (selectedIngredient) setSelectedIngredient(null);
+                }}
+                onSelect={(ingredient) => {
+                  setSelectedIngredient(ingredient);
+                  setIngredientSearch(ingredient.name);
+                }}
+                onCreate={(name) => void handleCreateIngredient(name)}
+                maxResults={5}
+                context="expense"
+              />
+              <SupermarketCombobox
+                value={storeSearch}
+                onChangeText={(text) => {
+                  setStoreSearch(text);
+                  if (selectedStore) setSelectedStore(null);
+                }}
+                selectedId={selectedStore?.id ?? null}
+                onSelect={(supermarket) => {
+                  setSelectedStore(supermarket);
+                  setStoreSearch(supermarket?.name ?? "");
+                }}
+                placeholder={t.expenses.storePlaceholder}
+              />
+              <TextInput
+                style={styles.noteInput}
+                value={noteText}
+                onChangeText={setNoteText}
+                placeholder={t.expenses.notePlaceholder}
+                placeholderTextColor={colors.darkNavyPlaceholder}
+                maxLength={80}
+              />
+              <Text style={styles.addFieldHint}>{t.expenses.addHint}</Text>
+            </View>
+
+            {data && data.rows.length === 0 ? (
+              <Text style={styles.emptyMonth}>{t.expenses.emptyMonth}</Text>
+            ) : null}
+          </>
+        }
+      />
+
+      <ConfirmDialog
+        visible={pendingDelete !== null}
+        message={t.expenses.deleteConfirm.replace(
+          "{name}",
+          pendingDelete?.ingredient?.name ??
+            pendingDelete?.note ??
+            t.expenses.fallbackName,
+        )}
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.expenses.deleteConfirmAction}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => void handleConfirmDelete()}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.offWhite,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+  },
+  header: {
+    marginBottom: 16,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "700",
+    color: colors.darkNavy,
+  },
+  monthNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  monthArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monthArrowDisabled: {
+    opacity: 0.4,
+  },
+  monthLabel: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.darkNavy,
+  },
+  totalCard: {
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    padding: 16,
+    marginBottom: 16,
+  },
+  totalValue: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: colors.darkNavy,
+  },
+  totalPending: {
+    fontSize: 14,
+    color: colors.mutedGray,
+  },
+  totalCaption: {
+    fontSize: 12,
+    color: colors.mutedGray,
+    marginTop: 4,
+  },
+  addField: {
+    backgroundColor: colors.paleOrange,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    padding: 12,
+    marginBottom: 16,
+    gap: 8,
+  },
+  addFieldTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.darkNavy,
+  },
+  addFieldHint: {
+    fontSize: 12,
+    color: colors.mutedGray,
+  },
+  addAmountRow: {
+    flexDirection: "row",
+    gap: 8,
+    alignItems: "center",
+  },
+  amountInput: {
+    flex: 1,
+    backgroundColor: colors.white,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: colors.darkNavy,
+  },
+  addButton: {
+    backgroundColor: colors.vividOrange,
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addButtonDisabled: {
+    opacity: 0.5,
+  },
+  addButtonText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.white,
+  },
+  noteInput: {
+    backgroundColor: colors.white,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: colors.darkNavy,
+  },
+  emptyMonth: {
+    fontSize: 14,
+    color: colors.mutedGray,
+    textAlign: "center",
+    paddingVertical: 24,
+  },
+  dayHeader: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.mutedGray,
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  listContent: {
+    paddingBottom: 100,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+    padding: 12,
+    marginBottom: 8,
+    gap: 8,
+  },
+  rowMain: {
+    flex: 1,
+  },
+  rowName: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.darkNavy,
+  },
+  rowMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 2,
+  },
+  rowStore: {
+    fontSize: 12,
+    color: colors.mutedGray,
+  },
+  sourceBadge: {
+    fontSize: 11,
+    fontWeight: "700",
+    overflow: "hidden",
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+  },
+  sourceBadgeEstimate: {
+    color: colors.vividOrange,
+    backgroundColor: colors.orangeSoftTint,
+  },
+  sourceBadgeManual: {
+    color: colors.mutedGray,
+    backgroundColor: colors.offWhite,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
+  },
+  rowAmount: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.darkNavy,
+  },
+  deleteButton: {
+    padding: 4,
+  },
+});

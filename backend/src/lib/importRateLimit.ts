@@ -38,7 +38,10 @@ export const checkImportLimit = (
   // The call only consumes budget when it is allowed — a rejected retry storm
   // cannot starve the user's daily allowance further.
   if (now - usage.lastCall < MIN_INTERVAL_MS) {
-    const seconds = Math.max(1, Math.ceil((MIN_INTERVAL_MS - (now - usage.lastCall)) / 1000));
+    const seconds = Math.max(
+      1,
+      Math.ceil((MIN_INTERVAL_MS - (now - usage.lastCall)) / 1000),
+    );
     return { allowed: false, retryAfterSeconds: seconds };
   }
 

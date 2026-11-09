@@ -249,7 +249,9 @@ export default function IngredientModal({
 
                   {priceCapture ? (
                     <View style={styles.field}>
-                      <Text style={styles.label}>{t.shoppingList.logPrice}</Text>
+                      <Text style={styles.label}>
+                        {t.shoppingList.logPrice}
+                      </Text>
                       <PriceCaptureEditor
                         t={t}
                         currency={priceCapture.currency}

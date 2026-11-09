@@ -17,6 +17,7 @@ import { recipesRoutes } from "./routes/recipes.js";
 import { importRecipesRoutes } from "./routes/importRecipes.js";
 import { shoppingListRoutes } from "./routes/shoppingLists.js";
 import { supermarketsRoutes } from "./routes/supermarkets.js";
+import { expenseRoutes } from "./routes/expenses.js";
 
 const server = Fastify({ logger: true });
 
@@ -180,6 +181,7 @@ await server.register(recipesRoutes);
 await server.register(importRecipesRoutes);
 await server.register(categoriesRoutes);
 await server.register(supermarketsRoutes);
+await server.register(expenseRoutes);
 
 const port = Number(process.env.PORT ?? 4000);
 

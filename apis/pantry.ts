@@ -32,7 +32,11 @@ export const createPantryEntry = async (payload: {
 
 export const updatePantryEntry = async (
   id: string,
-  payload: { quantity?: number | null; unit?: string | null; note?: string | null },
+  payload: {
+    quantity?: number | null;
+    unit?: string | null;
+    note?: string | null;
+  },
 ): Promise<PantryEntry> =>
   request<PantryEntry>(`/pantry/${id}`, {
     method: "PATCH",

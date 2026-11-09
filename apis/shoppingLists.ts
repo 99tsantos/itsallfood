@@ -112,9 +112,7 @@ export const getShoppingListEstimate = async (
 
 // Writes completedAt + estimatedTotalMinor + one ESTIMATE expense row.
 // A second completion returns 409 (callers treat it as a no-op).
-export const completeShoppingList = async (
-  id: string,
-): Promise<ShoppingList> =>
+export const completeShoppingList = async (id: string): Promise<ShoppingList> =>
   request<ShoppingList>(`/shopping-lists/${id}/complete`, {
     method: "POST",
   });

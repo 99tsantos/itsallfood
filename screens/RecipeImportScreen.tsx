@@ -105,15 +105,21 @@ export default function RecipeImportScreen({ t }: Props) {
     setTitle(parsed.title ?? "");
     setDescription(parsed.description ?? "");
     setImageUrl(parsed.imageUrl ?? "");
-    setPrepTimeMin(parsed.prepTimeMin != null ? String(parsed.prepTimeMin) : "");
-    setCookTimeMin(parsed.cookTimeMin != null ? String(parsed.cookTimeMin) : "");
+    setPrepTimeMin(
+      parsed.prepTimeMin != null ? String(parsed.prepTimeMin) : "",
+    );
+    setCookTimeMin(
+      parsed.cookTimeMin != null ? String(parsed.cookTimeMin) : "",
+    );
     setServings(parsed.servings != null ? String(parsed.servings) : "");
 
     const parsedSteps: StepRow[] = parsed.steps.map((text, index) => ({
       key: `step-${index}`,
       text,
     }));
-    setSteps(parsedSteps.length > 0 ? parsedSteps : [{ key: "step-0", text: "" }]);
+    setSteps(
+      parsedSteps.length > 0 ? parsedSteps : [{ key: "step-0", text: "" }],
+    );
     nextStepKey.current = Math.max(parsedSteps.length, 1);
 
     // Pre-link rows against the catalog with the same normalization the
@@ -121,14 +127,16 @@ export default function RecipeImportScreen({ t }: Props) {
     setRows(
       parsed.ingredients.map((ingredient, index) => {
         const match = ingredientCatalog.find(
-          (entry) => normalizeName(entry.name) === normalizeName(ingredient.rawName),
+          (entry) =>
+            normalizeName(entry.name) === normalizeName(ingredient.rawName),
         );
         return {
           key: `ing-${index}`,
           rawName: ingredient.rawName,
           name: match?.name ?? ingredient.rawName,
           ingredientId: match?.id ?? null,
-          quantity: ingredient.quantity != null ? String(ingredient.quantity) : "",
+          quantity:
+            ingredient.quantity != null ? String(ingredient.quantity) : "",
           unit: ingredient.unit,
           note: ingredient.note ?? "",
         };
@@ -177,7 +185,9 @@ export default function RecipeImportScreen({ t }: Props) {
   };
 
   const handleRemoveStep = (key: string) => {
-    setSteps((prev) => (prev.length <= 1 ? prev : prev.filter((step) => step.key !== key)));
+    setSteps((prev) =>
+      prev.length <= 1 ? prev : prev.filter((step) => step.key !== key),
+    );
   };
 
   const handleIngredientSelect = (key: string, ingredient: Ingredient) => {
@@ -192,7 +202,9 @@ export default function RecipeImportScreen({ t }: Props) {
 
   const handleIngredientNameChange = (key: string, name: string) => {
     setRows((prev) =>
-      prev.map((row) => (row.key === key ? { ...row, name, ingredientId: null } : row)),
+      prev.map((row) =>
+        row.key === key ? { ...row, name, ingredientId: null } : row,
+      ),
     );
   };
 
@@ -243,7 +255,10 @@ export default function RecipeImportScreen({ t }: Props) {
   const missingStep = stepTexts.every((text) => !text);
 
   const canConfirm =
-    Boolean(title.trim()) && !missingStep && invalidRowCount === 0 && rows.length > 0;
+    Boolean(title.trim()) &&
+    !missingStep &&
+    invalidRowCount === 0 &&
+    rows.length > 0;
   const linkedCount = rows.filter((row) => row.ingredientId).length;
 
   const handleConfirm = async () => {
@@ -318,7 +333,8 @@ export default function RecipeImportScreen({ t }: Props) {
               onPress={() => void handleFetchUrl()}
               style={[
                 styles.secondaryAction,
-                (importing || !sourceUrlText.trim()) && styles.secondaryActionDisabled,
+                (importing || !sourceUrlText.trim()) &&
+                  styles.secondaryActionDisabled,
               ]}
               disabled={importing || !sourceUrlText.trim()}
             >
@@ -434,7 +450,9 @@ export default function RecipeImportScreen({ t }: Props) {
           {/* Original text stays visible for reference while linking rows. */}
           {pasteText.trim().length > 0 && (
             <View style={styles.sourceBox}>
-              <Text style={styles.sourceBoxLabel}>{t.recipes.importPasteLabel}</Text>
+              <Text style={styles.sourceBoxLabel}>
+                {t.recipes.importPasteLabel}
+              </Text>
               <Text style={styles.sourceBoxText} numberOfLines={6}>
                 {pasteText.trim()}
               </Text>
@@ -472,7 +490,9 @@ export default function RecipeImportScreen({ t }: Props) {
                         t={t}
                         ingredients={ingredientCatalog}
                         value={row.name}
-                        onChangeText={(text) => handleIngredientNameChange(row.key, text)}
+                        onChangeText={(text) =>
+                          handleIngredientNameChange(row.key, text)
+                        }
                         onSelect={(ingredient) =>
                           handleIngredientSelect(row.key, ingredient)
                         }
@@ -490,7 +510,9 @@ export default function RecipeImportScreen({ t }: Props) {
                           onChangeText={(text) =>
                             setRows((prev) =>
                               prev.map((item) =>
-                                item.key === row.key ? { ...item, quantity: text } : item,
+                                item.key === row.key
+                                  ? { ...item, quantity: text }
+                                  : item,
                               ),
                             )
                           }
@@ -504,7 +526,9 @@ export default function RecipeImportScreen({ t }: Props) {
                           onChangeText={(text) =>
                             setRows((prev) =>
                               prev.map((item) =>
-                                item.key === row.key ? { ...item, note: text } : item,
+                                item.key === row.key
+                                  ? { ...item, note: text }
+                                  : item,
                               ),
                             )
                           }
@@ -514,7 +538,9 @@ export default function RecipeImportScreen({ t }: Props) {
                       </View>
                       <View style={styles.unitPickerWrap}>
                         <UnitPicker
-                          value={row.unit && isKnownUnit(row.unit) ? row.unit : null}
+                          value={
+                            row.unit && isKnownUnit(row.unit) ? row.unit : null
+                          }
                           onSelect={(unit) =>
                             setRows((prev) =>
                               prev.map((item) =>
@@ -537,8 +563,14 @@ export default function RecipeImportScreen({ t }: Props) {
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
               <Pressable onPress={handleAddStep} style={styles.addStepButton}>
-                <MaterialIcons name="add" size={20} color={colors.vividOrange} />
-                <Text style={styles.addStepButtonText}>{t.recipes.addStep}</Text>
+                <MaterialIcons
+                  name="add"
+                  size={20}
+                  color={colors.vividOrange}
+                />
+                <Text style={styles.addStepButtonText}>
+                  {t.recipes.addStep}
+                </Text>
               </Pressable>
             </View>
             {missingStep && (
@@ -550,7 +582,9 @@ export default function RecipeImportScreen({ t }: Props) {
                   <TextInput
                     style={styles.stepInput}
                     value={step.text}
-                    onChangeText={(text) => handleStepTextChange(step.key, text)}
+                    onChangeText={(text) =>
+                      handleStepTextChange(step.key, text)
+                    }
                     autoCapitalize="sentences"
                     multiline
                   />
@@ -559,7 +593,11 @@ export default function RecipeImportScreen({ t }: Props) {
                       onPress={() => handleRemoveStep(step.key)}
                       style={styles.removeStep}
                     >
-                      <MaterialIcons name="close" size={20} color={colors.vividOrange} />
+                      <MaterialIcons
+                        name="close"
+                        size={20}
+                        color={colors.vividOrange}
+                      />
                     </Pressable>
                   )}
                 </View>

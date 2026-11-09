@@ -119,9 +119,10 @@ model ShoppingList {
   @@index([supermarketId])
 }
 
-// Expense ledger rows (view ships in Phase 4). ESTIMATE rows are written by
-// the shopping-list flow on completion; MANUAL rows are one-off grabs;
-// RECEIPT rows are future receipt-scan sources.
+// Expense ledger rows (monthly view ships in Phase 4). ESTIMATE rows are
+// written by the shopping-list flow on completion and are locked ledger
+// evidence; MANUAL rows are one-off grabs; RECEIPT rows are future
+// receipt-scan sources.
 enum ExpenseSource {
   ESTIMATE
   MANUAL
@@ -130,6 +131,7 @@ enum ExpenseSource {
 
 model Expense {
   id             String        @id @default(cuid())
+  userId         String
   amountMinor    Int
   currency       String
   spentAt        DateTime
@@ -146,6 +148,7 @@ model Expense {
 
   @@index([spentAt])
   @@index([ingredientId])
+  @@index([userId, spentAt])
 }
 
 model ShoppingListEntry {

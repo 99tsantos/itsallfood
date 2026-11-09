@@ -63,10 +63,7 @@ export default function EntryAmountEditor({
           style={[styles.toggle, !tracked && styles.toggleSelected]}
         >
           <Text
-            style={[
-              styles.toggleText,
-              !tracked && styles.toggleTextSelected,
-            ]}
+            style={[styles.toggleText, !tracked && styles.toggleTextSelected]}
           >
             {t.units.untracked}
           </Text>

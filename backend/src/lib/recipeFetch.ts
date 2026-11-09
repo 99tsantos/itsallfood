@@ -60,12 +60,16 @@ const ipv4ToInt = (raw: string): number | null => {
   return value;
 };
 
-const containsIpv4 = (address: string, range: string, bits: number): boolean => {
+const containsIpv4 = (
+  address: string,
+  range: string,
+  bits: number,
+): boolean => {
   const value = ipv4ToInt(address);
   const network = ipv4ToInt(range);
   if (value === null || network === null) return false;
   const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
-  return ((value & mask) >>> 0) === ((network & mask) >>> 0);
+  return (value & mask) >>> 0 === (network & mask) >>> 0;
 };
 
 const isPrivateIpv4 = (address: string): boolean =>
@@ -125,7 +129,7 @@ const ipv6ToBigInt = (raw: string): bigint | null => {
 // IPv4-embedded (mapped or NAT64) — delegate to the IPv4 check.
 const embeddedIpv4 = (raw: string): string | null => {
   const match = /^(?:::ffff:|64:ff9b::)(?:\d{1,3}\.){3}\d{1,3}$/.exec(raw);
-  return match ? match[0].split(":").pop() ?? null : null;
+  return match ? (match[0].split(":").pop() ?? null) : null;
 };
 
 const inIpv6Range = (value: bigint, range: string, bits: number): boolean => {
@@ -171,7 +175,9 @@ const assertPublicHost = async (url: URL): Promise<void> => {
   } catch {
     throw new RecipeFetchError("Could not resolve that address");
   }
-  const blocked = addresses.find((entry) => isPrivateAddress(entry.address, entry.family));
+  const blocked = addresses.find((entry) =>
+    isPrivateAddress(entry.address, entry.family),
+  );
   if (blocked) {
     throw new RecipeFetchError("Blocked: private address");
   }
@@ -182,9 +188,7 @@ const net_isIpLiteral = (hostname: string): boolean =>
 
 // ---- Fetch ----------------------------------------------------------------
 
-const readBodyWithCap = async (
-  response: Response,
-): Promise<string> => {
+const readBodyWithCap = async (response: Response): Promise<string> => {
   const declaredLength = Number(response.headers.get("content-length") ?? 0);
   if (declaredLength > MAX_BODY_BYTES) {
     throw new RecipeFetchError("That page is too large to import (2MB cap)");

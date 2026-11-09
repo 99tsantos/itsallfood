@@ -16,8 +16,7 @@ export const UNIT_LIST = [
 export type Unit = (typeof UNIT_LIST)[number];
 
 export const isKnownUnit = (value: unknown): value is Unit =>
-  typeof value === "string" &&
-  (UNIT_LIST as readonly string[]).includes(value);
+  typeof value === "string" && (UNIT_LIST as readonly string[]).includes(value);
 
 export const formatEntryQuantity = (
   quantity: number | null | undefined,

@@ -156,17 +156,20 @@ export const pickCheapestPriceObservation = (
     : [];
   const candidates = preferred.length > 0 ? preferred : observations;
 
-  return candidates.reduce<CurrentPriceObservation | null>((cheapest, entry) => {
-    if (!cheapest) return entry;
-    if (entry.priceMinor < cheapest.priceMinor) return entry;
-    if (
-      entry.priceMinor === cheapest.priceMinor &&
-      entry.observedAt > cheapest.observedAt
-    ) {
-      return entry;
-    }
-    return cheapest;
-  }, null);
+  return candidates.reduce<CurrentPriceObservation | null>(
+    (cheapest, entry) => {
+      if (!cheapest) return entry;
+      if (entry.priceMinor < cheapest.priceMinor) return entry;
+      if (
+        entry.priceMinor === cheapest.priceMinor &&
+        entry.observedAt > cheapest.observedAt
+      ) {
+        return entry;
+      }
+      return cheapest;
+    },
+    null,
+  );
 };
 
 // Latest current observation: same store preference, then newest observedAt.

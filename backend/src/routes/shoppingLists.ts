@@ -290,6 +290,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       if (estimate.currency && estimate.totalMinor != null) {
         await tx.expense.create({
           data: {
+            userId: request.userId,
             amountMinor: estimate.totalMinor,
             currency: estimate.currency,
             spentAt: completedAt,

@@ -27,7 +27,10 @@ const importUrlSchema = z.object({
 
 // Per-user budget: ~1 per 30s, 20 per day. Keyed by userId because the global
 // auth hook has already run (onRequest) by the time preHandlers execute.
-const requireImportBudget = async (request: FastifyRequest, reply: FastifyReply) => {
+const requireImportBudget = async (
+  request: FastifyRequest,
+  reply: FastifyReply,
+) => {
   const check = checkImportLimit(request.userId, Date.now());
   if (!check.allowed) {
     return reply
@@ -64,19 +67,18 @@ export async function importRecipesRoutes(server: FastifyInstance) {
         fetched = await fetchRecipeHtml(url);
       } catch (error) {
         if (error instanceof RecipeFetchError) {
-          request.log.warn({ url, message: error.message }, "Recipe URL fetch blocked");
-          return reply
-            .code(error.statusCode)
-            .send({ error: error.message });
+          request.log.warn(
+            { url, message: error.message },
+            "Recipe URL fetch blocked",
+          );
+          return reply.code(error.statusCode).send({ error: error.message });
         }
         throw error;
       }
 
       const draft = extractRecipeDraftFromHtml(fetched.html, fetched.finalUrl);
       if (!draft) {
-        return reply
-          .code(422)
-          .send({ error: "No recipe found on that page" });
+        return reply.code(422).send({ error: "No recipe found on that page" });
       }
 
       return draft;
