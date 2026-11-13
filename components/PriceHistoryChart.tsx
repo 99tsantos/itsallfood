@@ -1,8 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
-
-import type { ChartSeriesPlan } from "../lib/priceHistory";
 import { formatMoney } from "../lib/money";
+import type { ChartSeriesPlan } from "../lib/priceHistory";
 import { colors } from "../theme/colors";
 
 type PriceHistoryChartProps = {
@@ -36,6 +35,19 @@ export default function PriceHistoryChart({
   if (slots.length === 0) {
     return null;
   }
+
+  const hasMultipleYears =
+    new Set(slots.map((slot) => new Date(slot.observedAt).getFullYear())).size >
+    1;
+  const dateFormatter = new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "numeric",
+    ...(hasMultipleYears ? { year: "2-digit" as const } : {}),
+  });
+  const xAxisLabelTexts = slots.map((slot) =>
+    dateFormatter.format(new Date(slot.observedAt)),
+  );
+  const rotateLabels = slots.length > 6;
 
   const dataSet = [];
 
@@ -94,6 +106,11 @@ export default function PriceHistoryChart({
           formatMoney(Math.round(Number(label)), currency)
         }
         xAxisThickness={0}
+        xAxisLabelTexts={xAxisLabelTexts}
+        xAxisLabelTextStyle={styles.xAxisText}
+        rotateLabel={rotateLabels}
+        xAxisLabelsHeight={rotateLabels ? 40 : 24}
+        labelsExtraHeight={rotateLabels ? 16 : 8}
         initialSpacing={24}
         endSpacing={24}
         thickness={2}
@@ -109,6 +126,11 @@ const styles = StyleSheet.create({
   yAxisText: {
     color: colors.mutedGray,
     fontSize: 11,
+  },
+  xAxisText: {
+    color: colors.mutedGray,
+    fontSize: 9,
+    textAlign: "center",
   },
   promoDot: {
     borderRadius: PROMO_DOT_SIZE / 2,

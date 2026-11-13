@@ -199,6 +199,8 @@ export const unitSeriesVisible = (
   points.filter((point) => point.unitPrice?.family === family).length >= 2;
 
 export type ChartSlot = {
+  /** Observation timestamp for the plotted point at this slot. */
+  observedAt: string;
   /**
    * Trend-plane value (minor units): the observation's own price when it is a
    * trend point, or the flat continuation of the nearest trend price when the
@@ -243,6 +245,7 @@ export const buildChartSlots = (
       ? (point.unitPrice?.value ?? null)
       : point.priceMinor;
     return {
+      observedAt: point.observation.observedAt,
       isTrend: !promo && ownValue != null,
       ownValue,
       promo,
@@ -271,6 +274,7 @@ export const buildChartSlots = (
   }
 
   const slots: ChartSlot[] = meta.map((entry, i) => ({
+    observedAt: entry.observedAt,
     value: entry.isTrend
       ? (entry.ownValue as number)
       : (previous[i] ?? next[i] ?? 0),

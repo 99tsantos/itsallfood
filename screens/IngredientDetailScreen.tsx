@@ -9,6 +9,7 @@ import {
 } from "react-native";
 
 import type { IngredientPrice } from "../apis/ingredients";
+import BackButton from "../components/BackButton";
 import ErrorState from "../components/ErrorState";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
@@ -25,18 +26,18 @@ import type { TranslationDictionary } from "../i18n";
 import { formatRelativeShort } from "../lib/formatTime";
 import { formatMoney } from "../lib/money";
 import {
-  DEFAULT_PRICE_RANGE,
-  FAMILY_BASE_UNIT,
-  PRICE_RANGES,
   buildChartSlots,
   buildPriceSeries,
   buildStoreComparisonRows,
+  DEFAULT_PRICE_RANGE,
   dominantCurrency,
   dominantUnitFamily,
+  FAMILY_BASE_UNIT,
   latestObservations,
-  unitSeriesVisible,
+  PRICE_RANGES,
   type PriceRange,
   type UnitFamily,
+  unitSeriesVisible,
 } from "../lib/priceHistory";
 import { showApiError, showSuccess } from "../lib/toast";
 import { colors } from "../theme/colors";
@@ -164,6 +165,9 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+        </View>
         <ActivityIndicator size="large" color={colors.vividOrange} />
       </View>
     );
@@ -172,6 +176,9 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   if (isError) {
     return (
       <View style={styles.container}>
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+        </View>
         <ErrorState
           message={t.common.errors.requestFailed}
           retryLabel={t.common.errors.retry}
@@ -186,14 +193,17 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.title}>
-          {ingredient?.name ?? t.common.ingredientFallback}
-        </Text>
-        <Text style={styles.subtitle}>
-          {ingredient?.categoryRef?.name ??
-            ingredient?.category ??
-            t.common.uncategorized}
-        </Text>
+        <BackButton fallbackHref="/ingredients" label={t.common.back} />
+        <View style={styles.titleBlock}>
+          <Text style={styles.title}>
+            {ingredient?.name ?? t.common.ingredientFallback}
+          </Text>
+          <Text style={styles.subtitle}>
+            {ingredient?.categoryRef?.name ??
+              ingredient?.category ??
+              t.common.uncategorized}
+          </Text>
+        </View>
       </View>
 
       {priceCount === 0 ? (
@@ -377,7 +387,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
     marginBottom: 16,
+  },
+  backRow: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  titleBlock: {
+    flex: 1,
   },
   title: {
     fontSize: 26,

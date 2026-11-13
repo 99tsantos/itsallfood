@@ -1,4 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -10,8 +12,13 @@ import {
   TextInput,
   View,
 } from "react-native";
-
+import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
+import type { RecipeDraft } from "../apis/recipes";
+import BackButton from "../components/BackButton";
+import IngredientModal from "../components/IngredientModal";
+import IngredientTypeahead from "../components/IngredientTypeahead";
+import UnitPicker from "../components/UnitPicker";
 import {
   ingredientKeys,
   useCreateIngredient,
@@ -22,20 +29,13 @@ import {
   useImportRecipeFromUrl,
   useParseRecipeDraft,
 } from "../hooks/queries/useRecipes";
-import { useQueryClient } from "@tanstack/react-query";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
-import IngredientModal from "../components/IngredientModal";
-import IngredientTypeahead from "../components/IngredientTypeahead";
-import UnitPicker from "../components/UnitPicker";
+import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
-import { isKnownUnit } from "../lib/units";
 import { showApiError } from "../lib/toast";
-import { ApiError } from "../apis/client";
-import type { RecipeDraft } from "../apis/recipes";
-import type { TranslationDictionary } from "../i18n";
+import { isKnownUnit } from "../lib/units";
 import { colors } from "../theme/colors";
-import { useRouter } from "expo-router";
 
 // Recipe import (Phase 3): paste text or fetch a page URL on the backend, then
 // review a mandatory draft. Ingredient rows arrive as raw names — linking them
@@ -304,6 +304,7 @@ export default function RecipeImportScreen({ t }: Props) {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.form}>
+            <BackButton fallbackHref="/recipes" label={t.common.back} />
             <Text style={styles.title}>{t.recipes.importTitle}</Text>
             <Text style={styles.hint}>{t.recipes.importHint}</Text>
 
@@ -346,7 +347,13 @@ export default function RecipeImportScreen({ t }: Props) {
 
           <View style={styles.inputButtons}>
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => {
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace("/recipes");
+                }
+              }}
               style={[styles.inputButton, styles.cancelButton]}
             >
               <Text style={styles.cancelButtonText}>{t.common.close}</Text>
@@ -377,6 +384,7 @@ export default function RecipeImportScreen({ t }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.form}>
+          <BackButton fallbackHref="/recipes" label={t.common.back} />
           <Text style={styles.title}>{t.recipes.importReview}</Text>
           <Text style={styles.hint}>{t.recipes.importHint}</Text>
 

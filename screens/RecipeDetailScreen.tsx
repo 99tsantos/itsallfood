@@ -1,36 +1,36 @@
-import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
+  ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  Image,
-  ActivityIndicator,
 } from "react-native";
-
+import AddMissingToListModal, {
+  type MissingListAmount,
+} from "../components/AddMissingToListModal";
+import BackButton from "../components/BackButton";
 import { usePantryQuery } from "../hooks/queries/usePantry";
-import {
-  useAddShoppingListEntry,
-  useCurrentShoppingListQuery,
-} from "../hooks/queries/useShoppingLists";
 import {
   useDeleteRecipe,
   useLogCook,
   useRecipeQuery,
 } from "../hooks/queries/useRecipes";
-import AddMissingToListModal, {
-  type MissingListAmount,
-} from "../components/AddMissingToListModal";
+import {
+  useAddShoppingListEntry,
+  useCurrentShoppingListQuery,
+} from "../hooks/queries/useShoppingLists";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
-import { formatEntryQuantity } from "../lib/units";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
-import { formatShortDate, formatTotalTime } from "../lib/formatTime";
 import { getCookInfo } from "../lib/cookInfo";
+import { formatShortDate, formatTotalTime } from "../lib/formatTime";
 import { showApiError, showSuccess } from "../lib/toast";
-import { useRouter } from "expo-router";
+import { formatEntryQuantity } from "../lib/units";
+import { colors } from "../theme/colors";
 
 const HERO_HEIGHT = 200;
 
@@ -114,6 +114,9 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   if (loading) {
     return (
       <View style={styles.container}>
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/recipes" label={t.common.back} />
+        </View>
         <ActivityIndicator
           size="large"
           color={colors.vividOrange}
@@ -126,6 +129,9 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   if (!recipe) {
     return (
       <View style={styles.container}>
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/recipes" label={t.common.back} />
+        </View>
         <Text style={styles.error}>{t.recipes.noRecipes}</Text>
       </View>
     );
@@ -150,6 +156,9 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         style={styles.container}
         contentContainerStyle={styles.content}
       >
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/recipes" label={t.common.back} />
+        </View>
         {/* Hero Image */}
         <View style={styles.hero}>
           {recipe.imageUrl && !imageError ? (
@@ -367,6 +376,11 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: 24,
+  },
+  backRow: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
   hero: {
     height: HERO_HEIGHT,

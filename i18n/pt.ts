@@ -79,6 +79,7 @@ export const pt = {
     empty: "Ainda não há supermercados.",
   },
   common: {
+    back: "Voltar",
     addIngredient: "Adicionar ingrediente",
     ingredientDetails: "Detalhes do ingrediente",
     editIngredient: "Editar ingrediente",
