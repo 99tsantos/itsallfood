@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -8,8 +9,10 @@ import {
   View,
 } from "react-native";
 
+import { ApiError } from "../apis/client";
 import type { IngredientPrice } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
+import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorState from "../components/ErrorState";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
@@ -17,6 +20,7 @@ import PriceCaptureEditor, {
 import PriceHistoryChart from "../components/PriceHistoryChart";
 import {
   useCurrentIngredientPricesQuery,
+  useDeleteIngredient,
   useIngredientPricesQuery,
   useIngredientQuery,
   useLogPrice,
@@ -39,7 +43,7 @@ import {
   type UnitFamily,
   unitSeriesVisible,
 } from "../lib/priceHistory";
-import { showApiError, showSuccess } from "../lib/toast";
+import { showApiError, showError, showSuccess } from "../lib/toast";
 import { colors } from "../theme/colors";
 
 type Props = {
@@ -58,10 +62,30 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const { data: currentPrices = [] } =
     useCurrentIngredientPricesQuery(ingredientId);
   const logPriceMutation = useLogPrice();
+  const deleteIngredientMutation = useDeleteIngredient();
   const { currency } = useAppCurrency();
+  const router = useRouter();
 
   const [range, setRange] = useState<PriceRange>(DEFAULT_PRICE_RANGE);
   const [unitMode, setUnitMode] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const handleDelete = async () => {
+    setDeleteConfirmOpen(false);
+    const name = ingredient?.name ?? t.common.ingredientFallback;
+    try {
+      await deleteIngredientMutation.mutateAsync(ingredientId);
+      showSuccess(t.ingredientHistory.deleted.replace("{name}", name));
+      router.replace("/ingredients");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        showError(t.ingredientHistory.deleteBlockedByRecipes);
+        return;
+      }
+      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
+    }
+  };
 
   const rangeLabels: Record<PriceRange, string> = {
     "1M": t.ingredientHistory.range1m,
@@ -347,6 +371,31 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
           />
         </View>
       ) : null}
+
+      <Pressable
+        onPress={() => setDeleteConfirmOpen(true)}
+        style={styles.deleteButton}
+        disabled={deleteIngredientMutation.isPending}
+        accessibilityRole="button"
+      >
+        <Text style={styles.deleteButtonText}>
+          {deleteIngredientMutation.isPending
+            ? t.common.saving
+            : t.ingredientHistory.deleteIngredient}
+        </Text>
+      </Pressable>
+
+      <ConfirmDialog
+        visible={deleteConfirmOpen}
+        message={t.ingredientHistory.deleteConfirm.replace(
+          "{name}",
+          ingredient?.name ?? t.common.ingredientFallback,
+        )}
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.ingredientHistory.deleteConfirmAction}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => void handleDelete()}
+      />
     </ScrollView>
   );
 }
@@ -374,6 +423,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.offWhite,
+  },
+  // Same outlined destructive button as the recipe detail page.
+  deleteButton: {
+    marginTop: 8,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.vividOrange,
+  },
+  deleteButtonText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.vividOrange,
   },
   content: {
     paddingHorizontal: 16,

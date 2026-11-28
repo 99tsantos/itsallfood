@@ -13,6 +13,7 @@ import {
   updateShoppingListEntry,
 } from "../../apis/shoppingLists";
 import { expenseKeys } from "./useExpenses";
+import { pantryKeys } from "./usePantry";
 
 export const shoppingListKeys = {
   all: ["shopping-lists"] as const,
@@ -84,8 +85,10 @@ export function useCompleteShoppingList() {
     mutationFn: completeShoppingList,
     onSuccess: () => {
       invalidateShoppingLists(queryClient);
-      // Completion writes the trip's ESTIMATE row into the ledger.
+      // Completion writes the trip's ESTIMATE row into the ledger and merges
+      // the bought entries into the pantry.
       void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
     },
   });
 }

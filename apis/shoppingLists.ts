@@ -30,7 +30,12 @@ export type ShoppingList = {
 };
 
 export type ShoppingListEstimateCandidate = {
+  /** Price of one observed product (pack). */
   priceMinor: number;
+  /** Packs needed to cover the entry's quantity (whole packs, rounded up). */
+  packCount: number;
+  /** priceMinor × packCount — what the list total sums. */
+  lineTotalMinor: number;
   currency: string;
   supermarketId: string;
   supermarketName: string | null;
@@ -112,11 +117,13 @@ export const getShoppingListEstimate = async (
 
 // Records one trip: writes completedAt + estimatedTotalMinor (checked entries
 // only) + one ESTIMATE expense row, and, for the current list, moves the
-// unchecked entries to a fresh current list. 400 when nothing is checked;
-// 409 when the list was already completed.
+// unchecked entries to a fresh current list. With `mergeIntoPantry` the
+// checked entries are added to the pantry in the same transaction. 400 when
+// nothing is checked; 409 when the list was already completed.
 export const completeShoppingList = async (id: string): Promise<ShoppingList> =>
   request<ShoppingList>(`/shopping-lists/${id}/complete`, {
     method: "POST",
+    body: JSON.stringify({ mergeIntoPantry: true }),
   });
 
 export const addIngredientToShoppingList = async (payload: {

@@ -4,11 +4,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
-import {
-  createPantryEntry,
-  getPantry,
-  updatePantryEntry,
-} from "../apis/pantry";
 import type { ShoppingListEntry } from "../apis/shoppingLists";
 import type { Supermarket } from "../apis/types";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -232,80 +227,30 @@ export default function ShoppingListScreen({
   const checkedCount = entries.filter((entry) => entry.checked).length;
 
   const handleFinishList = async () => {
-    const checkedEntries = entries.filter((entry) => entry.checked);
-    if (checkedEntries.length === 0 || finishing) {
+    if (!shoppingListId || checkedCount === 0 || finishing) {
       return;
     }
 
     setFinishing(true);
 
     try {
-      // Completion records the trip server-side: the checked entries stay on
-      // the completed list as its record (and are what the estimate prices),
-      // and the unchecked ones move to a fresh current list. A 409 means this
-      // trip was already finished elsewhere, so the pantry was merged there.
-      if (shoppingListId) {
-        try {
-          await completeListMutation.mutateAsync(shoppingListId);
-        } catch (error) {
-          if (error instanceof ApiError && error.status === 409) {
-            void queryClient.invalidateQueries({
-              queryKey: shoppingListKeys.all,
-            });
-            return;
-          }
-          throw error;
-        }
-      }
-
-      const freshPantry = await getPantry();
-      let nextPantry = [...freshPantry];
-
-      for (const entry of checkedEntries) {
-        const entryQuantity = entry.quantity ?? null;
-        const entryUnit = entry.unit ?? null;
-        const existingIndex = nextPantry.findIndex(
-          (pantryEntry) =>
-            pantryEntry.ingredientId === entry.ingredientId &&
-            (pantryEntry.unit ?? null) === entryUnit,
-        );
-
-        if (entryQuantity == null) {
-          const hasAnyPantryRow = nextPantry.some(
-            (pantryEntry) => pantryEntry.ingredientId === entry.ingredientId,
-          );
-          if (!hasAnyPantryRow) {
-            const createdEntry = await createPantryEntry({
-              ingredientId: entry.ingredientId,
-              quantity: null,
-              unit: null,
-              note: entry.note ?? null,
-            });
-            nextPantry = [createdEntry, ...nextPantry];
-          }
-          continue;
-        }
-
-        if (existingIndex >= 0) {
-          const existing = nextPantry[existingIndex];
-          const existingQuantity = existing.quantity ?? 0;
-          const updatedEntry = await updatePantryEntry(existing.id, {
-            quantity: existingQuantity + entryQuantity,
+      // Completion records the trip server-side in one transaction: the
+      // checked entries stay on the completed list as its record (and are
+      // what the estimate prices), they are merged into the pantry, and the
+      // unchecked ones move to a fresh current list. A 409 means this trip
+      // was already finished (and merged) elsewhere.
+      try {
+        await completeListMutation.mutateAsync(shoppingListId);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409) {
+          void queryClient.invalidateQueries({
+            queryKey: shoppingListKeys.all,
           });
-          nextPantry[existingIndex] = updatedEntry;
-        } else {
-          const createdEntry = await createPantryEntry({
-            ingredientId: entry.ingredientId,
-            quantity: entryQuantity,
-            unit: entryUnit,
-            note: entry.note ?? null,
-          });
-          nextPantry = [createdEntry, ...nextPantry];
+          void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+          return;
         }
+        throw error;
       }
-
-      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
-      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     } catch (error) {
       console.error(error);
       showApiError(error, t.common.errors.requestFailed);
@@ -496,8 +441,9 @@ export default function ShoppingListScreen({
           const expanded = expandedId === entry.id;
           const estimateRow = estimateRowsByEntryId.get(entry.id);
           const candidate = estimateRow?.candidate ?? null;
+          // "2 × €1.20" when the entry needs more than one pack.
           const priceText = candidate
-            ? ` · ${formatMoney(candidate.priceMinor, candidate.currency)}`
+            ? ` · ${candidate.packCount > 1 ? `${candidate.packCount} × ` : ""}${formatMoney(candidate.priceMinor, candidate.currency)}`
             : "";
           const priceExpanded = priceCaptureEntryId === entry.id;
           const prefill = estimateRow?.prefill ?? null;

@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
@@ -7,10 +8,12 @@ import {
   unitSchema,
 } from "../lib/entryValidation.js";
 import {
+  estimatePackCount,
   getCurrentPricesForIngredients,
   pickCheapestPriceObservation,
   pickLatestPriceObservation,
   type CurrentPriceObservation,
+  type NeededAmount,
 } from "../lib/prices.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -61,7 +64,85 @@ const updateShoppingListEntrySchema = z
     path: ["unit"],
   });
 
+// Opt-in so app builds that still merge the pantry client-side after
+// completion don't get every bought item added twice.
+const completeShoppingListSchema = z.object({
+  mergeIntoPantry: z.boolean().optional(),
+});
+
 const INGREDIENT_INCLUDE = { categoryRef: true } as const;
+
+type BoughtEntry = {
+  ingredientId: string;
+  quantity: number | null;
+  unit: string | null;
+  note: string | null;
+};
+
+// Adds what was bought to the pantry inside the completion transaction, so a
+// trip can never end up "completed" with the pantry only half updated.
+// Same rules as the old client-side merge:
+// - untracked entry (no quantity): add a presence row only if the ingredient
+//   has no pantry row at all;
+// - tracked entry: add to the newest row with the same ingredient + unit
+//   (exact unit match, no g/kg conversion), else create a new row.
+const mergeBoughtIntoPantry = async (
+  tx: Prisma.TransactionClient,
+  userId: string,
+  entries: BoughtEntry[],
+) => {
+  const pantry = await tx.pantryEntry.findMany({
+    where: {
+      userId,
+      ingredientId: { in: [...new Set(entries.map((e) => e.ingredientId))] },
+    },
+    orderBy: { addedAt: "desc" },
+  });
+
+  for (const entry of entries) {
+    if (entry.quantity == null) {
+      if (!pantry.some((row) => row.ingredientId === entry.ingredientId)) {
+        pantry.unshift(
+          await tx.pantryEntry.create({
+            data: {
+              userId,
+              ingredientId: entry.ingredientId,
+              quantity: null,
+              unit: null,
+              note: entry.note,
+            },
+          }),
+        );
+      }
+      continue;
+    }
+
+    const existingIndex = pantry.findIndex(
+      (row) =>
+        row.ingredientId === entry.ingredientId &&
+        (row.unit ?? null) === (entry.unit ?? null),
+    );
+    if (existingIndex >= 0) {
+      const existing = pantry[existingIndex];
+      pantry[existingIndex] = await tx.pantryEntry.update({
+        where: { id: existing.id },
+        data: { quantity: (existing.quantity ?? 0) + entry.quantity },
+      });
+    } else {
+      pantry.unshift(
+        await tx.pantryEntry.create({
+          data: {
+            userId,
+            ingredientId: entry.ingredientId,
+            quantity: entry.quantity,
+            unit: entry.unit,
+            note: entry.note,
+          },
+        }),
+      );
+    }
+  }
+};
 
 // Store is included so the list header can show the planned store without a
 // second request (and so the estimate can name the store for each candidate).
@@ -76,27 +157,37 @@ type ShoppingListEstimateSource = {
   entries: Array<{
     id: string;
     ingredientId: string;
+    quantity: number | null;
+    unit: string | null;
     ingredient: { name: string };
   }>;
 };
 
-const toPriceCandidate = (observation: CurrentPriceObservation | null) =>
-  observation
-    ? {
-        priceMinor: observation.priceMinor,
-        currency: observation.currency,
-        supermarketId: observation.supermarketId,
-        supermarketName: observation.supermarket?.name ?? null,
-        packQty: observation.packQty,
-        packUnit: observation.packUnit,
-        brand: observation.brand,
-        observedAt: observation.observedAt,
-      }
-    : null;
+const toPriceCandidate = (
+  observation: CurrentPriceObservation | null,
+  needed?: NeededAmount,
+) => {
+  if (!observation) return null;
+  const packCount = estimatePackCount(needed, observation);
+  return {
+    priceMinor: observation.priceMinor,
+    // Packs of this product needed to cover the entry, and their total.
+    packCount,
+    lineTotalMinor: observation.priceMinor * packCount,
+    currency: observation.currency,
+    supermarketId: observation.supermarketId,
+    supermarketName: observation.supermarket?.name ?? null,
+    packQty: observation.packQty,
+    packUnit: observation.packUnit,
+    brand: observation.brand,
+    observedAt: observation.observedAt,
+  };
+};
 
-// One shared estimate definition: the list total uses the cheapest current
-// price per ingredient (store first, cheapest elsewhere as fallback), while
-// `prefill` is the latest observation used to pre-fill the capture form.
+// One shared estimate definition: the list total uses, per entry, the
+// cheapest current price for the entry's quantity (packs needed × price;
+// store first, cheapest elsewhere as fallback), while `prefill` is the latest
+// observation used to pre-fill the capture form.
 // Completion reuses this so the stored snapshot can't drift from the UI.
 const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
   const ingredientIds = [
@@ -118,6 +209,7 @@ const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
   const rows = shoppingList.entries.map((entry) => {
     const ingredientObservations =
       observationsByIngredient.get(entry.ingredientId) ?? [];
+    const needed = { quantity: entry.quantity, unit: entry.unit };
 
     return {
       entryId: entry.id,
@@ -127,7 +219,9 @@ const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
         pickCheapestPriceObservation(
           ingredientObservations,
           shoppingList.supermarketId,
+          needed,
         ),
+        needed,
       ),
       prefill: toPriceCandidate(
         pickLatestPriceObservation(
@@ -157,7 +251,7 @@ const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
     ? rows.reduce(
         (sum, row) =>
           row.candidate?.currency === currency
-            ? sum + row.candidate.priceMinor
+            ? sum + row.candidate.lineTotalMinor
             : sum,
         0,
       )
@@ -298,6 +392,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   // it, so the next trip completes (and is recorded) again.
   server.post("/shopping-lists/:id/complete", async (request, reply) => {
     const { id } = request.params as { id: string };
+    const { mergeIntoPantry } = completeShoppingListSchema.parse(
+      request.body ?? {},
+    );
 
     const shoppingList = await prisma.shoppingList.findFirst({
       where: { id, userId: request.userId },
@@ -339,6 +436,10 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         },
       });
       if (claim.count === 0) return null;
+
+      if (mergeIntoPantry) {
+        await mergeBoughtIntoPantry(tx, request.userId, boughtEntries);
+      }
 
       if (shoppingList.currentMarker) {
         const nextList = await tx.shoppingList.create({

@@ -98,12 +98,15 @@ const FULL_INCLUDE = {
 } as const;
 
 export async function ingredientsRoutes(server: FastifyInstance) {
+  // The whole catalog, uncapped: every typeahead filters this list on the
+  // client, so a cap silently hides older ingredients (and "create" then
+  // fails with a 409). Price history is left out — it grows without bound
+  // and the detail page loads it from /ingredients/:id/prices.
   server.get("/ingredients", async (request) =>
     prisma.ingredient.findMany({
       where: { userId: request.userId },
       orderBy: { updatedAt: "desc" },
-      include: FULL_INCLUDE,
-      take: 50,
+      include: { categoryRef: true },
     }),
   );
 
@@ -345,10 +348,44 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     });
   });
 
+  // Deleting an ingredient takes its price history, pantry rows and shopping
+  // list rows (current and past trips) with it; ledger expenses keep their
+  // amount and just lose the link (onDelete: SetNull). Recipes are the one
+  // thing that blocks it: silently dropping a line from a recipe would change
+  // the recipe, so the user has to remove it there first.
   server.delete("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    await prisma.ingredient.delete({ where: { id, userId: request.userId } });
+    const ingredient = await prisma.ingredient.findFirst({
+      where: { id, userId: request.userId },
+    });
+    if (!ingredient) {
+      return reply.code(404).send({ error: "Ingredient not found" });
+    }
+
+    const recipeCount = await prisma.recipeIngredient.count({
+      where: { ingredientId: id },
+    });
+    if (recipeCount > 0) {
+      return reply.code(409).send({
+        error: `this ingredient is used in ${recipeCount} ${
+          recipeCount === 1 ? "recipe" : "recipes"
+        }`,
+      });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.ingredientPrice.deleteMany({ where: { ingredientId: id } });
+      await tx.pantryEntry.deleteMany({
+        where: { ingredientId: id, userId: request.userId },
+      });
+      await tx.shoppingListEntry.deleteMany({
+        where: { ingredientId: id, shoppingList: { userId: request.userId } },
+      });
+      // If a recipe picked it up since the count above, the FK (RESTRICT)
+      // fails this delete and the whole transaction rolls back.
+      await tx.ingredient.delete({ where: { id, userId: request.userId } });
+    });
     return reply.code(204).send();
   });
 }

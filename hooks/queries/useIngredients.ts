@@ -11,6 +11,7 @@ import {
   type PriceObservationInput,
   updateIngredient,
 } from "../../apis/ingredients";
+import { pantryKeys } from "./usePantry";
 import { shoppingListKeys } from "./useShoppingLists";
 
 export const ingredientKeys = {
@@ -87,7 +88,10 @@ export function useDeleteIngredient() {
   return useMutation({
     mutationFn: deleteIngredient,
     onSuccess: () => {
+      // The delete also removes the ingredient's pantry and list rows.
       void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     },
   });
 }

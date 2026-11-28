@@ -158,6 +158,13 @@ export const pt = {
     promoTag: "Promo",
     unitPriceFormat: "{value}/{unit}",
     openFullPage: "Abrir página completa",
+    deleteIngredient: "Eliminar ingrediente",
+    deleteConfirm:
+      'Eliminar "{name}"? O histórico de preços e as linhas na despensa e na lista de compras também são eliminados. Não pode ser desfeito.',
+    deleteConfirmAction: "Eliminar",
+    deleteBlockedByRecipes:
+      "Este ingrediente é usado numa receita. Retira-o primeiro da receita.",
+    deleted: '"{name}" eliminado',
   },
   pantry: {
     sectionTitle: "Na minha dispensa",

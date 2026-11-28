@@ -71,3 +71,31 @@ Dashboard service settings (repo has no `render.yaml`, so these live on Render):
   re-owned by a Supabase user. It runs once per database, on the first deploy
   after it is merged: only deploy it when a full production reset is intended.
 - After env changes: Manual Deploy → Clear build cache.
+
+## Test data
+
+The optional Prisma seed creates a PT-PT test dataset for one Supabase user.
+It adds 50 ingredients, sample recipes, pantry entries, up to three items in
+the current shopping list, synthetic EUR price observations over the prior 30
+days, and expenses for the charts. Prices are illustrative, not live
+supermarket quotations.
+
+Preview the dataset without connecting to a database:
+
+```bash
+npm --prefix backend run prisma:seed -- --user-id 91ea197c-db01-469d-942a-4ec015087da1 --dry-run
+```
+
+Run it against a local database configured in `backend/.env`:
+
+```bash
+npm --prefix backend run prisma:seed -- --user-id 91ea197c-db01-469d-942a-4ec015087da1
+```
+
+For a non-local development database, first confirm `DATABASE_URL` and add
+`--allow-remote`. For production, also set `NODE_ENV=production` and pass
+`--allow-production`. Both flags are required for a production database.
+
+The seed is not part of migrations or deployment. Re-running it refreshes only
+its own generated records; other account data is left untouched. To seed a
+production database, use only the dedicated test account.

@@ -155,6 +155,13 @@ export const en = {
     promoTag: "Promo",
     unitPriceFormat: "{value}/{unit}",
     openFullPage: "Open full page",
+    deleteIngredient: "Delete ingredient",
+    deleteConfirm:
+      'Delete "{name}"? Its price history and its pantry and shopping list rows go with it. This can\'t be undone.',
+    deleteConfirmAction: "Delete",
+    deleteBlockedByRecipes:
+      "This ingredient is used in a recipe. Remove it from the recipe first.",
+    deleted: '"{name}" deleted',
   },
   pantry: {
     sectionTitle: "In my pantry",

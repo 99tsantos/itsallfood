@@ -164,8 +164,8 @@ export async function recipesRoutes(server: FastifyInstance) {
     prisma.recipe.findMany({
       where: { userId: request.userId },
       include: recipeInclude,
+      // Uncapped: the hub filters/sorts client-side, so a cap hides recipes.
       orderBy: { createdAt: "desc" },
-      take: 50,
     }),
   );
 
