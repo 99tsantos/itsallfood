@@ -12,6 +12,7 @@ import {
   updateShoppingList,
   updateShoppingListEntry,
 } from "../../apis/shoppingLists";
+import { expenseKeys } from "./useExpenses";
 
 export const shoppingListKeys = {
   all: ["shopping-lists"] as const,
@@ -81,7 +82,11 @@ export function useCompleteShoppingList() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: completeShoppingList,
-    onSuccess: () => invalidateShoppingLists(queryClient),
+    onSuccess: () => {
+      invalidateShoppingLists(queryClient);
+      // Completion writes the trip's ESTIMATE row into the ledger.
+      void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+    },
   });
 }
 

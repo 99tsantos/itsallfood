@@ -205,8 +205,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     // Preserve the prior oldest-list behavior if the canonical list was
     // deleted, and claim it atomically so concurrent requests converge.
+    // Completed lists are trip records, never candidates for "current".
     const oldest = await prisma.shoppingList.findFirst({
-      where: { userId: request.userId },
+      where: { userId: request.userId, completedAt: null },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     if (oldest) {
@@ -290,8 +291,11 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     return buildEstimate(shoppingList);
   });
 
-  // Completion writes the snapshot and one ledger estimate. Entries stay in
-  // place: the client's pantry merge + entry cleanup is unchanged.
+  // Completion = one shopping trip. The checked entries are what was bought:
+  // they stay on this list as its record, and the snapshot + ledger estimate
+  // price only them. If this is the canonical current list, a fresh current
+  // list (same name and store) takes over and the unchecked entries move to
+  // it, so the next trip completes (and is recorded) again.
   server.post("/shopping-lists/:id/complete", async (request, reply) => {
     const { id } = request.params as { id: string };
 
@@ -311,20 +315,45 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       return reply.code(409).send({ error: "Shopping list already completed" });
     }
 
-    const estimate = await buildEstimate(shoppingList);
+    const boughtEntries = shoppingList.entries.filter((entry) => entry.checked);
+    if (boughtEntries.length === 0) {
+      return reply.code(400).send({ error: "No checked entries to complete" });
+    }
+
+    const estimate = await buildEstimate({
+      ...shoppingList,
+      entries: boughtEntries,
+    });
     const completedAt = new Date();
 
     const completed = await prisma.$transaction(async (tx) => {
       // Claim completion only while the row is still incomplete. PostgreSQL
       // rechecks this predicate after waiting on another concurrent updater.
+      // Clearing the marker frees the per-user current slot for the new list.
       const claim = await tx.shoppingList.updateMany({
         where: { id, userId: request.userId, completedAt: null },
         data: {
           completedAt,
           estimatedTotalMinor: estimate.totalMinor,
+          currentMarker: null,
         },
       });
       if (claim.count === 0) return null;
+
+      if (shoppingList.currentMarker) {
+        const nextList = await tx.shoppingList.create({
+          data: {
+            userId: request.userId,
+            name: shoppingList.name,
+            supermarketId: shoppingList.supermarketId,
+            currentMarker: true,
+          },
+        });
+        await tx.shoppingListEntry.updateMany({
+          where: { shoppingListId: id, checked: false },
+          data: { shoppingListId: nextList.id },
+        });
+      }
 
       const completed = await tx.shoppingList.findFirst({
         where: { id, userId: request.userId },

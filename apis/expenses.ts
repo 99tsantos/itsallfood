@@ -23,15 +23,24 @@ export type ExpenseTotal = {
 };
 
 export type ExpenseMonth = {
-  /** The requested "YYYY-MM" window, echoed back. */
+  /** The requested "YYYY-MM" (local calendar month), echoed back. */
   month: string;
   /** One honest total per currency — never FX-converted. */
   totals: ExpenseTotal[];
   rows: Expense[];
 };
 
-export const getExpenses = (month: string): Promise<ExpenseMonth> =>
-  request<ExpenseMonth>(`/expenses?month=${encodeURIComponent(month)}`);
+// The window is the device's local calendar month: the API can't see the
+// timezone, so the boundaries are computed here and sent as instants.
+export const getExpenses = (month: string): Promise<ExpenseMonth> => {
+  const [year, monthIndex] = month.split("-").map(Number);
+  const params = new URLSearchParams({
+    month,
+    from: new Date(year, monthIndex - 1, 1).toISOString(),
+    to: new Date(year, monthIndex, 1).toISOString(),
+  });
+  return request<ExpenseMonth>(`/expenses?${params.toString()}`);
+};
 
 // One-line add: amount + currency + optional ingredient/store/note.
 // spentAt and source are decided by the API (today, MANUAL).

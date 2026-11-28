@@ -766,7 +766,7 @@ async function seed(userId: string) {
         });
         if (!currentList) {
           const oldestList = await tx.shoppingList.findFirst({
-            where: { userId },
+            where: { userId, completedAt: null },
             orderBy: [{ createdAt: "asc" }, { id: "asc" }],
             select: { id: true },
           });

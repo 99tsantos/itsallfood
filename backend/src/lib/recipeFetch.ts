@@ -6,6 +6,8 @@
 
 import dns from "node:dns/promises";
 import type { LookupAddress } from "node:dns";
+import type { LookupFunction } from "node:net";
+import { Agent, fetch, type Response } from "undici";
 
 export class RecipeFetchError extends Error {
   statusCode: number;
@@ -139,6 +141,9 @@ const inIpv6Range = (value: bigint, range: string, bits: number): boolean => {
   return value >> shift === network >> shift;
 };
 
+const bigIntToIpv4 = (value: bigint): string =>
+  [24n, 16n, 8n, 0n].map((shift) => String((value >> shift) & 0xffn)).join(".");
+
 const isPrivateIpv6 = (raw: string): boolean => {
   const address = raw.replace(/^\[|\]$/g, "");
   const embedded = embeddedIpv4(address);
@@ -147,7 +152,22 @@ const isPrivateIpv6 = (raw: string): boolean => {
   const value = ipv6ToBigInt(address);
   if (value === null) return true; // cannot parse -> refuse
 
+  // IPv4 embedded in hex form. The URL parser rewrites [::ffff:127.0.0.1]
+  // to [::ffff:7f00:1], so the dotted regex above never sees it: check the
+  // low 32 bits (mapped, deprecated compatible, NAT64) and 6to4's bits 16-48.
+  if (
+    inIpv6Range(value, "::ffff:0:0", 96) ||
+    inIpv6Range(value, "::", 96) ||
+    inIpv6Range(value, "64:ff9b::", 96)
+  ) {
+    return isPrivateIpv4(bigIntToIpv4(value & 0xffffffffn));
+  }
+  if (inIpv6Range(value, "2002::", 16)) {
+    return isPrivateIpv4(bigIntToIpv4((value >> 80n) & 0xffffffffn));
+  }
+
   return (
+    inIpv6Range(value, "64:ff9b:1::", 48) || // local-use NAT64
     inIpv6Range(value, "::", 128) || // unspecified
     inIpv6Range(value, "::1", 128) || // loopback
     inIpv6Range(value, "fc00::", 7) || // unique local
@@ -159,6 +179,44 @@ const isPrivateIpv6 = (raw: string): boolean => {
 
 const isPrivateAddress = (address: string, family: number): boolean =>
   family === 4 ? isPrivateIpv4(address) : isPrivateIpv6(address);
+
+// The socket's own DNS lookup. assertPublicHost runs first for readable
+// errors, but fetch would otherwise resolve the name a second time — a
+// short-TTL record could answer public, then private (DNS rebinding). This
+// re-checks the addresses the connection actually uses.
+const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
+  dns
+    .lookup(hostname, { all: true, verbatim: true })
+    .then((addresses) => {
+      const usable = addresses.filter(
+        (entry) => !options.family || entry.family === options.family,
+      );
+      if (
+        usable.length === 0 ||
+        addresses.some((entry) => isPrivateAddress(entry.address, entry.family))
+      ) {
+        callback(
+          new RecipeFetchError("Blocked: private address"),
+          "",
+          0,
+        );
+        return;
+      }
+      if (options.all) {
+        (callback as unknown as (
+          error: null,
+          addresses: LookupAddress[],
+        ) => void)(null, usable);
+        return;
+      }
+      callback(null, usable[0].address, usable[0].family);
+    })
+    .catch(() => {
+      callback(new RecipeFetchError("Could not resolve that address"), "", 0);
+    });
+};
+
+const pinnedAgent = new Agent({ connect: { lookup: publicOnlyLookup } });
 
 // Per hop: resolve DNS and refuse if ANY address is private — an attacker
 // controlling a DNS name must not get one hop into the target network.
@@ -239,6 +297,7 @@ export const fetchRecipeHtml = async (rawUrl: string): Promise<FetchedPage> => {
     let response: Response;
     try {
       response = await fetch(url, {
+        dispatcher: pinnedAgent,
         redirect: "manual",
         signal: controller.signal,
         headers: {
@@ -250,6 +309,10 @@ export const fetchRecipeHtml = async (rawUrl: string): Promise<FetchedPage> => {
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         throw new RecipeFetchError("That page took too long to import");
+      }
+      // The pinned lookup's refusal arrives wrapped as fetch's `cause`.
+      if (error instanceof Error && error.cause instanceof RecipeFetchError) {
+        throw error.cause;
       }
       throw new RecipeFetchError("Could not fetch that page");
     } finally {

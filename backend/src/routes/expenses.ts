@@ -5,14 +5,34 @@ import { currencySchema } from "../lib/currency.js";
 import { noteSchema, normalizeNote } from "../lib/entryValidation.js";
 import { prisma } from "../lib/prisma.js";
 
-// Monthly window key: "YYYY-MM". The month range itself is UTC-first-day
-// boundaries — enough for a ledger, and the response echoes the month back so
-// the client doesn't re-derive it.
-const monthSchema = z.string().regex(/^\d{4}-\d{2}$/);
+// Monthly window key: "YYYY-MM", echoed back in the response. The server
+// can't see the user's timezone, so the client sends its local month
+// boundaries as `from`/`to` (ISO instants) — otherwise an evening expense on
+// the last day of the month lands in the next month for anyone west of UTC.
+// Without them (older app builds) the window falls back to UTC boundaries.
+const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
-const listExpensesQuerySchema = z.object({
-  month: monthSchema,
-});
+// A local month plus DST shifts stays well inside 32 days.
+const MAX_WINDOW_MS = 32 * 24 * 60 * 60 * 1000;
+
+const listExpensesQuerySchema = z
+  .object({
+    month: monthSchema,
+    from: z.iso.datetime({ offset: true }).optional(),
+    to: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine((query) => (query.from === undefined) === (query.to === undefined), {
+    message: "from and to must be sent together",
+    path: ["to"],
+  })
+  .refine(
+    (query) => {
+      if (!query.from || !query.to) return true;
+      const span = Date.parse(query.to) - Date.parse(query.from);
+      return span > 0 && span <= MAX_WINDOW_MS;
+    },
+    { message: "to must be after from, within one month", path: ["to"] },
+  );
 
 const createExpenseSchema = z.object({
   amountMinor: z.number().int().positive(),
@@ -57,8 +77,13 @@ const monthRange = (month: string) => {
 
 export async function expenseRoutes(server: FastifyInstance) {
   server.get("/expenses", async (request) => {
-    const { month } = listExpensesQuerySchema.parse(request.query ?? {});
-    const { start, end } = monthRange(month);
+    const { month, from, to } = listExpensesQuerySchema.parse(
+      request.query ?? {},
+    );
+    const { start, end } =
+      from && to
+        ? { start: new Date(from), end: new Date(to) }
+        : monthRange(month);
 
     const where = {
       userId: request.userId,

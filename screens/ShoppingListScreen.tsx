@@ -240,15 +240,21 @@ export default function ShoppingListScreen({
     setFinishing(true);
 
     try {
-      // Complete before the pantry merge/deletes so the snapshot reflects the
-      // full list, not the rows removed below. A repeated finish is a no-op.
+      // Completion records the trip server-side: the checked entries stay on
+      // the completed list as its record (and are what the estimate prices),
+      // and the unchecked ones move to a fresh current list. A 409 means this
+      // trip was already finished elsewhere, so the pantry was merged there.
       if (shoppingListId) {
         try {
           await completeListMutation.mutateAsync(shoppingListId);
         } catch (error) {
-          if (!(error instanceof ApiError) || error.status !== 409) {
-            throw error;
+          if (error instanceof ApiError && error.status === 409) {
+            void queryClient.invalidateQueries({
+              queryKey: shoppingListKeys.all,
+            });
+            return;
           }
+          throw error;
         }
       }
 
@@ -296,10 +302,6 @@ export default function ShoppingListScreen({
           });
           nextPantry = [createdEntry, ...nextPantry];
         }
-      }
-
-      for (const entry of checkedEntries) {
-        await deleteEntryMutation.mutateAsync(entry.id);
       }
 
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });

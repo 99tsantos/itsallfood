@@ -1,26 +1,25 @@
-import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPreferredCurrency, setPreferredCurrency } from "../lib/currency";
 import type { CurrencyCode } from "../lib/money";
 
-// Loads the persisted currency once and persists changes. Reads are snapshot
-// into price observations, so this setting only affects future captures.
-export function useAppCurrency() {
-  const [currency, setCurrency] = useState<CurrencyCode | null>(null);
+// One shared cache entry, so every mounted tab sees a change made in Settings
+// right away (tabs stay mounted; per-screen state would keep the old value).
+// Reads are snapshot into price observations, so this setting only affects
+// future captures.
+const currencyKey = ["preferred-currency"] as const;
 
-  useEffect(() => {
-    let mounted = true;
-    getPreferredCurrency().then((loaded) => {
-      if (mounted) setCurrency(loaded);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+export function useAppCurrency() {
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: currencyKey,
+    queryFn: getPreferredCurrency,
+    staleTime: Infinity,
+  });
 
   const changeCurrency = async (next: CurrencyCode) => {
     await setPreferredCurrency(next);
-    setCurrency(next);
+    queryClient.setQueryData(currencyKey, next);
   };
 
-  return { currency, changeCurrency };
+  return { currency: data ?? null, changeCurrency };
 }

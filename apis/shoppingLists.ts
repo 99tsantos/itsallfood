@@ -110,8 +110,10 @@ export const getShoppingListEstimate = async (
 ): Promise<ShoppingListEstimate> =>
   request<ShoppingListEstimate>(`/shopping-lists/${id}/estimate`);
 
-// Writes completedAt + estimatedTotalMinor + one ESTIMATE expense row.
-// A second completion returns 409 (callers treat it as a no-op).
+// Records one trip: writes completedAt + estimatedTotalMinor (checked entries
+// only) + one ESTIMATE expense row, and, for the current list, moves the
+// unchecked entries to a fresh current list. 400 when nothing is checked;
+// 409 when the list was already completed.
 export const completeShoppingList = async (id: string): Promise<ShoppingList> =>
   request<ShoppingList>(`/shopping-lists/${id}/complete`, {
     method: "POST",
