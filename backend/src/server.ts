@@ -1,6 +1,7 @@
 import "dotenv/config";
 import Fastify from "fastify";
 import type { FastifyRequest } from "fastify";
+import compress from "@fastify/compress";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -85,6 +86,12 @@ server.setErrorHandler((error, _request, reply) => {
 });
 
 await server.register(helmet);
+
+// gzip/brotli for JSON responses over 1 KB (the plugin's default threshold),
+// picked from the client's Accept-Encoding. The full ingredient and recipe
+// lists compress well; native fetch on iOS/Android decodes it transparently.
+// Must be registered before the routes so its hook applies to them.
+await server.register(compress, { global: true });
 
 await server.register(rateLimit, {
   global: true,
