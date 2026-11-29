@@ -165,7 +165,11 @@ export const foldAsciiSafe = (value: string): string =>
     )
     .toLowerCase();
 
-const UNITS_BY_FOLDED = new Set(UNIT_LIST.map((unit) => foldAsciiSafe(unit)));
+// Folded spelling -> canonical UNIT_LIST value ("l" -> "L"), so a match
+// never returns a unit the API would reject.
+const UNITS_BY_FOLDED = new Map<string, string>(
+  UNIT_LIST.map((unit) => [foldAsciiSafe(unit), unit]),
+);
 
 const isHeading = (line: string, headings: string[]): boolean => {
   const cleaned = foldAsciiSafe(line)
@@ -241,8 +245,9 @@ const matchUnitToken = (
   if (!firstWord) return null;
   const candidates = [firstWord, firstWord.replace(/(?:es|s)$/, "")];
   for (const candidate of candidates) {
-    if (UNITS_BY_FOLDED.has(candidate)) {
-      return { length: firstWord.length, unit: candidate, factor: 1 };
+    const unit = UNITS_BY_FOLDED.get(candidate);
+    if (unit) {
+      return { length: firstWord.length, unit, factor: 1 };
     }
   }
   return null;

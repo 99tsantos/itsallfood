@@ -261,7 +261,14 @@ const readBodyWithCap = async (response: Response): Promise<string> => {
   let received = 0;
   let html = "";
   for (;;) {
-    const { done, value } = await reader.read();
+    let chunk: Awaited<ReturnType<typeof reader.read>>;
+    try {
+      chunk = await reader.read();
+    } catch {
+      // The fetch deadline aborts a body that is still trickling in.
+      throw new RecipeFetchError("That page took too long to import");
+    }
+    const { done, value } = chunk;
     if (done) break;
     received += value.byteLength;
     if (received > MAX_BODY_BYTES) {
@@ -307,6 +314,7 @@ export const fetchRecipeHtml = async (rawUrl: string): Promise<FetchedPage> => {
         },
       });
     } catch (error) {
+      clearTimeout(timer);
       if (error instanceof Error && error.name === "AbortError") {
         throw new RecipeFetchError("That page took too long to import");
       }
@@ -315,9 +323,10 @@ export const fetchRecipeHtml = async (rawUrl: string): Promise<FetchedPage> => {
         throw error.cause;
       }
       throw new RecipeFetchError("Could not fetch that page");
-    } finally {
-      clearTimeout(timer);
     }
+    // On success the timer keeps running until the body is read below: the
+    // deadline covers the whole download, so a slow-drip body can't hold the
+    // request open past it.
 
     if (
       [301, 302, 303, 307, 308].includes(response.status) &&
@@ -329,6 +338,7 @@ export const fetchRecipeHtml = async (rawUrl: string): Promise<FetchedPage> => {
       const location = response.headers.get("location") as string;
       url = validateRecipeUrl(location, url.toString());
       void response.body?.cancel();
+      clearTimeout(timer);
       continue;
     }
 
@@ -344,7 +354,14 @@ export const fetchRecipeHtml = async (rawUrl: string): Promise<FetchedPage> => {
       throw new RecipeFetchError("That page is not an HTML page", 415);
     }
 
-    return { html: await readBodyWithCap(response), finalUrl: url.toString() };
+    try {
+      return {
+        html: await readBodyWithCap(response),
+        finalUrl: url.toString(),
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   throw new RecipeFetchError("Too many redirects");

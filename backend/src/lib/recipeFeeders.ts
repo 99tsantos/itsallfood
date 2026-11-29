@@ -103,6 +103,23 @@ const parseIngredientLines = (lines: string[]): RecipeDraftIngredient[] => {
   return merged;
 };
 
+// Pages often give "/img.jpg" or "//cdn/x.jpg"; POST /recipes only accepts
+// absolute URLs, so a relative one would fail the confirm with a 400.
+const absoluteHttpUrl = (
+  value: string | null | undefined,
+  baseUrl: string,
+): string | null => {
+  if (!value) return null;
+  try {
+    const url = new URL(value, baseUrl);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 const draftFromFeederData = (
   data: FeederData,
   sourceUrl: string,
@@ -110,7 +127,7 @@ const draftFromFeederData = (
   const draft = emptyRecipeDraft(sourceUrl);
   draft.title = (data.title ?? "").trim().slice(0, 150);
   draft.description = data.description?.slice(0, 1000) || null;
-  draft.imageUrl = data.imageUrl || null;
+  draft.imageUrl = absoluteHttpUrl(data.imageUrl, sourceUrl);
   draft.prepTimeMin = data.prepTimeMin;
   draft.cookTimeMin = data.cookTimeMin;
   draft.servings = data.servings;

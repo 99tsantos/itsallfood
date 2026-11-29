@@ -248,7 +248,8 @@ export default function RecipeImportScreen({ t }: Props) {
   const invalidRowCount = rows.filter(
     (row) =>
       !row.ingredientId ||
-      !isKnownUnit(row.unit ?? null) ||
+      // No unit is valid ("3 eggs", "salt to taste"); only an unknown one isn't.
+      (row.unit != null && !isKnownUnit(row.unit)) ||
       (row.unit != null && !row.quantity.trim()),
   ).length;
   const stepTexts = steps.map((step) => step.text.trim());

@@ -19,6 +19,7 @@ import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
 import SupermarketCombobox from "../components/SupermarketCombobox";
+import { expenseKeys } from "../hooks/queries/useExpenses";
 import {
   useIngredientsQuery,
   useLogPrice,
@@ -242,11 +243,14 @@ export default function ShoppingListScreen({
       try {
         await completeListMutation.mutateAsync(shoppingListId);
       } catch (error) {
+        // A timeout can hide a finish that did commit: refetch either way so
+        // the screen never keeps (and adds to) the completed list's id.
+        void queryClient.invalidateQueries({
+          queryKey: shoppingListKeys.all,
+        });
+        void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+        void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
         if (error instanceof ApiError && error.status === 409) {
-          void queryClient.invalidateQueries({
-            queryKey: shoppingListKeys.all,
-          });
-          void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
           return;
         }
         throw error;

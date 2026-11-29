@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
-import { currencySchema } from "../lib/currency.js";
+import { currencySchema, MAX_MINOR } from "../lib/currency.js";
 import { noteSchema, normalizeNote } from "../lib/entryValidation.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -35,7 +35,7 @@ const listExpensesQuerySchema = z
   );
 
 const createExpenseSchema = z.object({
-  amountMinor: z.number().int().positive(),
+  amountMinor: z.number().int().positive().max(MAX_MINOR),
   currency: currencySchema,
   ingredientId: z.string().min(1).nullish(),
   supermarketId: z.string().min(1).nullish(),
@@ -44,7 +44,7 @@ const createExpenseSchema = z.object({
 
 const updateExpenseSchema = z
   .object({
-    amountMinor: z.number().int().positive().optional(),
+    amountMinor: z.number().int().positive().max(MAX_MINOR).optional(),
     currency: currencySchema.optional(),
     ingredientId: z.string().min(1).nullish(),
     supermarketId: z.string().min(1).nullish(),

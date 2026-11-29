@@ -295,7 +295,20 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       where: { userId: request.userId, currentMarker: true },
       include: LIST_INCLUDE,
     });
-    if (current) return current;
+    if (current && !current.completedAt) return current;
+    if (current) {
+      // Lists completed before completion cleared the marker still hold the
+      // slot; release it so they don't stay "current" (and 409 on every
+      // finish) forever.
+      await prisma.shoppingList.updateMany({
+        where: {
+          id: current.id,
+          userId: request.userId,
+          completedAt: { not: null },
+        },
+        data: { currentMarker: null },
+      });
+    }
 
     // Preserve the prior oldest-list behavior if the canonical list was
     // deleted, and claim it atomically so concurrent requests converge.
@@ -450,8 +463,14 @@ export async function shoppingListRoutes(server: FastifyInstance) {
             currentMarker: true,
           },
         });
+        // Move everything that wasn't priced/merged above (not the live
+        // `checked: false`): a toggle that lands between the read and this
+        // transaction would otherwise leave an entry in neither place.
         await tx.shoppingListEntry.updateMany({
-          where: { shoppingListId: id, checked: false },
+          where: {
+            shoppingListId: id,
+            id: { notIn: boughtEntries.map((entry) => entry.id) },
+          },
           data: { shoppingListId: nextList.id },
         });
       }
@@ -554,6 +573,11 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     });
     if (!shoppingList) {
       return reply.code(404).send({ error: "Shopping list not found" });
+    }
+    // A completed list is a trip record; an add from a screen still holding
+    // its id (e.g. after a timed-out finish) would vanish from view.
+    if (shoppingList.completedAt) {
+      return reply.code(409).send({ error: "Shopping list already completed" });
     }
 
     const ingredient = await prisma.ingredient.findFirst({

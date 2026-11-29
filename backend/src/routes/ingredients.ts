@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { currencySchema } from "../lib/currency.js";
+import { currencySchema, MAX_MINOR } from "../lib/currency.js";
 import { unitSchema } from "../lib/entryValidation.js";
 import { normalizeName } from "../lib/normalizeName.js";
 import {
@@ -16,7 +16,7 @@ import { prisma } from "../lib/prisma.js";
 const priceObservationSchema = z
   .object({
     supermarketId: z.string().trim().min(1).max(100),
-    priceMinor: z.number().int().min(0),
+    priceMinor: z.number().int().min(0).max(MAX_MINOR),
     currency: currencySchema,
     packQty: z.number().positive().nullish(),
     packUnit: unitSchema,
