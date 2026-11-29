@@ -1,16 +1,20 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { BaseIngredient } from "../apis/types";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import { ingredientCardBaseStyle } from "./ingredientCardStyles";
 
-export type IngredientCardData = BaseIngredient;
+export type IngredientCardData = BaseIngredient & {
+  /** Price observations (newest first), when available. */
+  prices?: import("../apis/ingredients").IngredientPrice[];
+};
 
 type IngredientCardProps = {
   ingredient: IngredientCardData;
   onPress?: () => void;
   onEditPress?: () => void;
-  t?: { common: { uncategorized: string } };
+  t?: TranslationDictionary;
 };
 
 export default function IngredientCard({

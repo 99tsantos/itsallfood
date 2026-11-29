@@ -1,12 +1,21 @@
 import { request } from "./client";
 import type { BaseIngredient, Supermarket } from "./types";
 
+// Currency codes understood by the backend validation (EUR/USD for now).
+export type PriceCurrency = "EUR" | "USD";
+
+// Append-only price observation, mirrors backend `IngredientPrice`.
 export type IngredientPrice = {
   id: string;
   ingredientId: string;
   supermarketId: string;
-  price: number;
-  updatedAt?: string;
+  priceMinor: number;
+  currency: string;
+  observedAt: string;
+  packQty: number | null;
+  packUnit: string | null;
+  brand: string | null;
+  isPromo: boolean | null;
   supermarket?: Supermarket | null;
 };
 
@@ -17,15 +26,21 @@ export type Ingredient = BaseIngredient & {
   prices?: IngredientPrice[];
 };
 
-export type IngredientPriceInput = {
+export type PriceObservationInput = {
   supermarketId: string;
-  price: number;
+  /** Integer minor units (e.g. cents) — see lib/money.ts. */
+  priceMinor: number;
+  currency: PriceCurrency;
+  packQty?: number | null;
+  packUnit?: string | null;
+  brand?: string | null;
+  isPromo?: boolean | null;
 };
 
 export type IngredientInput = {
   name: string;
   categoryId?: string | null;
-  prices?: IngredientPriceInput[];
+  prices?: PriceObservationInput[];
   isStaple?: boolean;
   stapleFloorQty?: number | null;
   stapleFloorUnit?: string | null;
@@ -42,18 +57,26 @@ export const getIngredientPrices = async (
 ): Promise<IngredientPrice[]> =>
   request<IngredientPrice[]>(`/ingredients/${ingredientId}/prices`);
 
-export const upsertIngredientPrice = async (
+// Server-computed "current price": the latest observation per
+// (supermarket, pack, brand), derived by the shared backend helper
+// (lib/prices.ts) that also drives the shopping-list estimate.
+export const getIngredientPricesCurrent = async (
   ingredientId: string,
-  supermarketId: string,
-  price: number,
+): Promise<IngredientPrice[]> =>
+  request<IngredientPrice[]>(`/ingredients/${ingredientId}/prices/current`);
+
+// Insert-only price logging, shared by every price capture entry point
+// (shopping-list row capture and "Log price" both call this one function).
+// The backend dedupes: a same-day identical observation returns the existing
+// row.
+export const logPrice = async (
+  ingredientId: string,
+  observation: PriceObservationInput,
 ): Promise<IngredientPrice> =>
-  request<IngredientPrice>(
-    `/ingredients/${ingredientId}/prices/${encodeURIComponent(supermarketId)}`,
-    {
-      method: "PUT",
-      body: JSON.stringify({ price }),
-    },
-  );
+  request<IngredientPrice>(`/ingredients/${ingredientId}/prices`, {
+    method: "POST",
+    body: JSON.stringify(observation),
+  });
 
 export const createIngredient = async (
   payload: IngredientInput,

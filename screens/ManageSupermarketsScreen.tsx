@@ -1,12 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
-
+import BackButton from "../components/BackButton";
+import ManageNamedList from "../components/ManageNamedList";
 import {
   useCreateSupermarket,
   useDeleteSupermarket,
   useSupermarketsQuery,
   useUpdateSupermarket,
 } from "../hooks/queries/useSupermarkets";
-import ManageNamedList from "../components/ManageNamedList";
 import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
@@ -41,7 +41,10 @@ export default function ManageSupermarketsScreen({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.manageSupermarkets.title}</Text>
+      <View style={styles.header}>
+        <BackButton fallbackHref="/settings" label={t.common.back} />
+        <Text style={styles.title}>{t.manageSupermarkets.title}</Text>
+      </View>
 
       <ManageNamedList
         items={supermarkets}
@@ -77,6 +80,12 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "700",
     color: colors.darkNavy,
+    flex: 1,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     marginBottom: 18,
   },
 });

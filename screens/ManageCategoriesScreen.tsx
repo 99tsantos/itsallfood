@@ -1,12 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
-
+import BackButton from "../components/BackButton";
+import ManageNamedList from "../components/ManageNamedList";
 import {
   useCategoriesQuery,
   useCreateCategory,
   useDeleteCategory,
   useUpdateCategory,
 } from "../hooks/queries/useCategories";
-import ManageNamedList from "../components/ManageNamedList";
 import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 
@@ -44,7 +44,10 @@ export default function ManageCategoriesScreen({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.manageCategories.title}</Text>
+      <View style={styles.header}>
+        <BackButton fallbackHref="/settings" label={t.common.back} />
+        <Text style={styles.title}>{t.manageCategories.title}</Text>
+      </View>
 
       <ManageNamedList
         items={categories}
@@ -80,6 +83,12 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "700",
     color: colors.darkNavy,
+    flex: 1,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
     marginBottom: 18,
   },
 });

@@ -45,7 +45,10 @@ export default function AddMissingToListModal({
 
   // Seed the editable amounts from the recipe rows every time the modal opens.
   useEffect(() => {
-    console.log('[AddMissingToListModal] Effect ran, items.length:', items.length);
+    console.log(
+      "[AddMissingToListModal] Effect ran, items.length:",
+      items.length,
+    );
     if (!visible) return;
     const next: Record<string, EntryAmount> = {};
     for (const ri of items) {
@@ -161,7 +164,10 @@ export default function AddMissingToListModal({
               <Pressable
                 onPress={handleConfirm}
                 disabled={saving}
-                style={[styles.confirmButton, saving && styles.confirmButtonDisabled]}
+                style={[
+                  styles.confirmButton,
+                  saving && styles.confirmButtonDisabled,
+                ]}
               >
                 <Text style={styles.confirmText}>
                   {saving

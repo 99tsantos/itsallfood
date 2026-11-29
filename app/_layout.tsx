@@ -1,13 +1,7 @@
 import { Stack } from "expo-router";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Toast from "react-native-toast-message";
 
@@ -89,7 +83,9 @@ export default function RootLayout() {
       }
     });
 
-    setAccessTokenGetter(async () => (await getSession())?.access_token ?? null);
+    setAccessTokenGetter(
+      async () => (await getSession())?.access_token ?? null,
+    );
     setSessionRefresher(refreshSession);
     setOnUnauthorized(() => {
       // Local scope always drops the dead client session, even when the

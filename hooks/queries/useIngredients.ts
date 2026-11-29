@@ -5,16 +5,22 @@ import {
   deleteIngredient,
   getIngredientById,
   getIngredientPrices,
+  getIngredientPricesCurrent,
   getIngredients,
+  logPrice,
+  type PriceObservationInput,
   updateIngredient,
-  upsertIngredientPrice,
 } from "../../apis/ingredients";
+import { pantryKeys } from "./usePantry";
+import { shoppingListKeys } from "./useShoppingLists";
 
 export const ingredientKeys = {
   all: ["ingredients"] as const,
   detail: (id: string) => ["ingredients", id] as const,
   prices: (ingredientId: string) =>
     ["ingredient-prices", ingredientId] as const,
+  current: (ingredientId: string) =>
+    ["ingredient-prices-current", ingredientId] as const,
 };
 
 export function useIngredientsQuery() {
@@ -36,6 +42,14 @@ export function useIngredientPricesQuery(ingredientId: string) {
   return useQuery({
     queryKey: ingredientKeys.prices(ingredientId),
     queryFn: () => getIngredientPrices(ingredientId),
+    enabled: Boolean(ingredientId),
+  });
+}
+
+export function useCurrentIngredientPricesQuery(ingredientId: string) {
+  return useQuery({
+    queryKey: ingredientKeys.current(ingredientId),
+    queryFn: () => getIngredientPricesCurrent(ingredientId),
     enabled: Boolean(ingredientId),
   });
 }
@@ -74,28 +88,34 @@ export function useDeleteIngredient() {
   return useMutation({
     mutationFn: deleteIngredient,
     onSuccess: () => {
+      // The delete also removes the ingredient's pantry and list rows.
       void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     },
   });
 }
 
-export function useUpsertIngredientPrice() {
+export function useLogPrice() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       ingredientId,
-      supermarketId,
-      price,
+      observation,
     }: {
       ingredientId: string;
-      supermarketId: string;
-      price: number;
-    }) => upsertIngredientPrice(ingredientId, supermarketId, price),
+      observation: PriceObservationInput;
+    }) => logPrice(ingredientId, observation),
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
       void queryClient.invalidateQueries({
         queryKey: ingredientKeys.prices(variables.ingredientId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: ingredientKeys.current(variables.ingredientId),
+      });
+      // Shopping-list estimates derive from these observations.
+      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
     },
   });
 }

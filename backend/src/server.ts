@@ -1,6 +1,7 @@
 import "dotenv/config";
 import Fastify from "fastify";
 import type { FastifyRequest } from "fastify";
+import compress from "@fastify/compress";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -14,8 +15,10 @@ import {
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
 import { recipesRoutes } from "./routes/recipes.js";
+import { importRecipesRoutes } from "./routes/importRecipes.js";
 import { shoppingListRoutes } from "./routes/shoppingLists.js";
 import { supermarketsRoutes } from "./routes/supermarkets.js";
+import { expenseRoutes } from "./routes/expenses.js";
 
 const server = Fastify({ logger: true });
 
@@ -83,6 +86,12 @@ server.setErrorHandler((error, _request, reply) => {
 });
 
 await server.register(helmet);
+
+// gzip/brotli for JSON responses over 1 KB (the plugin's default threshold),
+// picked from the client's Accept-Encoding. The full ingredient and recipe
+// lists compress well; native fetch on iOS/Android decodes it transparently.
+// Must be registered before the routes so its hook applies to them.
+await server.register(compress, { global: true });
 
 await server.register(rateLimit, {
   global: true,
@@ -176,8 +185,10 @@ await server.register(ingredientsRoutes);
 await server.register(pantryRoutes);
 await server.register(shoppingListRoutes);
 await server.register(recipesRoutes);
+await server.register(importRecipesRoutes);
 await server.register(categoriesRoutes);
 await server.register(supermarketsRoutes);
+await server.register(expenseRoutes);
 
 const port = Number(process.env.PORT ?? 4000);
 

@@ -46,7 +46,9 @@ const secureStorage: SupportedStorage = {
       await AsyncStorage.setItem(key, value);
       return;
     }
-    const previousCount = Number(await SecureStore.getItemAsync(chunkCountKey(key)));
+    const previousCount = Number(
+      await SecureStore.getItemAsync(chunkCountKey(key)),
+    );
     const count = Math.ceil(value.length / CHUNK_SIZE);
     for (let index = count; index < previousCount; index++) {
       await SecureStore.deleteItemAsync(chunkKey(key, index));

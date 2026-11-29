@@ -12,6 +12,7 @@ const tabItems = [
   { id: "shopping-list", icon: "cart-outline", labelKey: "shoppingList" },
   { id: "pantry", icon: "silverware-fork-knife", labelKey: "pantry" },
   { id: "recipes", icon: "notebook-edit-outline", labelKey: "recipes" },
+  { id: "expenses", icon: "cash", labelKey: "expenses" },
   { id: "settings", icon: "cog-outline", labelKey: "settings" },
 ] as const;
 
@@ -28,7 +29,9 @@ export default function TabLayout() {
         ? "shopping-list"
         : pathname.startsWith("/recipes")
           ? "recipes"
-          : "ingredients";
+          : pathname.startsWith("/expenses")
+            ? "expenses"
+            : "ingredients";
 
   return (
     <View style={styles.container}>
@@ -40,9 +43,11 @@ export default function TabLayout() {
           }}
         >
           <Tabs.Screen name="ingredients" />
+          <Tabs.Screen name="ingredients/[id]" options={{ href: null }} />
           <Tabs.Screen name="shopping-list" />
           <Tabs.Screen name="pantry" />
           <Tabs.Screen name="recipes" />
+          <Tabs.Screen name="expenses" />
           <Tabs.Screen name="settings" />
           <Tabs.Screen name="recipes/[id]" options={{ href: null }} />
           <Tabs.Screen name="recipes/new" options={{ href: null }} />

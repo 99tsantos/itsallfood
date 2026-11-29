@@ -1,8 +1,9 @@
 // PRICE_HIDDEN: only used by the hidden price form state.
 // import { useState } from "react";
 import {
-  Animated,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,12 +11,17 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
 
 import type { TranslationDictionary } from "../i18n";
 // PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
 // import { parsePriceInput } from "../lib/parsePrice";
+import type { PriceCurrency } from "../apis/ingredients";
 import { colors } from "../theme/colors";
 import CategoryCombobox from "./CategoryCombobox";
+import PriceCaptureEditor, {
+  type PriceCaptureInput,
+} from "./PriceCaptureEditor";
 // PRICE_HIDDEN: only used by the hidden price inputs.
 // import FormInput from "./FormInput";
 
@@ -78,7 +84,14 @@ type IngredientModalProps = {
   onSubmit: () => void;
   submitting?: boolean;
   t: TranslationDictionary;
-  sheetTranslateY?: Animated.Value;
+  /** Details mode only: inline price capture (shared client logPrice call). */
+  priceCapture?: {
+    currency: PriceCurrency;
+    saving?: boolean;
+    onSave: (input: PriceCaptureInput) => void;
+  };
+  /** Details mode only: navigates to the full ingredient history page. */
+  onOpenFullPage?: () => void;
 };
 
 export default function IngredientModal({
@@ -90,7 +103,8 @@ export default function IngredientModal({
   onSubmit,
   submitting = false,
   t,
-  sheetTranslateY = new Animated.Value(360),
+  priceCapture,
+  onOpenFullPage,
 }: IngredientModalProps) {
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
   // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
@@ -179,7 +193,7 @@ export default function IngredientModal({
 
   return (
     <Modal
-      animationType="none"
+      animationType="slide"
       transparent
       visible={visible}
       onRequestClose={onClose}
@@ -187,18 +201,18 @@ export default function IngredientModal({
       <View style={styles.modalContainer}>
         <Pressable style={styles.modalBackdrop} onPress={onClose} />
 
-        <Animated.View
-          style={[
-            styles.sheet,
-            { transform: [{ translateY: sheetTranslateY }] },
-          ]}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={20}
+          style={styles.sheetWrapper}
         >
-          <Pressable onPress={() => undefined}>
+          <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{title}</Text>
 
             <ScrollView
               contentContainerStyle={styles.form}
+              keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
               {isReadOnly ? (
@@ -216,6 +230,37 @@ export default function IngredientModal({
                       {form.category || "—"}
                     </Text>
                   </View>
+
+                  {onOpenFullPage ? (
+                    <Pressable
+                      onPress={onOpenFullPage}
+                      style={styles.fullPageLink}
+                    >
+                      <Text style={styles.fullPageLinkText}>
+                        {t.ingredientHistory.openFullPage}
+                      </Text>
+                      <MaterialIcons
+                        name="open-in-new"
+                        size={16}
+                        color={colors.vividOrange}
+                      />
+                    </Pressable>
+                  ) : null}
+
+                  {priceCapture ? (
+                    <View style={styles.field}>
+                      <Text style={styles.label}>
+                        {t.shoppingList.logPrice}
+                      </Text>
+                      <PriceCaptureEditor
+                        t={t}
+                        currency={priceCapture.currency}
+                        saving={priceCapture.saving}
+                        showStorePicker
+                        onSave={priceCapture.onSave}
+                      />
+                    </View>
+                  ) : null}
 
                   {/* PRICE_HIDDEN: price/supermarket details hidden for now.
                   <View style={styles.field}>
@@ -353,8 +398,8 @@ export default function IngredientModal({
                 <Text style={styles.submitButtonText}>{submitLabel}</Text>
               </Pressable>
             )}
-          </Pressable>
-        </Animated.View>
+          </View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
@@ -373,6 +418,9 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: colors.blackSoft,
   },
+  sheetWrapper: {
+    maxHeight: "85%",
+  },
   sheet: {
     backgroundColor: colors.offWhite,
     borderTopLeftRadius: 24,
@@ -380,7 +428,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 28,
-    maxHeight: "85%",
   },
   sheetHandle: {
     width: 48,
@@ -413,6 +460,19 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.darkNavy,
     paddingVertical: 4,
+  },
+  fullPageLink: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 6,
+    marginBottom: 12,
+  },
+  fullPageLinkText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.vividOrange,
   },
   priceList: {
     borderWidth: 1,

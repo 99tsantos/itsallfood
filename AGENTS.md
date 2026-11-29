@@ -4,8 +4,9 @@
 
 This repo is a lightweight full-stack app:
 
-- Frontend: Expo React Native app at the repo root.
+- Frontend: Expo React Native app (Expo Router) at the repo root.
 - Backend: Fastify API in backend/ with Prisma ORM and PostgreSQL.
+- Auth: Supabase Auth; the API verifies the access token and scopes every query by `userId`.
 - Data model: defined in backend/prisma/schema.prisma.
 - Local workflow: run the Expo app and backend together using the root scripts, or start them separately.
 
@@ -17,18 +18,26 @@ Use the project scripts from the repo root:
 - Backend only: npm --prefix backend run dev
 - Full setup + DB generation: npm run db:setup
 - Start both together: npm run start:all
+- Lint/format: npm run check (Biome)
 
 The backend defaults to port 4000; the Expo dev server runs separately for mobile/web preview.
 
 ## Repo map
 
-- app/: Expo Router routes and layouts
-- app.json: Expo configuration
-- backend/src/server.ts: API routes and validation
-- backend/src/lib/prisma.ts: Prisma client singleton
+- app/: Expo Router routes and layouts. `app/_layout.tsx` holds the session, query client and language context; `app/(tabs)/_layout.tsx` is the custom bottom nav. Route files stay thin and render a screen.
+- screens/: screen bodies
+- components/: shared UI
+- apis/: fetch functions + response types per resource; `apis/client.ts` is the shared `request()` wrapper (auth header, timeout, `ApiError`)
+- hooks/queries/: TanStack Query hooks per resource
+- lib/: pure helpers (money, units, price history, name normalization, toast)
+- i18n/: en / es / pt dictionaries
+- theme/colors.ts: the color palette
+- backend/src/server.ts: plugins, auth hook, error handler, route registration
+- backend/src/routes/: one file per resource
+- backend/src/lib/: shared backend logic (prices, units, validation, recipe import)
 - backend/prisma/schema.prisma: database schema and model definitions
 - scripts/start-all.js: starts backend + Expo app together after DB init
-- README.md: project overview and setup notes
+- TODO.md: roadmap and recorded decisions; check it before inventing a new approach
 
 ## Working conventions for AI agents
 
@@ -39,11 +48,22 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - Keep route validation explicit. The backend already checks required fields and returns 400 responses for bad input; follow that pattern.
 - Prefer the existing patterns in the repo over inventing new ones.
 
+## Frontend conventions
+
+- HTTP and data-fetch logic lives in the matching file under apis/, exposed to screens through a hook in hooks/queries/. No ad hoc `fetch` in screens or components, and no duplicated request logic.
+- Colors come from theme/colors.ts. If a new color is needed, add a token there instead of a literal.
+- Reuse the spacing, sizing and typography already used nearby rather than inventing new values.
+- Every UI string goes into all three of i18n/en.ts, es.ts and pt.ts; never hardcode copy in a component.
+- Mutation failures must reach the user (toast via lib/toast.ts or inline error), not only `console.error`.
+- Prefer existing component patterns and screen organization over new layout abstractions.
+
 ## Data and API expectations
 
-- The backend is a JSON API built with Fastify.
+- The backend is a JSON API built with Fastify. Errors are `{ error: string }` (Zod failures add `issues`).
 - Prisma is the source of truth for database entities and relationships.
-- Models in schema.prisma include Ingredient, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, and RecipeIngredient.
+- Models in schema.prisma: Ingredient (the hub), IngredientPrice (append-only price observations), Supermarket, Category, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, RecipeStep, RecipeIngredient, CookLog, Expense.
+- Every query is scoped by `request.userId`, and any id the client sends (ingredient, supermarket, category, list) is checked for ownership before it is written.
+- Money is integer minor units with a per-row currency; units come from `UNIT_LIST`. "Current price" is defined once in backend/src/lib/prices.ts.
 - Route names and response shapes should stay consistent with the schema and existing server patterns.
 - If you change the schema, use Prisma migrations:
   - For local development, create migrations with `npm --prefix backend run prisma:migrate`.
@@ -51,14 +71,16 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 
 ## Practical guidance
 
-- Start by reading the relevant file before making changes: App.tsx for frontend work, server routes for API work, and schema.prisma for database changes.
+- Start by reading the relevant files before making changes: the screen + its hook + its apis/ file for frontend work, the file in backend/src/routes/ for API work, and schema.prisma for database changes.
 - For frontend work, prefer existing React Native patterns and keep screen logic easy to reason about.
 - For backend work, keep request validation, Prisma queries, and response payloads obvious. Do not hide business logic in deeply nested callbacks.
 - If there is uncertainty about a project behavior, verify it against the actual app structure before proposing a fix.
+- When implementing an item from TODO.md, check it off there with a one-line note of what shipped.
 
 ## Useful references
 
 - [README.md](README.md)
+- [TODO.md](TODO.md)
 - [backend/prisma/schema.prisma](backend/prisma/schema.prisma)
 - [backend/src/server.ts](backend/src/server.ts)
 - [app/](app/)

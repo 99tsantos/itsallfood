@@ -1,6 +1,13 @@
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View, Image, FlatList } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  Image,
+  FlatList,
+} from "react-native";
 
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useRecipesQuery } from "../hooks/queries/useRecipes";
@@ -56,21 +63,27 @@ export default function RecipesScreen({ t }: Props) {
 
   const numColumns = width >= 600 ? 2 : 1;
 
-  const ingredientStatusMap = useIngredientStatusMap(pantryEntries, shoppingListEntries);
+  const ingredientStatusMap = useIngredientStatusMap(
+    pantryEntries,
+    shoppingListEntries,
+  );
 
   const recipeCards = useMemo(() => {
     return recipes
       .map((recipe) => {
         const recipeIngredients = recipe.ingredients ?? [];
         const total = recipeIngredients.length;
-        const matched = recipeIngredients.filter((ri) =>
-          ingredientStatusMap[ri.ingredientId]?.inPantry,
+        const matched = recipeIngredients.filter(
+          (ri) => ingredientStatusMap[ri.ingredientId]?.inPantry,
         ).length;
         const missing = recipeIngredients
           .filter((ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry)
           .map((ri) => ri.ingredient?.name ?? t.common.ingredientFallback);
         const canMake = total > 0 && matched === total;
-        const totalTime = formatTotalTime(recipe.prepTimeMin, recipe.cookTimeMin);
+        const totalTime = formatTotalTime(
+          recipe.prepTimeMin,
+          recipe.cookTimeMin,
+        );
         // Empty-ingredient recipes sort last instead of pretending to be complete.
         const missingCount =
           total === 0 ? Number.MAX_SAFE_INTEGER : total - matched;
@@ -142,10 +155,18 @@ export default function RecipesScreen({ t }: Props) {
       {/* Image */}
       <View style={styles.cardImageContainer}>
         {recipe.imageUrl ? (
-          <Image source={{ uri: recipe.imageUrl }} style={styles.cardImage} resizeMode="cover" />
+          <Image
+            source={{ uri: recipe.imageUrl }}
+            style={styles.cardImage}
+            resizeMode="cover"
+          />
         ) : (
           <View style={styles.cardImagePlaceholder}>
-            <MaterialIcons name="menu-book" size={32} color={colors.mutedGray} />
+            <MaterialIcons
+              name="menu-book"
+              size={32}
+              color={colors.mutedGray}
+            />
           </View>
         )}
         {recipe.category && (
@@ -164,13 +185,23 @@ export default function RecipesScreen({ t }: Props) {
         <View style={styles.cardMeta}>
           {totalTime && (
             <View style={styles.metaItem}>
-              <MaterialCommunityIcons name="clock-outline" size={12} color={colors.mutedGray} />
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={12}
+                color={colors.mutedGray}
+              />
               <Text style={styles.metaText}>{totalTime}</Text>
             </View>
           )}
           <View style={styles.metaItem}>
-            <MaterialCommunityIcons name="account-group-outline" size={12} color={colors.mutedGray} />
-            <Text style={styles.metaText}>{recipe.servings} {t.common.servings.toLowerCase()}</Text>
+            <MaterialCommunityIcons
+              name="account-group-outline"
+              size={12}
+              color={colors.mutedGray}
+            />
+            <Text style={styles.metaText}>
+              {recipe.servings} {t.common.servings.toLowerCase()}
+            </Text>
           </View>
         </View>
 
@@ -183,7 +214,9 @@ export default function RecipesScreen({ t }: Props) {
         <View style={styles.cardFooter}>
           <View style={styles.matchRow}>
             <Text style={styles.matchText}>
-              {t.recipes.matchStatus.replace("{matched}", String(matched)).replace("{total}", String(total))}
+              {t.recipes.matchStatus
+                .replace("{matched}", String(matched))
+                .replace("{total}", String(total))}
             </Text>
             {canMake && total > 0 && (
               <Text style={styles.canMakeBadge}>{t.recipes.canMake}</Text>
@@ -196,7 +229,8 @@ export default function RecipesScreen({ t }: Props) {
           )}
           {missing.length > 0 && (
             <Text style={styles.missingText} numberOfLines={1}>
-              {t.recipes.missingPrefix}{missing.slice(0, 2).join(", ")}
+              {t.recipes.missingPrefix}
+              {missing.slice(0, 2).join(", ")}
               {missing.length > 2 ? "..." : ""}
             </Text>
           )}
@@ -222,9 +256,21 @@ export default function RecipesScreen({ t }: Props) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>{t.screenTitles.recipes}</Text>
-        <Pressable onPress={() => router.push("/recipes/new")} style={styles.addButton}>
-          <MaterialIcons name="add" size={24} color={colors.white} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={() => router.push("/recipes/import")}
+            style={styles.importButton}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          >
+            <MaterialIcons name="download" size={22} color={colors.darkNavy} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push("/recipes/new")}
+            style={styles.addButton}
+          >
+            <MaterialIcons name="add" size={24} color={colors.white} />
+          </Pressable>
+        </View>
       </View>
 
       {recipesError ? (
@@ -248,9 +294,7 @@ export default function RecipesScreen({ t }: Props) {
 
           {activeFilter === "all" && recentlyCooked.length > 0 ? (
             <View style={styles.recentSection}>
-              <Text style={styles.recentTitle}>
-                {t.recipes.recentlyCooked}
-              </Text>
+              <Text style={styles.recentTitle}>{t.recipes.recentlyCooked}</Text>
               <FlatList
                 horizontal
                 data={recentlyCooked}
@@ -296,7 +340,10 @@ export default function RecipesScreen({ t }: Props) {
                   style={[styles.chip, selected && styles.chipSelected]}
                 >
                   <Text
-                    style={[styles.chipText, selected && styles.chipTextSelected]}
+                    style={[
+                      styles.chipText,
+                      selected && styles.chipTextSelected,
+                    ]}
                   >
                     {option.label}
                   </Text>
@@ -358,6 +405,21 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     backgroundColor: colors.vividOrange,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  importButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.dividerGray,
     alignItems: "center",
     justifyContent: "center",
   },

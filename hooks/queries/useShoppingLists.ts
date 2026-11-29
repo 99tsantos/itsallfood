@@ -2,18 +2,23 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   addIngredientToShoppingList,
+  completeShoppingList,
   createShoppingList,
   deleteShoppingList,
   deleteShoppingListEntry,
   getCurrentShoppingList,
+  getShoppingListEstimate,
   getShoppingLists,
   updateShoppingList,
   updateShoppingListEntry,
 } from "../../apis/shoppingLists";
+import { expenseKeys } from "./useExpenses";
+import { pantryKeys } from "./usePantry";
 
 export const shoppingListKeys = {
   all: ["shopping-lists"] as const,
   current: ["shopping-lists", "current"] as const,
+  estimate: (id: string) => ["shopping-lists", "estimate", id] as const,
 };
 
 export function useShoppingListsQuery() {
@@ -30,7 +35,17 @@ export function useCurrentShoppingListQuery(defaultName: string) {
   });
 }
 
-function invalidateShoppingLists(queryClient: ReturnType<typeof useQueryClient>) {
+export function useShoppingListEstimate(id: string | null) {
+  return useQuery({
+    queryKey: shoppingListKeys.estimate(id ?? ""),
+    queryFn: () => getShoppingListEstimate(id as string),
+    enabled: Boolean(id),
+  });
+}
+
+function invalidateShoppingLists(
+  queryClient: ReturnType<typeof useQueryClient>,
+) {
   void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
 }
 
@@ -61,6 +76,20 @@ export function useDeleteShoppingList() {
   return useMutation({
     mutationFn: deleteShoppingList,
     onSuccess: () => invalidateShoppingLists(queryClient),
+  });
+}
+
+export function useCompleteShoppingList() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: completeShoppingList,
+    onSuccess: () => {
+      invalidateShoppingLists(queryClient);
+      // Completion writes the trip's ESTIMATE row into the ledger and merges
+      // the bought entries into the pantry.
+      void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+    },
   });
 }
 

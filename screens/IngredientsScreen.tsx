@@ -8,25 +8,30 @@ import {
 } from "react-native";
 
 import type { Ingredient } from "../apis/ingredients";
-import {
-  useCreateIngredient,
-  useIngredientsQuery,
-  useUpdateIngredient,
-} from "../hooks/queries/useIngredients";
 import AddIngredientCard from "../components/AddIngredientCard";
 import ErrorState from "../components/ErrorState";
 import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
+import {
+  useCreateIngredient,
+  useIngredientsQuery,
+  useLogPrice,
+  useUpdateIngredient,
+} from "../hooks/queries/useIngredients";
+import { useAppCurrency } from "../hooks/useAppCurrency";
 import type { TranslationDictionary } from "../i18n";
-import { useBottomSheetAnimation } from "../hooks/useBottomSheetAnimation";
 import {
   emptyIngredientForm,
   // PRICE_HIDDEN: draft price check is skipped while the UI is hidden.
   // getDraftPriceError,
   normalizeIngredientPayload,
 } from "../lib/ingredientForm";
+import { majorFromMinor } from "../lib/money";
+import { showApiError, showSuccess } from "../lib/toast";
+import { useRouter } from "expo-router";
+import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import { colors } from "../theme/colors";
 
 type IngredientSheetMode = "create" | "edit" | "details";
@@ -42,11 +47,12 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
   prices:
     ingredient?.prices?.map((entry) => ({
       supermarket: entry.supermarket?.name ?? "",
-      price: String(entry.price),
+      price: String(majorFromMinor(entry.priceMinor, entry.currency)),
     })) ?? [],
 });
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
+  const router = useRouter();
   const {
     data: ingredients = [],
     isLoading: loading,
@@ -55,6 +61,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   } = useIngredientsQuery();
   const createIngredientMutation = useCreateIngredient();
   const updateIngredientMutation = useUpdateIngredient();
+  const logPriceMutation = useLogPrice();
+  const { currency } = useAppCurrency();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<IngredientSheetMode>("create");
   const [selectedIngredientId, setSelectedIngredientId] = useState<
@@ -62,7 +70,6 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   >(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
-  const sheetTranslateY = useBottomSheetAnimation(sheetOpen);
 
   const resetSheet = () => {
     setSheetOpen(false);
@@ -127,6 +134,32 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setSheetOpen(true);
   };
 
+  // The detail page owns the full price history; the details modal is the
+  // quick-edit/quick-capture surface and links out to it.
+  const handleOpenFullPage = () => {
+    const id = selectedIngredientId;
+    if (!id) return;
+    resetSheet();
+    router.push(`/ingredients/${id}`);
+  };
+
+  const handleLogPrice = async (input: PriceCaptureInput) => {
+    if (!selectedIngredientId) {
+      return;
+    }
+
+    try {
+      await logPriceMutation.mutateAsync({
+        ingredientId: selectedIngredientId,
+        observation: input,
+      });
+      showSuccess(t.shoppingList.priceLogged);
+    } catch (error) {
+      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
+    }
+  };
+
   const lists = useMemo(() => {
     return [{ id: "add-ingredient" } as Ingredient, ...ingredients];
   }, [ingredients]);
@@ -186,7 +219,16 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         onSubmit={handleSubmitIngredient}
         submitting={submitting}
         t={t}
-        sheetTranslateY={sheetTranslateY}
+        priceCapture={
+          currency
+            ? {
+                currency,
+                saving: logPriceMutation.isPending,
+                onSave: handleLogPrice,
+              }
+            : undefined
+        }
+        onOpenFullPage={handleOpenFullPage}
       />
     </View>
   );

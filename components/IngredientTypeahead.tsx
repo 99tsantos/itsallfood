@@ -9,7 +9,11 @@ import { colors } from "../theme/colors";
 
 type IngredientStatusMap = Record<string, IngredientStatus>;
 
-export type TypeaheadContext = "pantry" | "shopping-list" | "recipe";
+export type TypeaheadContext =
+  | "pantry"
+  | "shopping-list"
+  | "recipe"
+  | "expense";
 
 type IngredientTypeaheadProps = {
   t: TranslationDictionary;
@@ -124,7 +128,7 @@ export default function IngredientTypeahead({
                       : inPantry
                         ? t.pantry.alreadyInPantry
                         : null
-                    : context === "recipe"
+                    : context === "recipe" || context === "expense"
                       ? null
                       : inPantry
                         ? t.pantry.alreadyInPantry

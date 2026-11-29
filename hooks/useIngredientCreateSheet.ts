@@ -2,14 +2,12 @@ import { useState } from "react";
 
 import type { IngredientFormState } from "../components/IngredientModal";
 import { emptyIngredientForm } from "../lib/ingredientForm";
-import { useBottomSheetAnimation } from "./useBottomSheetAnimation";
 
 export function useIngredientCreateSheet() {
   const [createForm, setCreateForm] =
     useState<IngredientFormState>(emptyIngredientForm);
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
   const [submittingIngredient, setSubmittingIngredient] = useState(false);
-  const createSheetTranslateY = useBottomSheetAnimation(createSheetOpen);
 
   const resetCreateSheet = () => {
     setCreateSheetOpen(false);
@@ -30,7 +28,6 @@ export function useIngredientCreateSheet() {
     createSheetOpen,
     submittingIngredient,
     setSubmittingIngredient,
-    createSheetTranslateY,
     resetCreateSheet,
     openCreateSheet,
   };

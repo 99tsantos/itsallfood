@@ -1,38 +1,41 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { createIngredient, type Ingredient } from "../apis/ingredients";
-import { useIngredientsQuery } from "../hooks/queries/useIngredients";
+import BackButton from "../components/BackButton";
+import IngredientModal from "../components/IngredientModal";
+import IngredientTypeahead from "../components/IngredientTypeahead";
+import UnitPicker from "../components/UnitPicker";
 import {
   useCategoriesQuery,
   useCreateCategory,
 } from "../hooks/queries/useCategories";
 import {
+  ingredientKeys,
+  useIngredientsQuery,
+} from "../hooks/queries/useIngredients";
+import {
   useCreateRecipe,
   useRecipeQuery,
   useUpdateRecipe,
 } from "../hooks/queries/useRecipes";
-import { useQueryClient } from "@tanstack/react-query";
-import { ingredientKeys } from "../hooks/queries/useIngredients";
-import IngredientModal from "../components/IngredientModal";
-import IngredientTypeahead from "../components/IngredientTypeahead";
-import UnitPicker from "../components/UnitPicker";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
+import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
-import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
-import { useRouter } from "expo-router";
 
 type Mode = "create" | "edit";
 
@@ -78,7 +81,14 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [steps, setSteps] = useState<StepInput[]>([{ text: "" }]);
   const [recipeIngredients, setRecipeIngredients] = useState<IngredientRow[]>([
-    { key: "row-0", ingredientId: null, name: "", unit: null, quantity: "", note: "" },
+    {
+      key: "row-0",
+      ingredientId: null,
+      name: "",
+      unit: null,
+      quantity: "",
+      note: "",
+    },
   ]);
   const [pendingIngredientRowKey, setPendingIngredientRowKey] = useState<
     string | null
@@ -93,7 +103,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     createSheetOpen,
     submittingIngredient,
     setSubmittingIngredient,
-    createSheetTranslateY,
     resetCreateSheet,
     openCreateSheet,
   } = useIngredientCreateSheet();
@@ -132,7 +141,16 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     setRecipeIngredients(
       loadedIngredients.length > 0
         ? loadedIngredients
-        : [{ key: "row-0", ingredientId: null, name: "", unit: null, quantity: "", note: "" }],
+        : [
+            {
+              key: "row-0",
+              ingredientId: null,
+              name: "",
+              unit: null,
+              quantity: "",
+              note: "",
+            },
+          ],
     );
     nextIngredientRowKey.current = loadedIngredients.length + 1;
     setLoading(false);
@@ -231,8 +249,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     } catch (error) {
       const existingIngredient = ingredientCatalog.find(
         (ingredient) =>
-          normalizeName(ingredient.name) ===
-          normalizeName(createForm.name),
+          normalizeName(ingredient.name) === normalizeName(createForm.name),
       );
 
       if (existingIngredient) {
@@ -281,9 +298,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           const trimmed = row.quantity.trim();
           return {
             ingredientId: row.ingredientId as string,
-            quantity: trimmed
-              ? Number(trimmed.replace(",", "."))
-              : null,
+            quantity: trimmed ? Number(trimmed.replace(",", ".")) : null,
             unit: row.unit,
             note: row.note.trim() || null,
           };
@@ -321,6 +336,9 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   if (loading) {
     return (
       <View style={styles.container}>
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/recipes" label={t.common.back} />
+        </View>
         <Text style={styles.loading}>{t.common.loading}</Text>
       </View>
     );
@@ -337,6 +355,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.form}>
+          <BackButton fallbackHref="/recipes" label={t.common.back} />
           {/* Image Preview */}
           {(imageUrl || imageError) && (
             <View style={styles.imagePreview}>
@@ -601,7 +620,16 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
 
         {/* Submit Buttons */}
         <View style={styles.submitButtons}>
-          <Pressable onPress={() => router.back()} style={styles.cancelButton}>
+          <Pressable
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace("/recipes");
+              }
+            }}
+            style={styles.cancelButton}
+          >
             <Text style={styles.cancelButtonText}>{t.common.close}</Text>
           </Pressable>
           <Pressable
@@ -670,7 +698,6 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         onSubmit={handleSubmitCreateIngredient}
         submitting={submittingIngredient}
         t={t}
-        sheetTranslateY={createSheetTranslateY}
       />
     </KeyboardAvoidingView>
   );
@@ -688,6 +715,10 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 100,
+  },
+  backRow: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
   },
   form: {
     paddingHorizontal: 16,

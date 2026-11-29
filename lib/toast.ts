@@ -6,6 +6,12 @@ export function showSuccess(message: string): void {
   Toast.show({ type: "success", text1: message });
 }
 
+// For errors the app explains itself (translated copy instead of the
+// server's English message).
+export function showError(message: string): void {
+  Toast.show({ type: "error", text1: message });
+}
+
 export function showApiError(error: unknown, fallback: string): void {
   if (error instanceof ApiError) {
     if (error.status === 0) {
