@@ -50,6 +50,7 @@ android
 ios
 .expo
 .claude
+.github/agents
 .agents
 
 #dist
