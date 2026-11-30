@@ -66,6 +66,9 @@ const createRecipeSchema = z.object({
 });
 
 const updateRecipeSchema = createRecipeSchema.partial().extend({
+  // No default here: `.partial()` keeps create's `.default(2)`, so a PATCH
+  // without servings would silently reset it to 2.
+  servings: z.number().int().positive().optional(),
   steps: z
     .array(stepInputSchema.extend({ id: z.string().optional() }))
     .min(1)
