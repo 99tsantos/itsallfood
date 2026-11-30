@@ -149,6 +149,8 @@ export const es: Dictionary = {
     otherCurrencies: "{count} en {currency} excluidos",
     logPrice: "Registrar precio",
     priceLogged: "Precio registrado",
+    tripRecorded: "Compra registrada",
+    tripRecordedWithTotal: "Compra registrada · {total}",
   },
   ingredientHistory: {
     storeComparison: "Comparar tiendas",

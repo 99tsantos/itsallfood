@@ -525,7 +525,7 @@ export default function RecipeImportScreen({ t }: Props) {
                               ),
                             )
                           }
-                          placeholder={t.units.quantityOptional}
+                          placeholder={t.recipes.quantity}
                           placeholderTextColor={colors.darkNavyPlaceholder}
                           keyboardType="decimal-pad"
                         />

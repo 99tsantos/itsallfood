@@ -234,7 +234,22 @@ export default function ShoppingListScreen({
       // unchecked ones move to a fresh current list. A 409 means this trip
       // was already finished (and merged) elsewhere.
       try {
-        await completeListMutation.mutateAsync(shoppingListId);
+        const completed =
+          await completeListMutation.mutateAsync(shoppingListId);
+        // The snapshot only prices the checked entries, so use the server's
+        // recorded total (in the estimate's currency), not the on-screen one.
+        const recordedTotal =
+          completed.estimatedTotalMinor != null && estimate?.currency
+            ? `~${formatMoney(completed.estimatedTotalMinor, estimate.currency)}`
+            : null;
+        showSuccess(
+          recordedTotal
+            ? t.shoppingList.tripRecordedWithTotal.replace(
+                "{total}",
+                recordedTotal,
+              )
+            : t.shoppingList.tripRecorded,
+        );
       } catch (error) {
         // A timeout can hide a finish that did commit: refetch either way so
         // the screen never keeps (and adds to) the completed list's id.

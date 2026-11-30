@@ -143,6 +143,8 @@ export const en = {
     otherCurrencies: "{count} in {currency} excluded",
     logPrice: "Log price",
     priceLogged: "Price logged",
+    tripRecorded: "Trip recorded",
+    tripRecordedWithTotal: "Trip recorded · {total}",
   },
   ingredientHistory: {
     storeComparison: "Store comparison",
