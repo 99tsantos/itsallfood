@@ -36,6 +36,7 @@ export function useSupermarketsQuery() {
 export function useCreateSupermarket() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: createSupermarket,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: supermarketKeys.all });
@@ -46,6 +47,7 @@ export function useCreateSupermarket() {
 export function useUpdateSupermarket() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: ({
       id,
       payload,
@@ -60,6 +62,7 @@ export function useUpdateSupermarket() {
 export function useDeleteSupermarket() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: deleteSupermarket,
     onSuccess: () => invalidateStoreReaders(queryClient),
   });

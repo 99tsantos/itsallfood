@@ -35,6 +35,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
+import { showApiError } from "../lib/toast";
 import { colors } from "../theme/colors";
 
 type Mode = "create" | "edit";
@@ -261,7 +262,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         return;
       }
 
-      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     } finally {
       setSubmittingIngredient(false);
     }
@@ -311,8 +312,8 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         await updateRecipeMutation.mutateAsync({ id: recipeId, payload });
       }
       router.replace("/recipes");
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     } finally {
       setSaving(false);
     }
@@ -329,7 +330,9 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
       setNewCategoryName("");
       setShowCategoryModal(false);
     } catch (error) {
-      console.error(error);
+      // Category hooks opt out of the global toast (the settings list shows
+      // its errors inline), so report it here.
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 

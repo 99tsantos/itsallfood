@@ -19,6 +19,7 @@ import {
 import {
   getTranslations,
   type LanguageCode,
+  setActiveLanguage,
   type TranslationDictionary,
 } from "../i18n";
 import { queryClient } from "../lib/queryClient";
@@ -49,6 +50,10 @@ export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const t = useMemo(() => getTranslations(language), [language]);
+
+  useEffect(() => {
+    setActiveLanguage(language);
+  }, [language]);
 
   useEffect(() => {
     let active = true;

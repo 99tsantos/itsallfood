@@ -3,8 +3,10 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { createIngredient, type Ingredient } from "../apis/ingredients";
 import type { IngredientFormState } from "../components/IngredientModal";
+import { getActiveTranslations } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
+import { showApiError } from "../lib/toast";
 import { ingredientKeys } from "./queries/useIngredients";
 
 type UseQuickAddIngredientArgs = {
@@ -69,7 +71,7 @@ export function useQuickAddIngredient({
         return;
       }
 
-      console.error(error);
+      showApiError(error, getActiveTranslations().common.errors.requestFailed);
     } finally {
       setSubmitting(false);
     }

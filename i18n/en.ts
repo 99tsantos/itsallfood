@@ -64,6 +64,7 @@ export const en = {
     saveButton: "Save",
     cancelButton: "Cancel",
     empty: "No categories yet.",
+    duplicate: "A category with that name already exists",
   },
   manageSupermarkets: {
     title: "Manage supermarkets",
@@ -75,6 +76,8 @@ export const en = {
     saveButton: "Save",
     cancelButton: "Cancel",
     empty: "No supermarkets yet.",
+    duplicate: "A supermarket with that name already exists",
+    deleteBlocked: "This supermarket has logged prices, so it can't be deleted",
   },
   common: {
     back: "Back",
@@ -107,6 +110,9 @@ export const en = {
     errors: {
       invalidPrice: "Prices only take numbers (e.g. 2.49)",
       requestFailed: "Something went wrong",
+      network: "Can't reach the server. Check your connection.",
+      ingredientExists: "An ingredient with that name already exists",
+      tooManyRequests: "Too many requests. Try again in a moment.",
       retry: "Retry",
     },
     examples: {

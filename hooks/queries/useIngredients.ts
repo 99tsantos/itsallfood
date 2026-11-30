@@ -58,6 +58,7 @@ export function useCurrentIngredientPricesQuery(ingredientId: string) {
 export function useCreateIngredient() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: createIngredient,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
@@ -91,6 +92,7 @@ export function useUpdateIngredient() {
 export function useDeleteIngredient() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: deleteIngredient,
     onSuccess: (_data, id) => {
       // Drop the deleted ingredient's own caches instead of refetching a 404.

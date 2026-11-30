@@ -132,12 +132,14 @@ export function useDeleteRecipeIngredient() {
 // the confirm flow's useCreateRecipe invalidates the recipe list itself).
 export function useParseRecipeDraft() {
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: (text: string) => parseRecipeDraft(text),
   });
 }
 
 export function useImportRecipeFromUrl() {
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: (url: string) => fetchRecipeDraft(url),
   });
 }

@@ -114,9 +114,8 @@ export default function ShoppingListScreen({
       });
 
       setSearchText("");
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -145,9 +144,8 @@ export default function ShoppingListScreen({
         id: entryId,
         payload: { checked: !checked },
       });
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -158,9 +156,8 @@ export default function ShoppingListScreen({
         payload: amount,
       });
       setExpandedId(null);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -175,18 +172,16 @@ export default function ShoppingListScreen({
       });
       showSuccess(t.shoppingList.priceLogged);
       setPriceCaptureEntryId(null);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
   const handleRemoveEntry = async (entryId: string) => {
     try {
       await deleteEntryMutation.mutateAsync(entryId);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -202,9 +197,8 @@ export default function ShoppingListScreen({
       });
       setStoreEditorOpen(false);
       setStoreName("");
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -219,9 +213,8 @@ export default function ShoppingListScreen({
         payload: { supermarketId: null },
       });
       setStoreEditorOpen(false);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 

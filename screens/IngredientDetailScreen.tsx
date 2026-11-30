@@ -169,9 +169,8 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         observation: input,
       });
       showSuccess(t.shoppingList.priceLogged);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 

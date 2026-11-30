@@ -65,6 +65,7 @@ export const es = {
     saveButton: "Guardar",
     cancelButton: "Cancelar",
     empty: "Aún no hay categorías.",
+    duplicate: "Ya existe una categoría con ese nombre",
   },
   manageSupermarkets: {
     title: "Gestionar supermercados",
@@ -76,6 +77,9 @@ export const es = {
     saveButton: "Guardar",
     cancelButton: "Cancelar",
     empty: "Aún no hay supermercados.",
+    duplicate: "Ya existe un supermercado con ese nombre",
+    deleteBlocked:
+      "Este supermercado tiene precios registrados y no se puede eliminar",
   },
   common: {
     back: "Volver",
@@ -108,6 +112,10 @@ export const es = {
     errors: {
       invalidPrice: "Los precios solo admiten números (ej.: 2,49)",
       requestFailed: "Algo salió mal",
+      network: "No se puede conectar con el servidor. Revisa tu conexión.",
+      ingredientExists: "Ya existe un ingrediente con ese nombre",
+      tooManyRequests:
+        "Demasiadas solicitudes. Inténtalo de nuevo en un momento.",
       retry: "Reintentar",
     },
     examples: {
