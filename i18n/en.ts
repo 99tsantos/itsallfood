@@ -149,6 +149,7 @@ export const en = {
     rangeAll: "All",
     emptyInRange: "No prices in this range",
     emptyAll: "No prices logged yet",
+    notFound: "This ingredient no longer exists.",
     otherCurrencies: "{count} in {currency} excluded",
     seenSuffix: "seen {when}",
     lastSeen: "Last seen {when}",

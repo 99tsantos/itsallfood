@@ -11,6 +11,7 @@ import {
   type PriceObservationInput,
   updateIngredient,
 } from "../../apis/ingredients";
+import { expenseKeys } from "./useExpenses";
 import { pantryKeys } from "./usePantry";
 import { shoppingListKeys } from "./useShoppingLists";
 
@@ -87,11 +88,23 @@ export function useDeleteIngredient() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteIngredient,
-    onSuccess: () => {
-      // The delete also removes the ingredient's pantry and list rows.
-      void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
+    onSuccess: (_data, id) => {
+      // Drop the deleted ingredient's own caches instead of refetching a 404.
+      queryClient.removeQueries({
+        queryKey: ingredientKeys.detail(id),
+        exact: true,
+      });
+      queryClient.removeQueries({ queryKey: ingredientKeys.prices(id) });
+      queryClient.removeQueries({ queryKey: ingredientKeys.current(id) });
+      // The delete also removes the ingredient's pantry and list rows, and
+      // unlinks its expenses (the ledger shows the name through that link).
+      void queryClient.invalidateQueries({
+        queryKey: ingredientKeys.all,
+        exact: true,
+      });
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
       void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
+      void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
     },
   });
 }

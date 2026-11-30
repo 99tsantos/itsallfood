@@ -52,13 +52,21 @@ type Props = {
 };
 
 export default function IngredientDetailScreen({ t, ingredientId }: Props) {
-  const { data: ingredient } = useIngredientQuery(ingredientId);
+  const { data: ingredient, error: ingredientError } =
+    useIngredientQuery(ingredientId);
   const {
     data: prices,
+    error: pricesError,
     isLoading,
     isError,
     refetch,
   } = useIngredientPricesQuery(ingredientId);
+  // Missing id in the URL, or a deleted / someone else's ingredient.
+  const notFound =
+    !ingredientId ||
+    [ingredientError, pricesError].some(
+      (error) => error instanceof ApiError && error.status === 404,
+    );
   const { data: currentPrices = [] } =
     useCurrentIngredientPricesQuery(ingredientId);
   const logPriceMutation = useLogPrice();
@@ -185,6 +193,17 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
 
   const secondaryText = (parts: Array<string | null | undefined>): string =>
     parts.filter((part) => part).join(" · ");
+
+  if (notFound) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+        </View>
+        <Text style={styles.emptyText}>{t.ingredientHistory.notFound}</Text>
+      </View>
+    );
+  }
 
   if (isLoading) {
     return (
