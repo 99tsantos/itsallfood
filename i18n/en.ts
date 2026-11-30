@@ -286,4 +286,18 @@ export const en = {
     bottle: "bottle",
     can: "can",
   },
+  // BCP 47 locale for dates, so they follow the app language, not the device.
+  locale: "en-GB",
+  // Compact relative ages ("seen 3d"); {n} is the count.
+  time: {
+    now: "now",
+    minutes: "{n}m",
+    hours: "{n}h",
+    days: "{n}d",
+    weeks: "{n}w",
+    monthOne: "{n}mo",
+    monthOther: "{n}mo",
+    yearOne: "{n}y",
+    yearOther: "{n}y",
+  },
 } as const;

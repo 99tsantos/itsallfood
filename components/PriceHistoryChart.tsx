@@ -7,6 +7,8 @@ import { colors } from "../theme/colors";
 type PriceHistoryChartProps = {
   plan: ChartSeriesPlan;
   currency: string;
+  // App-language locale for the x-axis dates.
+  locale: string;
 };
 
 const TREND_DOT_RADIUS = 3;
@@ -29,6 +31,7 @@ const renderPromoDot = () => <PromoDot />;
 export default function PriceHistoryChart({
   plan,
   currency,
+  locale,
 }: PriceHistoryChartProps) {
   const slots = plan.slots;
 
@@ -39,7 +42,7 @@ export default function PriceHistoryChart({
   const hasMultipleYears =
     new Set(slots.map((slot) => new Date(slot.observedAt).getFullYear())).size >
     1;
-  const dateFormatter = new Intl.DateTimeFormat(undefined, {
+  const dateFormatter = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "numeric",
     ...(hasMultipleYears ? { year: "2-digit" as const } : {}),

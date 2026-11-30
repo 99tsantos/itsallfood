@@ -291,4 +291,16 @@ export const es = {
     bottle: "botella",
     can: "lata",
   },
+  locale: "es-ES",
+  time: {
+    now: "ahora",
+    minutes: "{n} min",
+    hours: "{n} h",
+    days: "{n} d",
+    weeks: "{n} sem",
+    monthOne: "{n} mes",
+    monthOther: "{n} meses",
+    yearOne: "{n} año",
+    yearOther: "{n} años",
+  },
 } as const;

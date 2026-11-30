@@ -46,17 +46,17 @@ const shiftMonth = (month: string, delta: number) => {
   return monthKey(date);
 };
 
-const formatMonthLabel = (month: string) => {
+const formatMonthLabel = (month: string, locale: string) => {
   const [year, monthIndex] = month.split("-").map(Number);
-  return new Date(year, monthIndex - 1, 1).toLocaleDateString(undefined, {
+  return new Date(year, monthIndex - 1, 1).toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
   });
 };
 
-const formatDayLabel = (key: string) => {
+const formatDayLabel = (key: string, locale: string) => {
   const [year, monthIndex, day] = key.split("-").map(Number);
-  return new Date(year, monthIndex - 1, day).toLocaleDateString(undefined, {
+  return new Date(year, monthIndex - 1, day).toLocaleDateString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -111,10 +111,10 @@ export default function ExpenseLedgerScreen({
     }
     return [...groups.entries()].map(([key, sectionRows]) => ({
       key,
-      title: key === today ? t.expenses.today : formatDayLabel(key),
+      title: key === today ? t.expenses.today : formatDayLabel(key, t.locale),
       data: sectionRows,
     }));
-  }, [data, t.expenses.today]);
+  }, [data, t.expenses.today, t.locale]);
 
   const handleAdd = async () => {
     if (!currency) return;
@@ -256,7 +256,9 @@ export default function ExpenseLedgerScreen({
                   color={colors.darkNavy}
                 />
               </Pressable>
-              <Text style={styles.monthLabel}>{formatMonthLabel(month)}</Text>
+              <Text style={styles.monthLabel}>
+                {formatMonthLabel(month, t.locale)}
+              </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.expenses.nextMonth}

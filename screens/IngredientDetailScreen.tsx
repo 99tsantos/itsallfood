@@ -283,7 +283,11 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
             ))}
           </View>
 
-          <PriceHistoryChart plan={chartPlan} currency={chartPlan.currency} />
+          <PriceHistoryChart
+            plan={chartPlan}
+            currency={chartPlan.currency}
+            locale={t.locale}
+          />
 
           {series.points.length === 0 ? (
             <Text style={styles.noteText}>
@@ -319,7 +323,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                       packText,
                       t.ingredientHistory.seenSuffix.replace(
                         "{when}",
-                        formatRelativeShort(row.price.observedAt),
+                        formatRelativeShort(row.price.observedAt, t.time),
                       ),
                     ])}
                   </Text>
@@ -362,7 +366,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                       packagingText(price),
                       t.ingredientHistory.seenSuffix.replace(
                         "{when}",
-                        formatRelativeShort(price.observedAt),
+                        formatRelativeShort(price.observedAt, t.time),
                       ),
                     ])}
                   </Text>

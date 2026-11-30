@@ -226,7 +226,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                 <Text style={styles.metaText}>
                   {t.recipes.lastCooked.replace(
                     "{when}",
-                    formatShortDate(cookInfo.lastCookedAt),
+                    formatShortDate(cookInfo.lastCookedAt, t.locale),
                   )}
                 </Text>
               </View>
