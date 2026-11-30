@@ -1,10 +1,24 @@
 import { MaterialIcons } from "@expo/vector-icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useQueryClient } from "@tanstack/react-query";
 
 import type { Ingredient } from "../apis/ingredients";
 import type { PantryEntry } from "../apis/pantry";
+import ConfirmDialog from "../components/ConfirmDialog";
+import EntryAmountEditor, {
+  type EntryAmount,
+} from "../components/EntryAmountEditor";
+import ErrorState from "../components/ErrorState";
+import IngredientList from "../components/IngredientList";
+import IngredientModal from "../components/IngredientModal";
+import IngredientTypeahead from "../components/IngredientTypeahead";
+import InventoryEntryRow from "../components/InventoryEntryRow";
+import StapleEditor, { type StapleSettings } from "../components/StapleEditor";
+import {
+  useIngredientsQuery,
+  useUpdateIngredient,
+} from "../hooks/queries/useIngredients";
 import {
   pantryKeys,
   useCreatePantryEntry,
@@ -13,29 +27,15 @@ import {
   useUpdatePantryEntry,
 } from "../hooks/queries/usePantry";
 import {
-  useIngredientsQuery,
-  useUpdateIngredient,
-} from "../hooks/queries/useIngredients";
-import {
   useAddShoppingListEntry,
   useCurrentShoppingListQuery,
 } from "../hooks/queries/useShoppingLists";
-import ConfirmDialog from "../components/ConfirmDialog";
-import ErrorState from "../components/ErrorState";
-import IngredientList from "../components/IngredientList";
-import IngredientModal from "../components/IngredientModal";
-import IngredientTypeahead from "../components/IngredientTypeahead";
-import InventoryEntryRow from "../components/InventoryEntryRow";
-import EntryAmountEditor, {
-  type EntryAmount,
-} from "../components/EntryAmountEditor";
-import StapleEditor, { type StapleSettings } from "../components/StapleEditor";
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
-import { formatEntryQuantity } from "../lib/units";
-import { showApiError, showSuccess } from "../lib/toast";
 import type { TranslationDictionary } from "../i18n";
+import { showApiError, showSuccess } from "../lib/toast";
+import { formatEntryQuantity } from "../lib/units";
 import { colors } from "../theme/colors";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {

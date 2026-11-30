@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { prisma } from "../lib/prisma.js";
 import { normalizeName } from "../lib/normalizeName.js";
+import { prisma } from "../lib/prisma.js";
 
 const CATEGORY_TYPES = ["INGREDIENT", "RECIPE"] as const;
 

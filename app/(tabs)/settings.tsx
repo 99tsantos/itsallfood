@@ -1,10 +1,9 @@
 import { useRouter } from "expo-router";
-
+import { signOut } from "@/apis/auth";
 import { useIngredientsQuery } from "@/hooks/queries/useIngredients";
 import { useAppCurrency } from "@/hooks/useAppCurrency";
 import SettingsScreen from "@/screens/SettingsScreen";
 import { useAppLanguage } from "../_layout";
-import { signOut } from "@/apis/auth";
 
 export default function SettingsRoute() {
   const { language, setLanguage, t } = useAppLanguage();

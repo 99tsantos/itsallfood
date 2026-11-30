@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -6,7 +7,6 @@ import {
   Text,
   View,
 } from "react-native";
-
 import type { Ingredient } from "../apis/ingredients";
 import AddIngredientCard from "../components/AddIngredientCard";
 import ErrorState from "../components/ErrorState";
@@ -14,6 +14,7 @@ import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
+import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import {
   useCreateIngredient,
   useIngredientsQuery,
@@ -30,8 +31,6 @@ import {
 } from "../lib/ingredientForm";
 import { majorFromMinor } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
-import { useRouter } from "expo-router";
-import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import { colors } from "../theme/colors";
 
 type IngredientSheetMode = "create" | "edit" | "details";

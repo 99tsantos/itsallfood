@@ -17,14 +17,14 @@ import ErrorState from "../components/ErrorState";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import SupermarketCombobox from "../components/SupermarketCombobox";
 import {
-  useCreateIngredient,
-  useIngredientsQuery,
-} from "../hooks/queries/useIngredients";
-import {
   useCreateExpense,
   useDeleteExpense,
   useExpensesQuery,
 } from "../hooks/queries/useExpenses";
+import {
+  useCreateIngredient,
+  useIngredientsQuery,
+} from "../hooks/queries/useIngredients";
 import { useAppCurrency } from "../hooks/useAppCurrency";
 import type { TranslationDictionary } from "../i18n";
 import { formatMoney } from "../lib/money";

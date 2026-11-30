@@ -1,6 +1,6 @@
-import { Stack } from "expo-router";
-import { QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Stack } from "expo-router";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Toast from "react-native-toast-message";

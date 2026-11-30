@@ -8,12 +8,12 @@ import {
   unitSchema,
 } from "../lib/entryValidation.js";
 import {
+  type CurrentPriceObservation,
   estimatePackCount,
   getCurrentPricesForIngredients,
+  type NeededAmount,
   pickCheapestPriceObservation,
   pickLatestPriceObservation,
-  type CurrentPriceObservation,
-  type NeededAmount,
 } from "../lib/prices.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -346,11 +346,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     } catch (error) {
       // The unique marker arbitrates simultaneous first requests. Return the
       // winner instead of turning the losing request into a 409.
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "P2002"
-      ) {
+      if (error instanceof Error && "code" in error && error.code === "P2002") {
         const winner = await prisma.shoppingList.findFirst({
           where: { userId: request.userId, currentMarker: true },
           include: LIST_INCLUDE,

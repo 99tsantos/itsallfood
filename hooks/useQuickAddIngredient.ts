@@ -1,5 +1,5 @@
-import type { Dispatch, SetStateAction } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import type { Dispatch, SetStateAction } from "react";
 
 import { createIngredient, type Ingredient } from "../apis/ingredients";
 import type { IngredientFormState } from "../components/IngredientModal";

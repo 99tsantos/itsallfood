@@ -6,8 +6,8 @@ import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
-import { showApiError } from "../lib/toast";
 import type { CurrencyCode } from "../lib/money";
+import { showApiError } from "../lib/toast";
 import { colors } from "../theme/colors";
 
 type SettingsScreenProps = {

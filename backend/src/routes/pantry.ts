@@ -1,12 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { prisma } from "../lib/prisma.js";
 import {
   entryQuantityUnitRefine,
   normalizeNote,
   noteSchema,
   unitSchema,
 } from "../lib/entryValidation.js";
+import { prisma } from "../lib/prisma.js";
 
 const createPantryEntrySchema = z
   .object({
