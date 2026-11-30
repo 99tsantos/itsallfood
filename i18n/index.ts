@@ -1,4 +1,4 @@
-import { en } from "./en";
+import { type Dictionary, en } from "./en";
 import { es } from "./es";
 import { pt } from "./pt";
 
@@ -9,7 +9,7 @@ export const translations = {
 } as const;
 
 export type LanguageCode = keyof typeof translations;
-export type TranslationDictionary = (typeof translations)[LanguageCode];
+export type TranslationDictionary = Dictionary;
 
 export const getTranslations = (
   language: LanguageCode = "en",

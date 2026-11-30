@@ -1,4 +1,6 @@
-export const es = {
+import type { Dictionary } from "./en";
+
+export const es: Dictionary = {
   nav: {
     ingredients: "Ingredientes",
     shoppingList: "Lista de compras",
@@ -303,4 +305,4 @@ export const es = {
     yearOne: "{n} año",
     yearOther: "{n} años",
   },
-} as const;
+};

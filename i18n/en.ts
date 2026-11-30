@@ -300,4 +300,8 @@ export const en = {
     yearOne: "{n}y",
     yearOther: "{n}y",
   },
-} as const;
+};
+
+// es and pt are typed against this shape, so a missing, extra or misspelled
+// key fails tsc at the dictionary itself.
+export type Dictionary = typeof en;
