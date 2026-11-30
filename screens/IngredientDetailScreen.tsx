@@ -362,6 +362,9 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t.shoppingList.logPrice}</Text>
           <PriceCaptureEditor
+            // The editor reads `initial` only on mount; remount when the
+            // prefill arrives (/prices/current can answer after /prices).
+            key={captureInitial ? JSON.stringify(captureInitial) : "empty"}
             t={t}
             currency={currency}
             initial={captureInitial}

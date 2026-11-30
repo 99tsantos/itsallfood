@@ -452,8 +452,13 @@ export default function ShoppingListScreen({
           const priceExpanded = priceCaptureEntryId === entry.id;
           const prefill = estimateRow?.prefill ?? null;
           const fixedStore = currentList?.supermarket ?? null;
+          // With a store set on the list, only that store's own price may
+          // prefill — another store's price would be saved under this one.
           const prefillInitial =
-            prefill && currency && prefill.currency === currency
+            prefill &&
+            currency &&
+            prefill.currency === currency &&
+            (!fixedStore || prefill.supermarketId === fixedStore.id)
               ? {
                   priceMinor: prefill.priceMinor,
                   packQty: prefill.packQty,
