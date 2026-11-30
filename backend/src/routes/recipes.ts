@@ -5,6 +5,7 @@ import {
   entryQuantityUnitRefine,
   normalizeNote,
   noteSchema,
+  quantitySchema,
   unitSchema,
 } from "../lib/entryValidation.js";
 import { prisma } from "../lib/prisma.js";
@@ -13,7 +14,7 @@ import { isKnownUnit } from "../lib/units.js";
 const createRecipeIngredientSchema = z
   .object({
     ingredientId: z.string().min(1),
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
@@ -24,7 +25,7 @@ const createRecipeIngredientSchema = z
 
 const updateRecipeIngredientSchema = z
   .object({
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
@@ -40,7 +41,7 @@ const stepInputSchema = z.object({
 const recipeIngredientInputSchema = z
   .object({
     ingredientId: z.string().min(1),
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
