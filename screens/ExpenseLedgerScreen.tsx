@@ -119,7 +119,8 @@ export default function ExpenseLedgerScreen({
   const handleAdd = async () => {
     if (!currency) return;
     const amountMinor = parsePriceInput(amountText, currency);
-    if (amountMinor == null) {
+    // The API rejects 0 with a generic "Invalid request"; catch it here.
+    if (amountMinor == null || amountMinor <= 0) {
       showApiError(null, t.common.errors.invalidPrice);
       return;
     }
@@ -133,6 +134,8 @@ export default function ExpenseLedgerScreen({
         note: noteText.trim() || null,
       });
       showSuccess(t.expenses.addedToast);
+      // The API stamps the row today; jump there so it's visible.
+      setMonth(monthKey(new Date()));
       setAmountText("");
       setIngredientSearch("");
       setSelectedIngredient(null);
@@ -158,17 +161,21 @@ export default function ExpenseLedgerScreen({
   };
 
   const handleConfirmDelete = async () => {
-    if (!pendingDelete) return;
+    if (!pendingDelete || deleteExpenseMutation.isPending) return;
+    // Close first so a second tap on "confirm" can't send the delete twice.
+    const target = pendingDelete;
+    setPendingDelete(null);
     try {
-      await deleteExpenseMutation.mutateAsync(pendingDelete.id);
+      await deleteExpenseMutation.mutateAsync(target.id);
     } catch (error) {
       showApiError(error, t.expenses.deleteError);
     }
-    setPendingDelete(null);
   };
 
   const renderRow = ({ item }: { item: Expense }) => {
     const isEstimate = item.source === "ESTIMATE";
+    // The API locks every non-MANUAL row (ESTIMATE and RECEIPT) with a 409.
+    const isLocked = item.source !== "MANUAL";
     const name =
       item.ingredient?.name ??
       item.shoppingList?.name ??
@@ -199,7 +206,7 @@ export default function ExpenseLedgerScreen({
         <Text style={styles.rowAmount}>
           {formatMoney(item.amountMinor, item.currency)}
         </Text>
-        {!isEstimate && (
+        {!isLocked && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.expenses.deleteEntry}

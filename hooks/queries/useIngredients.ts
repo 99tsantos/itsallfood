@@ -80,6 +80,10 @@ export function useUpdateIngredient() {
       void queryClient.invalidateQueries({
         queryKey: ingredientKeys.detail(variables.id),
       });
+      // Pantry, list and ledger rows embed the ingredient's name.
+      void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
+      void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
     },
   });
 }
