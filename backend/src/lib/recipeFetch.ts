@@ -4,8 +4,8 @@
 // 2), 8s total deadline, 2MB body cap, text/html only. Images are never
 // fetched — image URLs found in markup are carried through as strings.
 
-import dns from "node:dns/promises";
 import type { LookupAddress } from "node:dns";
+import dns from "node:dns/promises";
 import type { LookupFunction } from "node:net";
 import { Agent, fetch, type Response } from "undici";
 
@@ -195,18 +195,16 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
         usable.length === 0 ||
         addresses.some((entry) => isPrivateAddress(entry.address, entry.family))
       ) {
-        callback(
-          new RecipeFetchError("Blocked: private address"),
-          "",
-          0,
-        );
+        callback(new RecipeFetchError("Blocked: private address"), "", 0);
         return;
       }
       if (options.all) {
-        (callback as unknown as (
-          error: null,
-          addresses: LookupAddress[],
-        ) => void)(null, usable);
+        (
+          callback as unknown as (
+            error: null,
+            addresses: LookupAddress[],
+          ) => void
+        )(null, usable);
         return;
       }
       callback(null, usable[0].address, usable[0].family);

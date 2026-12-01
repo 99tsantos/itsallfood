@@ -33,7 +33,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
-import { showApiError } from "../lib/toast";
+import { showApiError, showError } from "../lib/toast";
 import { isKnownUnit } from "../lib/units";
 import { colors } from "../theme/colors";
 
@@ -167,7 +167,7 @@ export default function RecipeImportScreen({ t }: Props) {
 
   const handleImportError = (error: unknown) => {
     if (error instanceof ApiError && error.status === 429) {
-      showApiError(error, t.recipes.importRateLimited);
+      showError(t.recipes.importRateLimited);
       return;
     }
     showApiError(error, t.recipes.importFailed);
@@ -241,7 +241,7 @@ export default function RecipeImportScreen({ t }: Props) {
         resetCreateSheet();
         return;
       }
-      console.error(error);
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 
@@ -286,8 +286,8 @@ export default function RecipeImportScreen({ t }: Props) {
         }),
       });
       router.replace("/recipes");
-    } catch (error) {
-      showApiError(error, t.recipes.importFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -525,7 +525,7 @@ export default function RecipeImportScreen({ t }: Props) {
                               ),
                             )
                           }
-                          placeholder={t.units.quantityOptional}
+                          placeholder={t.recipes.quantity}
                           placeholderTextColor={colors.darkNavyPlaceholder}
                           keyboardType="decimal-pad"
                         />

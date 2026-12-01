@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-
-import { UNIT_LIST } from "../lib/units";
 import type { TranslationDictionary } from "../i18n";
+import { UNIT_LIST } from "../lib/units";
 import { colors } from "../theme/colors";
 
 type UnitPickerProps = {

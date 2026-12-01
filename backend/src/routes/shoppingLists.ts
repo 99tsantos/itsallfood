@@ -1,19 +1,21 @@
 import type { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { MAX_MINOR } from "../lib/currency.js";
 import {
   entryQuantityUnitRefine,
   normalizeNote,
   noteSchema,
+  quantitySchema,
   unitSchema,
 } from "../lib/entryValidation.js";
 import {
+  type CurrentPriceObservation,
   estimatePackCount,
   getCurrentPricesForIngredients,
+  type NeededAmount,
   pickCheapestPriceObservation,
   pickLatestPriceObservation,
-  type CurrentPriceObservation,
-  type NeededAmount,
 } from "../lib/prices.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -21,7 +23,7 @@ const createShoppingListEntrySchema = z
   .object({
     shoppingListId: z.string().min(1),
     ingredientId: z.string().min(1),
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
@@ -54,7 +56,7 @@ const currentShoppingListQuerySchema = z.object({
 
 const updateShoppingListEntrySchema = z
   .object({
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
     checked: z.boolean().optional(),
@@ -173,7 +175,9 @@ const toPriceCandidate = (
     priceMinor: observation.priceMinor,
     // Packs of this product needed to cover the entry, and their total.
     packCount,
-    lineTotalMinor: observation.priceMinor * packCount,
+    // Clamped so an absurd quantity can't overflow the INTEGER money columns
+    // the completion snapshot writes to.
+    lineTotalMinor: Math.min(observation.priceMinor * packCount, MAX_MINOR),
     currency: observation.currency,
     supermarketId: observation.supermarketId,
     supermarketName: observation.supermarket?.name ?? null,
@@ -248,12 +252,15 @@ const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
   );
   const currency = dominantCurrency?.[0] ?? null;
   const totalMinor = currency
-    ? rows.reduce(
-        (sum, row) =>
-          row.candidate?.currency === currency
-            ? sum + row.candidate.lineTotalMinor
-            : sum,
-        0,
+    ? Math.min(
+        rows.reduce(
+          (sum, row) =>
+            row.candidate?.currency === currency
+              ? sum + row.candidate.lineTotalMinor
+              : sum,
+          0,
+        ),
+        MAX_MINOR,
       )
     : null;
   const pricedCount = rows.filter((row) => row.candidate).length;
@@ -346,11 +353,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     } catch (error) {
       // The unique marker arbitrates simultaneous first requests. Return the
       // winner instead of turning the losing request into a 409.
-      if (
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "P2002"
-      ) {
+      if (error instanceof Error && "code" in error && error.code === "P2002") {
         const winner = await prisma.shoppingList.findFirst({
           where: { userId: request.userId, currentMarker: true },
           include: LIST_INCLUDE,

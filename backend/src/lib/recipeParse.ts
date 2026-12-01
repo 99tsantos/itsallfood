@@ -5,8 +5,8 @@
 // Unknown units are never guessed: anything outside UNIT_LIST + the alias
 // table stays as raw name text with a null unit, so nothing is lost or faked.
 
-import { UNIT_LIST } from "./units.js";
 import { normalizeName } from "./normalizeName.js";
+import { UNIT_LIST } from "./units.js";
 
 export type RecipeDraftIngredient = {
   rawName: string;

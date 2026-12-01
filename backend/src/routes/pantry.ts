@@ -1,17 +1,18 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { prisma } from "../lib/prisma.js";
 import {
   entryQuantityUnitRefine,
   normalizeNote,
   noteSchema,
+  quantitySchema,
   unitSchema,
 } from "../lib/entryValidation.js";
+import { prisma } from "../lib/prisma.js";
 
 const createPantryEntrySchema = z
   .object({
     ingredientId: z.string().min(1),
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
@@ -22,7 +23,7 @@ const createPantryEntrySchema = z
 
 const updatePantryEntrySchema = z
   .object({
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })

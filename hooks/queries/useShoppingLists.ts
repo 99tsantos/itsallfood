@@ -82,6 +82,7 @@ export function useDeleteShoppingList() {
 export function useCompleteShoppingList() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: completeShoppingList,
     onSuccess: () => {
       invalidateShoppingLists(queryClient);

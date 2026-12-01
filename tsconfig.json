@@ -15,5 +15,8 @@
       "@/i18n/*": ["i18n/*"],
       "@/components/*": ["components/*"]
     }
-  }
+  },
+  // The backend has its own tsconfig and dependencies (CI checks it in a
+  // separate job, without the frontend's node_modules and vice versa).
+  "exclude": ["node_modules", "backend"]
 }

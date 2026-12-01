@@ -1,4 +1,6 @@
-export const es = {
+import type { Dictionary } from "./en";
+
+export const es: Dictionary = {
   nav: {
     ingredients: "Ingredientes",
     shoppingList: "Lista de compras",
@@ -65,6 +67,7 @@ export const es = {
     saveButton: "Guardar",
     cancelButton: "Cancelar",
     empty: "Aún no hay categorías.",
+    duplicate: "Ya existe una categoría con ese nombre",
   },
   manageSupermarkets: {
     title: "Gestionar supermercados",
@@ -76,6 +79,9 @@ export const es = {
     saveButton: "Guardar",
     cancelButton: "Cancelar",
     empty: "Aún no hay supermercados.",
+    duplicate: "Ya existe un supermercado con ese nombre",
+    deleteBlocked:
+      "Este supermercado tiene precios registrados y no se puede eliminar",
   },
   common: {
     back: "Volver",
@@ -108,6 +114,10 @@ export const es = {
     errors: {
       invalidPrice: "Los precios solo admiten números (ej.: 2,49)",
       requestFailed: "Algo salió mal",
+      network: "No se puede conectar con el servidor. Revisa tu conexión.",
+      ingredientExists: "Ya existe un ingrediente con ese nombre",
+      tooManyRequests:
+        "Demasiadas solicitudes. Inténtalo de nuevo en un momento.",
       retry: "Reintentar",
     },
     examples: {
@@ -139,6 +149,8 @@ export const es = {
     otherCurrencies: "{count} en {currency} excluidos",
     logPrice: "Registrar precio",
     priceLogged: "Precio registrado",
+    tripRecorded: "Compra registrada",
+    tripRecordedWithTotal: "Compra registrada · {total}",
   },
   ingredientHistory: {
     storeComparison: "Comparar tiendas",
@@ -151,6 +163,7 @@ export const es = {
     rangeAll: "Todo",
     emptyInRange: "Sin precios en este intervalo",
     emptyAll: "Sin precios registrados",
+    notFound: "Este ingrediente ya no existe.",
     otherCurrencies: "{count} en {currency} excluidos",
     seenSuffix: "visto {when}",
     lastSeen: "Visto hace {when}",
@@ -312,4 +325,16 @@ export const es = {
     sampleHelper: "Se muestra en listas y recetas",
     confirmMessage: "¿Quitar los tomates de la lista?",
   },
-} as const;
+  locale: "es-ES",
+  time: {
+    now: "ahora",
+    minutes: "{n} min",
+    hours: "{n} h",
+    days: "{n} d",
+    weeks: "{n} sem",
+    monthOne: "{n} mes",
+    monthOther: "{n} meses",
+    yearOne: "{n} año",
+    yearOther: "{n} años",
+  },
+};

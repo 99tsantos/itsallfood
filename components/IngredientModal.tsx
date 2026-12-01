@@ -1,5 +1,7 @@
 // PRICE_HIDDEN: only used by the hidden price form state.
 // import { useState } from "react";
+
+import { MaterialIcons } from "@expo/vector-icons";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -11,12 +13,10 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-
-import type { TranslationDictionary } from "../i18n";
 // PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
 // import { parsePriceInput } from "../lib/parsePrice";
 import type { PriceCurrency } from "../apis/ingredients";
+import type { TranslationDictionary } from "../i18n";
 import { colors } from "../theme/colors";
 import CategoryCombobox from "./CategoryCombobox";
 import PriceCaptureEditor, {

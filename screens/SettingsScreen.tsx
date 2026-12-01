@@ -6,8 +6,8 @@ import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
-import { showApiError } from "../lib/toast";
 import type { CurrencyCode } from "../lib/money";
+import { showApiError } from "../lib/toast";
 import { colors } from "../theme/colors";
 
 type SettingsScreenProps = {
@@ -16,7 +16,6 @@ type SettingsScreenProps = {
   /** Null while the persisted currency is still loading. */
   currency: CurrencyCode | null;
   onCurrencyChange: (currency: CurrencyCode) => void;
-  hasPriceObservations: boolean;
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
   onSignOut?: () => void | Promise<void>;
@@ -28,7 +27,6 @@ export default function SettingsScreen({
   onLanguageChange,
   currency,
   onCurrencyChange,
-  hasPriceObservations,
   onManageCategories,
   onManageSupermarkets,
   onSignOut,
@@ -130,11 +128,11 @@ export default function SettingsScreen({
           );
         })}
 
-        {hasPriceObservations ? (
-          <Text style={styles.currencyNote}>
-            {t.settings.currencyAppliesToNewPricesOnly}
-          </Text>
-        ) : null}
+        {/* Always shown: existing prices keep the currency they were
+            captured in, whether or not any exist yet. */}
+        <Text style={styles.currencyNote}>
+          {t.settings.currencyAppliesToNewPricesOnly}
+        </Text>
       </View>
 
       {onManageCategories ? (

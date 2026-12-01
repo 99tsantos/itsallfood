@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 
+import { ApiError } from "../apis/client";
 import { colors } from "../theme/colors";
 import FormInput from "./FormInput";
 
@@ -24,6 +25,10 @@ type ManageNamedListLabels = {
   saveButton: string;
   cancelButton: string;
   empty: string;
+  // Inline error copy (server messages are English and never shown).
+  duplicate: string;
+  deleteBlocked?: string;
+  requestFailed: string;
 };
 
 type ManageNamedListProps = {
@@ -58,6 +63,16 @@ export default function ManageNamedList({
   const [renameValue, setRenameValue] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
 
+  // A 409 on save is a duplicate name; on delete, the item is still in use.
+  const errorText = (error: unknown, action: "save" | "delete"): string => {
+    if (error instanceof ApiError && error.status === 409) {
+      return action === "save"
+        ? labels.duplicate
+        : (labels.deleteBlocked ?? labels.requestFailed);
+    }
+    return labels.requestFailed;
+  };
+
   const handleCreate = async () => {
     const trimmed = newName.trim();
     if (!trimmed || submitting) return;
@@ -67,8 +82,7 @@ export default function ManageNamedList({
       await onCreate(trimmed);
       setNewName("");
     } catch (createError) {
-      console.error(createError);
-      setLocalError(createError instanceof Error ? createError.message : null);
+      setLocalError(errorText(createError, "save"));
     }
   };
 
@@ -83,8 +97,7 @@ export default function ManageNamedList({
       setRenameTarget(null);
       setRenameValue("");
     } catch (renameError) {
-      console.error(renameError);
-      setLocalError(renameError instanceof Error ? renameError.message : null);
+      setLocalError(errorText(renameError, "save"));
     }
   };
 
@@ -97,8 +110,7 @@ export default function ManageNamedList({
         setRenameValue("");
       }
     } catch (deleteError) {
-      console.error(deleteError);
-      setLocalError(deleteError instanceof Error ? deleteError.message : null);
+      setLocalError(errorText(deleteError, "delete"));
     }
   };
 

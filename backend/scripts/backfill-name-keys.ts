@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 import { normalizeName } from "../src/lib/normalizeName.js";
 import { prisma } from "../src/lib/prisma.js";
 

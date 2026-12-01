@@ -49,23 +49,35 @@ export const unitPriceMinor = (
   return { value: Math.round((priceMinor * multiplier) / packQty), family };
 };
 
+// Goes back `months` calendar months, clamping the day to the target month's
+// length: Mar 31 − 1 month = Feb 28/29, not Mar 3 (what setMonth overflows to).
+const monthsBefore = (now: Date, months: number): Date => {
+  const start = new Date(now);
+  const day = start.getDate();
+  start.setDate(1);
+  start.setMonth(start.getMonth() - months);
+  const lastDay = new Date(
+    start.getFullYear(),
+    start.getMonth() + 1,
+    0,
+  ).getDate();
+  start.setDate(Math.min(day, lastDay));
+  return start;
+};
+
 // Start of the window shown for a range selection (null = everything).
 // Calendar-accurate: 1M/3M/1Y go back by months/years, not fixed day counts.
 export const rangeStart = (
   range: PriceRange,
   now = new Date(),
 ): Date | null => {
-  const start = new Date(now);
   switch (range) {
     case "1M":
-      start.setMonth(start.getMonth() - 1);
-      return start;
+      return monthsBefore(now, 1);
     case "3M":
-      start.setMonth(start.getMonth() - 3);
-      return start;
+      return monthsBefore(now, 3);
     case "1Y":
-      start.setFullYear(start.getFullYear() - 1);
-      return start;
+      return monthsBefore(now, 12);
     case "ALL":
       return null;
   }

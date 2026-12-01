@@ -1,19 +1,20 @@
+import { Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { prisma } from "../lib/prisma.js";
-import { Prisma } from "@prisma/client";
-import { isKnownUnit } from "../lib/units.js";
 import {
   entryQuantityUnitRefine,
   normalizeNote,
   noteSchema,
+  quantitySchema,
   unitSchema,
 } from "../lib/entryValidation.js";
+import { prisma } from "../lib/prisma.js";
+import { isKnownUnit } from "../lib/units.js";
 
 const createRecipeIngredientSchema = z
   .object({
     ingredientId: z.string().min(1),
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
@@ -24,7 +25,7 @@ const createRecipeIngredientSchema = z
 
 const updateRecipeIngredientSchema = z
   .object({
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
@@ -40,7 +41,7 @@ const stepInputSchema = z.object({
 const recipeIngredientInputSchema = z
   .object({
     ingredientId: z.string().min(1),
-    quantity: z.number().positive().nullish(),
+    quantity: quantitySchema,
     unit: unitSchema,
     note: noteSchema,
   })
@@ -65,6 +66,9 @@ const createRecipeSchema = z.object({
 });
 
 const updateRecipeSchema = createRecipeSchema.partial().extend({
+  // No default here: `.partial()` keeps create's `.default(2)`, so a PATCH
+  // without servings would silently reset it to 2.
+  servings: z.number().int().positive().optional(),
   steps: z
     .array(stepInputSchema.extend({ id: z.string().optional() }))
     .min(1)

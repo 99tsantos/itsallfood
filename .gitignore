@@ -50,9 +50,11 @@ android
 ios
 .expo
 .claude
-.github
+.github/agents
 .agents
 
 #dist
 dist
 backend/dist
+# local SQLite leftovers
+*.db

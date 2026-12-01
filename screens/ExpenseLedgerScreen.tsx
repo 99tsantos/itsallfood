@@ -17,14 +17,14 @@ import ErrorState from "../components/ErrorState";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import SupermarketCombobox from "../components/SupermarketCombobox";
 import {
-  useCreateIngredient,
-  useIngredientsQuery,
-} from "../hooks/queries/useIngredients";
-import {
   useCreateExpense,
   useDeleteExpense,
   useExpensesQuery,
 } from "../hooks/queries/useExpenses";
+import {
+  useCreateIngredient,
+  useIngredientsQuery,
+} from "../hooks/queries/useIngredients";
 import { useAppCurrency } from "../hooks/useAppCurrency";
 import type { TranslationDictionary } from "../i18n";
 import { formatMoney } from "../lib/money";
@@ -46,17 +46,17 @@ const shiftMonth = (month: string, delta: number) => {
   return monthKey(date);
 };
 
-const formatMonthLabel = (month: string) => {
+const formatMonthLabel = (month: string, locale: string) => {
   const [year, monthIndex] = month.split("-").map(Number);
-  return new Date(year, monthIndex - 1, 1).toLocaleDateString(undefined, {
+  return new Date(year, monthIndex - 1, 1).toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
   });
 };
 
-const formatDayLabel = (key: string) => {
+const formatDayLabel = (key: string, locale: string) => {
   const [year, monthIndex, day] = key.split("-").map(Number);
-  return new Date(year, monthIndex - 1, day).toLocaleDateString(undefined, {
+  return new Date(year, monthIndex - 1, day).toLocaleDateString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -111,15 +111,16 @@ export default function ExpenseLedgerScreen({
     }
     return [...groups.entries()].map(([key, sectionRows]) => ({
       key,
-      title: key === today ? t.expenses.today : formatDayLabel(key),
+      title: key === today ? t.expenses.today : formatDayLabel(key, t.locale),
       data: sectionRows,
     }));
-  }, [data, t.expenses.today]);
+  }, [data, t.expenses.today, t.locale]);
 
   const handleAdd = async () => {
     if (!currency) return;
     const amountMinor = parsePriceInput(amountText, currency);
-    if (amountMinor == null) {
+    // The API rejects 0 with a generic "Invalid request"; catch it here.
+    if (amountMinor == null || amountMinor <= 0) {
       showApiError(null, t.common.errors.invalidPrice);
       return;
     }
@@ -133,6 +134,8 @@ export default function ExpenseLedgerScreen({
         note: noteText.trim() || null,
       });
       showSuccess(t.expenses.addedToast);
+      // The API stamps the row today; jump there so it's visible.
+      setMonth(monthKey(new Date()));
       setAmountText("");
       setIngredientSearch("");
       setSelectedIngredient(null);
@@ -158,17 +161,21 @@ export default function ExpenseLedgerScreen({
   };
 
   const handleConfirmDelete = async () => {
-    if (!pendingDelete) return;
+    if (!pendingDelete || deleteExpenseMutation.isPending) return;
+    // Close first so a second tap on "confirm" can't send the delete twice.
+    const target = pendingDelete;
+    setPendingDelete(null);
     try {
-      await deleteExpenseMutation.mutateAsync(pendingDelete.id);
+      await deleteExpenseMutation.mutateAsync(target.id);
     } catch (error) {
       showApiError(error, t.expenses.deleteError);
     }
-    setPendingDelete(null);
   };
 
   const renderRow = ({ item }: { item: Expense }) => {
     const isEstimate = item.source === "ESTIMATE";
+    // The API locks every non-MANUAL row (ESTIMATE and RECEIPT) with a 409.
+    const isLocked = item.source !== "MANUAL";
     const name =
       item.ingredient?.name ??
       item.shoppingList?.name ??
@@ -199,7 +206,7 @@ export default function ExpenseLedgerScreen({
         <Text style={styles.rowAmount}>
           {formatMoney(item.amountMinor, item.currency)}
         </Text>
-        {!isEstimate && (
+        {!isLocked && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.expenses.deleteEntry}
@@ -249,7 +256,9 @@ export default function ExpenseLedgerScreen({
                   color={colors.darkNavy}
                 />
               </Pressable>
-              <Text style={styles.monthLabel}>{formatMonthLabel(month)}</Text>
+              <Text style={styles.monthLabel}>
+                {formatMonthLabel(month, t.locale)}
+              </Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t.expenses.nextMonth}

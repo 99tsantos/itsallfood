@@ -23,6 +23,7 @@ export function useCategoriesQuery(type?: CategoryType) {
 export function useCreateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: createCategory,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
@@ -33,6 +34,7 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: ({
       id,
       payload,
@@ -49,6 +51,7 @@ export function useUpdateCategory() {
 export function useDeleteCategory() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: deleteCategory,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });

@@ -114,9 +114,8 @@ export default function ShoppingListScreen({
       });
 
       setSearchText("");
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -145,9 +144,8 @@ export default function ShoppingListScreen({
         id: entryId,
         payload: { checked: !checked },
       });
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -158,9 +156,8 @@ export default function ShoppingListScreen({
         payload: amount,
       });
       setExpandedId(null);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -175,18 +172,16 @@ export default function ShoppingListScreen({
       });
       showSuccess(t.shoppingList.priceLogged);
       setPriceCaptureEntryId(null);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
   const handleRemoveEntry = async (entryId: string) => {
     try {
       await deleteEntryMutation.mutateAsync(entryId);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -202,9 +197,8 @@ export default function ShoppingListScreen({
       });
       setStoreEditorOpen(false);
       setStoreName("");
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -219,9 +213,8 @@ export default function ShoppingListScreen({
         payload: { supermarketId: null },
       });
       setStoreEditorOpen(false);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -241,7 +234,22 @@ export default function ShoppingListScreen({
       // unchecked ones move to a fresh current list. A 409 means this trip
       // was already finished (and merged) elsewhere.
       try {
-        await completeListMutation.mutateAsync(shoppingListId);
+        const completed =
+          await completeListMutation.mutateAsync(shoppingListId);
+        // The snapshot only prices the checked entries, so use the server's
+        // recorded total (in the estimate's currency), not the on-screen one.
+        const recordedTotal =
+          completed.estimatedTotalMinor != null && estimate?.currency
+            ? `~${formatMoney(completed.estimatedTotalMinor, estimate.currency)}`
+            : null;
+        showSuccess(
+          recordedTotal
+            ? t.shoppingList.tripRecordedWithTotal.replace(
+                "{total}",
+                recordedTotal,
+              )
+            : t.shoppingList.tripRecorded,
+        );
       } catch (error) {
         // A timeout can hide a finish that did commit: refetch either way so
         // the screen never keeps (and adds to) the completed list's id.
@@ -452,8 +460,13 @@ export default function ShoppingListScreen({
           const priceExpanded = priceCaptureEntryId === entry.id;
           const prefill = estimateRow?.prefill ?? null;
           const fixedStore = currentList?.supermarket ?? null;
+          // With a store set on the list, only that store's own price may
+          // prefill — another store's price would be saved under this one.
           const prefillInitial =
-            prefill && currency && prefill.currency === currency
+            prefill &&
+            currency &&
+            prefill.currency === currency &&
+            (!fixedStore || prefill.supermarketId === fixedStore.id)
               ? {
                   priceMinor: prefill.priceMinor,
                   packQty: prefill.packQty,

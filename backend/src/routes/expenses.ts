@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { currencySchema, MAX_MINOR } from "../lib/currency.js";
-import { noteSchema, normalizeNote } from "../lib/entryValidation.js";
+import { normalizeNote, noteSchema } from "../lib/entryValidation.js";
 import { prisma } from "../lib/prisma.js";
 
 // Monthly window key: "YYYY-MM", echoed back in the response. The server
