@@ -52,13 +52,21 @@ type Props = {
 };
 
 export default function IngredientDetailScreen({ t, ingredientId }: Props) {
-  const { data: ingredient } = useIngredientQuery(ingredientId);
+  const { data: ingredient, error: ingredientError } =
+    useIngredientQuery(ingredientId);
   const {
     data: prices,
+    error: pricesError,
     isLoading,
     isError,
     refetch,
   } = useIngredientPricesQuery(ingredientId);
+  // Missing id in the URL, or a deleted / someone else's ingredient.
+  const notFound =
+    !ingredientId ||
+    [ingredientError, pricesError].some(
+      (error) => error instanceof ApiError && error.status === 404,
+    );
   const { data: currentPrices = [] } =
     useCurrentIngredientPricesQuery(ingredientId);
   const logPriceMutation = useLogPrice();
@@ -161,9 +169,8 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         observation: input,
       });
       showSuccess(t.shoppingList.priceLogged);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -185,6 +192,17 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
 
   const secondaryText = (parts: Array<string | null | undefined>): string =>
     parts.filter((part) => part).join(" · ");
+
+  if (notFound) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.backRow}>
+          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+        </View>
+        <Text style={styles.emptyText}>{t.ingredientHistory.notFound}</Text>
+      </View>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -265,7 +283,11 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
             ))}
           </View>
 
-          <PriceHistoryChart plan={chartPlan} currency={chartPlan.currency} />
+          <PriceHistoryChart
+            plan={chartPlan}
+            currency={chartPlan.currency}
+            locale={t.locale}
+          />
 
           {series.points.length === 0 ? (
             <Text style={styles.noteText}>
@@ -301,7 +323,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                       packText,
                       t.ingredientHistory.seenSuffix.replace(
                         "{when}",
-                        formatRelativeShort(row.price.observedAt),
+                        formatRelativeShort(row.price.observedAt, t.time),
                       ),
                     ])}
                   </Text>
@@ -344,7 +366,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                       packagingText(price),
                       t.ingredientHistory.seenSuffix.replace(
                         "{when}",
-                        formatRelativeShort(price.observedAt),
+                        formatRelativeShort(price.observedAt, t.time),
                       ),
                     ])}
                   </Text>
@@ -362,6 +384,9 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t.shoppingList.logPrice}</Text>
           <PriceCaptureEditor
+            // The editor reads `initial` only on mount; remount when the
+            // prefill arrives (/prices/current can answer after /prices).
+            key={captureInitial ? JSON.stringify(captureInitial) : "empty"}
             t={t}
             currency={currency}
             initial={captureInitial}

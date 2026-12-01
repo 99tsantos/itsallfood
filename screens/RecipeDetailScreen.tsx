@@ -28,7 +28,7 @@ import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatShortDate, formatTotalTime } from "../lib/formatTime";
-import { showApiError, showSuccess } from "../lib/toast";
+import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
 import { colors } from "../theme/colors";
 
@@ -78,8 +78,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         });
       }
       setMissingModalOpen(false);
-    } catch (error) {
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     } finally {
       setAddingMissing(false);
     }
@@ -89,8 +89,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     try {
       await logCookMutation.mutateAsync(recipeId);
       showSuccess(t.recipes.cookLogged);
-    } catch (error) {
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
@@ -100,8 +100,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     try {
       await deleteRecipeMutation.mutateAsync(recipe.id);
       router.replace("/recipes");
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     } finally {
       setDeleting(false);
     }
@@ -226,7 +226,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                 <Text style={styles.metaText}>
                   {t.recipes.lastCooked.replace(
                     "{when}",
-                    formatShortDate(cookInfo.lastCookedAt),
+                    formatShortDate(cookInfo.lastCookedAt, t.locale),
                   )}
                 </Text>
               </View>

@@ -1,3 +1,5 @@
+import type { TranslationDictionary } from "../i18n";
+
 export function formatTime(minutes: number | null | undefined): string {
   if (!minutes || minutes < 1) return "";
   const h = Math.floor(minutes / 60);
@@ -15,29 +17,38 @@ export function formatTotalTime(
   return formatTime(total);
 }
 
-export function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString();
+export function formatShortDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale);
 }
 
-// Compact relative-age token: "seen 3d", "last seen 2w", "in 5mo" style
-// labels. Language-neutral (d/w/mo/y) — only used next to a translated word.
-export function formatRelativeShort(iso: string): string {
+type RelativeTimeTokens = TranslationDictionary["time"];
+
+// Compact relative-age token for "seen 3d"-style labels, in the app language
+// (tokens come from the dictionary's `time` block).
+export function formatRelativeShort(
+  iso: string,
+  tokens: RelativeTimeTokens,
+): string {
   const time = new Date(iso).getTime();
   if (Number.isNaN(time)) return "";
   const seconds = Math.floor((Date.now() - time) / 1000);
+  const fill = (template: string, n: number) =>
+    template.replace("{n}", String(n));
 
-  if (seconds < 60) return "now";
+  if (seconds < 60) return tokens.now;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return fill(tokens.minutes, minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return fill(tokens.hours, hours);
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
+  if (days < 7) return fill(tokens.days, days);
   const weeks = Math.floor(days / 7);
-  if (weeks < 5) return `${weeks}w`;
+  if (weeks < 5) return fill(tokens.weeks, weeks);
   // Calendar-ish months (30d blocks); a tiny remainder still reads "6mo".
   const months = Math.floor(days / 30);
-  if (months < 12) return `${months}mo`;
+  if (months < 12) {
+    return fill(months === 1 ? tokens.monthOne : tokens.monthOther, months);
+  }
   const years = Math.floor(days / 365);
-  return `${years}y`;
+  return fill(years === 1 ? tokens.yearOne : tokens.yearOther, years);
 }

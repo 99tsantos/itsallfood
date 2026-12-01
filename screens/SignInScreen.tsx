@@ -10,8 +10,8 @@ import {
 } from "react-native";
 
 import {
-  MIN_PASSWORD_LENGTH,
   authErrorKind,
+  MIN_PASSWORD_LENGTH,
   signInWithEmail,
   signUpWithEmail,
 } from "../apis/auth";

@@ -1,6 +1,6 @@
-import { Stack } from "expo-router";
-import { QueryClientProvider } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Stack } from "expo-router";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Toast from "react-native-toast-message";
@@ -19,6 +19,7 @@ import {
 import {
   getTranslations,
   type LanguageCode,
+  setActiveLanguage,
   type TranslationDictionary,
 } from "../i18n";
 import { queryClient } from "../lib/queryClient";
@@ -49,6 +50,10 @@ export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const t = useMemo(() => getTranslations(language), [language]);
+
+  useEffect(() => {
+    setActiveLanguage(language);
+  }, [language]);
 
   useEffect(() => {
     let active = true;

@@ -64,6 +64,7 @@ export const en = {
     saveButton: "Save",
     cancelButton: "Cancel",
     empty: "No categories yet.",
+    duplicate: "A category with that name already exists",
   },
   manageSupermarkets: {
     title: "Manage supermarkets",
@@ -75,6 +76,8 @@ export const en = {
     saveButton: "Save",
     cancelButton: "Cancel",
     empty: "No supermarkets yet.",
+    duplicate: "A supermarket with that name already exists",
+    deleteBlocked: "This supermarket has logged prices, so it can't be deleted",
   },
   common: {
     back: "Back",
@@ -107,6 +110,9 @@ export const en = {
     errors: {
       invalidPrice: "Prices only take numbers (e.g. 2.49)",
       requestFailed: "Something went wrong",
+      network: "Can't reach the server. Check your connection.",
+      ingredientExists: "An ingredient with that name already exists",
+      tooManyRequests: "Too many requests. Try again in a moment.",
       retry: "Retry",
     },
     examples: {
@@ -137,6 +143,8 @@ export const en = {
     otherCurrencies: "{count} in {currency} excluded",
     logPrice: "Log price",
     priceLogged: "Price logged",
+    tripRecorded: "Trip recorded",
+    tripRecordedWithTotal: "Trip recorded · {total}",
   },
   ingredientHistory: {
     storeComparison: "Store comparison",
@@ -149,6 +157,7 @@ export const en = {
     rangeAll: "All",
     emptyInRange: "No prices in this range",
     emptyAll: "No prices logged yet",
+    notFound: "This ingredient no longer exists.",
     otherCurrencies: "{count} in {currency} excluded",
     seenSuffix: "seen {when}",
     lastSeen: "Last seen {when}",
@@ -279,4 +288,22 @@ export const en = {
     bottle: "bottle",
     can: "can",
   },
-} as const;
+  // BCP 47 locale for dates, so they follow the app language, not the device.
+  locale: "en-GB",
+  // Compact relative ages ("seen 3d"); {n} is the count.
+  time: {
+    now: "now",
+    minutes: "{n}m",
+    hours: "{n}h",
+    days: "{n}d",
+    weeks: "{n}w",
+    monthOne: "{n}mo",
+    monthOther: "{n}mo",
+    yearOne: "{n}y",
+    yearOther: "{n}y",
+  },
+};
+
+// es and pt are typed against this shape, so a missing, extra or misspelled
+// key fails tsc at the dictionary itself.
+export type Dictionary = typeof en;

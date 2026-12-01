@@ -62,6 +62,8 @@ export default function ManageCategoriesScreen({
           saveButton: t.manageCategories.saveButton,
           cancelButton: t.manageCategories.cancelButton,
           empty: t.manageCategories.empty,
+          duplicate: t.manageCategories.duplicate,
+          requestFailed: t.common.errors.requestFailed,
         }}
         onCreate={handleCreate}
         onRename={handleRename}

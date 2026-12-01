@@ -2,17 +2,16 @@
 // that order. Whichever feeder produces a usable draft wins. All drafts go
 // through the same review screen as pasted text — parsing never writes.
 
-import * as cheerio from "cheerio";
 import type { CheerioAPI } from "cheerio";
-
+import * as cheerio from "cheerio";
+import { normalizeName } from "./normalizeName.js";
 import {
+  emptyRecipeDraft,
   parseIngredientLine,
   parsePastedRecipe,
-  emptyRecipeDraft,
   type RecipeDraft,
   type RecipeDraftIngredient,
 } from "./recipeParse.js";
-import { normalizeName } from "./normalizeName.js";
 
 const MAX_INGREDIENTS = 50;
 const MAX_STEPS = 50;

@@ -59,6 +59,9 @@ export default function ManageSupermarketsScreen({
           saveButton: t.manageSupermarkets.saveButton,
           cancelButton: t.manageSupermarkets.cancelButton,
           empty: t.manageSupermarkets.empty,
+          duplicate: t.manageSupermarkets.duplicate,
+          deleteBlocked: t.manageSupermarkets.deleteBlocked,
+          requestFailed: t.common.errors.requestFailed,
         }}
         onCreate={handleCreate}
         onRename={handleRename}

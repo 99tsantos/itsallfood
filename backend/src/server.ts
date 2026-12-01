@@ -1,24 +1,24 @@
 import "dotenv/config";
-import Fastify from "fastify";
-import type { FastifyRequest } from "fastify";
 import compress from "@fastify/compress";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
+import type { FastifyRequest } from "fastify";
+import Fastify from "fastify";
 import { z } from "zod";
-import { categoriesRoutes } from "./routes/categories.js";
 import {
-  verifyAccessToken,
   AuthInfrastructureError,
   assertAuthConfig,
+  verifyAccessToken,
 } from "./lib/auth.js";
+import { categoriesRoutes } from "./routes/categories.js";
+import { expenseRoutes } from "./routes/expenses.js";
+import { importRecipesRoutes } from "./routes/importRecipes.js";
 import { ingredientsRoutes } from "./routes/ingredients.js";
 import { pantryRoutes } from "./routes/pantry.js";
 import { recipesRoutes } from "./routes/recipes.js";
-import { importRecipesRoutes } from "./routes/importRecipes.js";
 import { shoppingListRoutes } from "./routes/shoppingLists.js";
 import { supermarketsRoutes } from "./routes/supermarkets.js";
-import { expenseRoutes } from "./routes/expenses.js";
 
 const server = Fastify({ logger: true });
 

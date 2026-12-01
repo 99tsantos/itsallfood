@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -6,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-
+import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import AddIngredientCard from "../components/AddIngredientCard";
 import ErrorState from "../components/ErrorState";
@@ -14,6 +15,7 @@ import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
+import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import {
   useCreateIngredient,
   useIngredientsQuery,
@@ -29,9 +31,7 @@ import {
   normalizeIngredientPayload,
 } from "../lib/ingredientForm";
 import { majorFromMinor } from "../lib/money";
-import { showApiError, showSuccess } from "../lib/toast";
-import { useRouter } from "expo-router";
-import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
+import { showApiError, showError, showSuccess } from "../lib/toast";
 import { colors } from "../theme/colors";
 
 type IngredientSheetMode = "create" | "edit" | "details";
@@ -107,7 +107,15 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
       resetSheet();
     } catch (error) {
-      console.error(error);
+      // Edits are reported by the global mutation toast; creates opt out of
+      // it (other screens fall back to the existing ingredient on a 409).
+      if (sheetMode !== "edit") {
+        if (error instanceof ApiError && error.status === 409) {
+          showError(t.common.errors.ingredientExists);
+        } else {
+          showApiError(error, t.common.errors.requestFailed);
+        }
+      }
     } finally {
       setSubmitting(false);
     }
@@ -154,9 +162,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         observation: input,
       });
       showSuccess(t.shoppingList.priceLogged);
-    } catch (error) {
-      console.error(error);
-      showApiError(error, t.common.errors.requestFailed);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 

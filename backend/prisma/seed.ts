@@ -570,8 +570,18 @@ async function seed(userId: string) {
         await tx.ingredientPrice.deleteMany({ where: { id: seedIds } });
         await tx.pantryEntry.deleteMany({ where: { userId, id: seedIds } });
         await tx.shoppingListEntry.deleteMany({ where: { id: seedIds } });
-        await tx.recipeIngredient.deleteMany({ where: { id: seedIds } });
-        await tx.recipeStep.deleteMany({ where: { id: seedIds } });
+        // Recipe children go by parent, not id prefix: saving a seeded recipe
+        // in the app recreates its steps/ingredients with random ids, which a
+        // prefix delete would miss (then createMany hits the unique keys).
+        const seededRecipeIds = recipeFixtures.map((recipe) =>
+          id("recipe", recipe.key),
+        );
+        await tx.recipeIngredient.deleteMany({
+          where: { recipeId: { in: seededRecipeIds }, recipe: { userId } },
+        });
+        await tx.recipeStep.deleteMany({
+          where: { recipeId: { in: seededRecipeIds }, recipe: { userId } },
+        });
 
         const categoryIds = new Map<string, string>();
         const ensureCategory = async (

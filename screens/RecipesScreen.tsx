@@ -1,26 +1,25 @@
-import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
+  FlatList,
+  Image,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
-  Image,
-  FlatList,
 } from "react-native";
-
-import { usePantryQuery } from "../hooks/queries/usePantry";
-import { useRecipesQuery } from "../hooks/queries/useRecipes";
 import type { Recipe } from "../apis/recipes";
 import ErrorState from "../components/ErrorState";
+import { usePantryQuery } from "../hooks/queries/usePantry";
+import { useRecipesQuery } from "../hooks/queries/useRecipes";
 import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
-import { getCookInfo } from "../lib/cookInfo";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
+import { getCookInfo } from "../lib/cookInfo";
 import { formatTotalTime } from "../lib/formatTime";
-import { useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
+import { colors } from "../theme/colors";
 
 const CARD_WIDTH = 170;
 const CARD_ASPECT_RATIO = 1.3;

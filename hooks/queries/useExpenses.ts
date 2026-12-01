@@ -22,6 +22,7 @@ function invalidateExpenses(queryClient: ReturnType<typeof useQueryClient>) {
 export function useCreateExpense() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: createExpense,
     onSuccess: () => invalidateExpenses(queryClient),
   });
@@ -30,6 +31,7 @@ export function useCreateExpense() {
 export function useDeleteExpense() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: deleteExpense,
     onSuccess: () => invalidateExpenses(queryClient),
   });

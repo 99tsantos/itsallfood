@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   createSupermarket,
@@ -6,10 +11,20 @@ import {
   getSupermarkets,
   updateSupermarket,
 } from "../../apis/supermarkets";
+import { expenseKeys } from "./useExpenses";
+import { shoppingListKeys } from "./useShoppingLists";
 
 export const supermarketKeys = {
   all: ["supermarkets"] as const,
 };
+
+// Lists (planned store) and ledger rows embed the store, so a rename or
+// delete must refresh them too, not only the store list.
+function invalidateStoreReaders(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: supermarketKeys.all });
+  void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
+  void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+}
 
 export function useSupermarketsQuery() {
   return useQuery({
@@ -21,6 +36,7 @@ export function useSupermarketsQuery() {
 export function useCreateSupermarket() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: createSupermarket,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: supermarketKeys.all });
@@ -31,6 +47,7 @@ export function useCreateSupermarket() {
 export function useUpdateSupermarket() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: ({
       id,
       payload,
@@ -38,18 +55,15 @@ export function useUpdateSupermarket() {
       id: string;
       payload: Parameters<typeof updateSupermarket>[1];
     }) => updateSupermarket(id, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: supermarketKeys.all });
-    },
+    onSuccess: () => invalidateStoreReaders(queryClient),
   });
 }
 
 export function useDeleteSupermarket() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { handlesOwnError: true },
     mutationFn: deleteSupermarket,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: supermarketKeys.all });
-    },
+    onSuccess: () => invalidateStoreReaders(queryClient),
   });
 }
