@@ -1,2 +1,4 @@
-"package-lock.json text eol=lf" 
-"*.json text eol=lf" 
+# Store and check out text files with LF line endings on every OS.
+# Biome rejects CRLF, and core.autocrlf=true on Windows would otherwise
+# convert the working copy to CRLF.
+* text=auto eol=lf
