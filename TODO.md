@@ -214,7 +214,7 @@ Decisions below were agreed on 2026-11-29. Do them on a **new branch** off `feat
 
 ### High
 
-- [ ] **Detail routes bounce to `/ingredients` on web (found 2026-11-30, on master after the SDK 58 merge).** Opening a recipe (`/recipes/[id]`) or an ingredient's full page (`/ingredients/[id]`) lands back on the Ingredients tab, so detail pages are unreachable. Suspect expo-router 58 with the nested `Tabs.Screen name="recipes/[id]"` / `href: null` routes in `app/(tabs)/_layout.tsx`; check the SDK 58 / expo-router changelog and test on device too.
+- [x] **Detail routes bounce to `/ingredients` on web (found 2026-11-30, on master after the SDK 58 merge).** Opening a recipe (`/recipes/[id]`) or an ingredient's full page (`/ingredients/[id]`) lands back on the Ingredients tab, so detail pages are unreachable. Suspect expo-router 58 with the nested `Tabs.Screen name="recipes/[id]"` / `href: null` routes in `app/(tabs)/_layout.tsx`; check the SDK 58 / expo-router changelog and test on device too. **Fixed 2026-12-04:** expo-router 58 turns `href: null` into a hidden tab and sends a focused hidden or undeclared tab to the first tab, so `app/(tabs)/_layout.tsx` now declares every route plainly (plus the missing `recipes/import`) with `backBehavior="history"`; checked on web, device pass still pending.
 
 ### Medium — broken on device / hard to evolve
 

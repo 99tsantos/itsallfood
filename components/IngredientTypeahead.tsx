@@ -226,6 +226,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.ground,
   },
   createRow: {
+    borderWidth: size.border,
     borderColor: color.ink,
     backgroundColor: color.tint,
   },

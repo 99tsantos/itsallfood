@@ -37,29 +37,30 @@ export default function TabLayout() {
     <View style={styles.container}>
       <View style={styles.screenContent}>
         <Tabs
+          // Back returns to the previous screen, not the first tab.
+          backBehavior="history"
           screenOptions={{
             headerShown: false,
             tabBarStyle: { display: "none" },
           }}
         >
+          {/* expo-router 58 sends a focused hidden (`href: null`) or
+              undeclared screen back to the first tab, so every route is
+              declared plainly. The bar itself is hidden; the custom nav
+              below only links the six top-level tabs. */}
           <Tabs.Screen name="ingredients" />
-          <Tabs.Screen name="ingredients/[id]" options={{ href: null }} />
+          <Tabs.Screen name="ingredients/[id]" />
           <Tabs.Screen name="shopping-list" />
           <Tabs.Screen name="pantry" />
           <Tabs.Screen name="recipes" />
           <Tabs.Screen name="expenses" />
           <Tabs.Screen name="settings" />
-          <Tabs.Screen name="recipes/[id]" options={{ href: null }} />
-          <Tabs.Screen name="recipes/new" options={{ href: null }} />
-          <Tabs.Screen name="recipes/[id]/edit" options={{ href: null }} />
-          <Tabs.Screen
-            name="settings/manage-categories"
-            options={{ href: null }}
-          />
-          <Tabs.Screen
-            name="settings/manage-supermarkets"
-            options={{ href: null }}
-          />
+          <Tabs.Screen name="recipes/[id]" />
+          <Tabs.Screen name="recipes/new" />
+          <Tabs.Screen name="recipes/import" />
+          <Tabs.Screen name="recipes/[id]/edit" />
+          <Tabs.Screen name="settings/manage-categories" />
+          <Tabs.Screen name="settings/manage-supermarkets" />
         </Tabs>
       </View>
 
