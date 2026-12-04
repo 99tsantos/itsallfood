@@ -1,5 +1,7 @@
 import type { ViewStyle } from "react-native";
 
+import { radius, size } from "../theme/tokens";
+
 /**
  * Shared grid-card geometry for `IngredientCard` / `AddIngredientCard`.
  * Both cards used to redefine these dimensions independently.
@@ -11,8 +13,8 @@ export const ingredientCardBaseStyle: ViewStyle = {
   minWidth: 110,
   minHeight: 84,
   height: 84,
-  borderRadius: 18,
-  borderWidth: 1,
-  marginBottom: 12,
+  borderRadius: radius.md,
+  borderWidth: size.border,
+  marginBottom: 8,
   marginRight: 8,
 };

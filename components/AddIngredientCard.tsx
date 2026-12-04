@@ -1,22 +1,27 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { colors } from "../theme/colors";
+import { color } from "../theme/tokens";
 import { ingredientCardBaseStyle } from "./ingredientCardStyles";
 
 type AddIngredientCardProps = {
   onPress: () => void;
+  label?: string;
 };
 
-export default function AddIngredientCard({ onPress }: AddIngredientCardProps) {
+export default function AddIngredientCard({
+  onPress,
+  label,
+}: AddIngredientCardProps) {
   return (
-    <Pressable style={styles.card} onPress={onPress}>
+    <Pressable
+      style={styles.card}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
       <View style={styles.content}>
-        <MaterialCommunityIcons
-          name="plus"
-          size={34}
-          color={colors.vividOrange}
-        />
+        <MaterialCommunityIcons name="plus" size={34} color={color.onAccent} />
       </View>
     </Pressable>
   );
@@ -25,8 +30,8 @@ export default function AddIngredientCard({ onPress }: AddIngredientCardProps) {
 const styles = StyleSheet.create({
   card: {
     ...ingredientCardBaseStyle,
-    backgroundColor: colors.paleOrange,
-    borderColor: `${colors.vividOrange}55`,
+    backgroundColor: color.accent,
+    borderColor: color.accent,
     alignItems: "center",
     justifyContent: "center",
   },

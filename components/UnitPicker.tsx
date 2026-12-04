@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { TranslationDictionary } from "../i18n";
 import { UNIT_LIST } from "../lib/units";
-import { colors } from "../theme/colors";
+import { color, fontFamily, radius, size } from "../theme/tokens";
 
 type UnitPickerProps = {
   value: string | null;
@@ -52,21 +52,21 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.paleOrange,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderRadius: radius.sm,
+    backgroundColor: color.tint,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
   },
   chipSelected: {
-    backgroundColor: colors.vividOrange,
-    borderColor: colors.vividOrange,
+    backgroundColor: color.ink,
+    borderColor: color.ink,
   },
   chipText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   chipTextSelected: {
-    color: colors.white,
+    color: color.onAccent,
   },
 });

@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors } from "../theme/colors";
+import { color, fontFamily, size } from "../theme/tokens";
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -63,21 +63,22 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors.blackSoft,
+    backgroundColor: color.scrim,
   },
   card: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 20,
     gap: 16,
   },
   message: {
     fontSize: 15,
-    color: colors.darkNavy,
+    color: color.ink,
     lineHeight: 21,
+    fontFamily: fontFamily.regular,
   },
   actions: {
     flexDirection: "row",
@@ -88,23 +89,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
   },
   cancelText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   confirmButton: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.accent,
   },
   confirmText: {
     fontSize: 13,
-    fontWeight: "700",
-    color: colors.white,
+    fontFamily: fontFamily.bold,
+    color: color.onAccent,
   },
 });

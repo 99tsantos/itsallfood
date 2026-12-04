@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { normalizeName } from "../lib/normalizeName";
-import { colors } from "../theme/colors";
+import { color, fontFamily, radius, size } from "../theme/tokens";
 
 export type ComboboxItem = {
   id: string;
@@ -94,7 +94,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.darkNavyPlaceholder}
+          placeholderTextColor={color.inkPlaceholder}
           style={styles.searchInput}
           autoCapitalize="none"
           autoCorrect={false}
@@ -110,7 +110,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.darkNavyPlaceholder}
+        placeholderTextColor={color.inkPlaceholder}
         style={styles.searchInput}
         autoCapitalize="none"
         autoCorrect={false}
@@ -176,22 +176,23 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
 
 const styles = StyleSheet.create({
   searchCard: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
+    backgroundColor: color.ground,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 12,
     marginBottom: 18,
   },
   searchInput: {
-    backgroundColor: colors.offWhite,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   searchResults: {
     marginTop: 10,
@@ -202,15 +203,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
+    borderColor: color.line,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
   },
   createRow: {
-    borderColor: colors.vividOrange,
-    backgroundColor: colors.paleOrange,
+    borderColor: color.ink,
+    backgroundColor: color.tint,
   },
   searchRowText: {
     flex: 1,
@@ -218,37 +219,39 @@ const styles = StyleSheet.create({
   },
   searchName: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   searchMeta: {
     marginTop: 2,
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   actionPill: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.vividOrange,
+    fontSize: 18,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     minWidth: 18,
     textAlign: "center",
   },
   statusPill: {
-    backgroundColor: colors.offWhite,
-    borderRadius: 999,
+    backgroundColor: color.ground,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
-    color: colors.darkNavy,
-    fontSize: 11,
-    fontWeight: "700",
+    borderColor: color.line,
+    color: color.ink,
+    fontSize: 13,
+    fontFamily: fontFamily.bold,
     paddingHorizontal: 8,
     paddingVertical: 4,
     overflow: "hidden",
   },
   emptyText: {
-    color: colors.mutedGray,
+    color: color.inkMuted,
     fontSize: 13,
     textAlign: "center",
     paddingVertical: 8,
+    fontFamily: fontFamily.regular,
   },
 });

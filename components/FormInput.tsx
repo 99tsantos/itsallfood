@@ -6,7 +6,7 @@ import {
   View,
 } from "react-native";
 
-import { colors } from "../theme/colors";
+import { color, fontFamily, size } from "../theme/tokens";
 
 type FormInputProps = {
   label?: string;
@@ -46,7 +46,7 @@ export default function FormInput({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.darkNavyPlaceholder}
+        placeholderTextColor={color.inkPlaceholder}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         autoCorrect={autoCorrect}
@@ -69,31 +69,34 @@ export default function FormInput({
 const styles = StyleSheet.create({
   label: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
     marginBottom: 8,
   },
   input: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    fontSize: 15,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   inputError: {
-    borderColor: colors.errorRed,
+    borderColor: color.danger,
   },
   errorText: {
-    color: colors.errorRed,
+    color: color.danger,
     fontSize: 13,
     marginTop: 6,
+    fontFamily: fontFamily.regular,
   },
   helperText: {
-    color: colors.mutedGray,
+    color: color.inkMuted,
     fontSize: 13,
     marginTop: 6,
+    fontFamily: fontFamily.regular,
   },
 });

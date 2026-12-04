@@ -31,7 +31,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - hooks/queries/: TanStack Query hooks per resource
 - lib/: pure helpers (money, units, price history, name normalization, toast)
 - i18n/: en / es / pt dictionaries
-- theme/colors.ts: the color palette
+- theme/tokens.ts: design tokens (Herb & beet: colors, fonts, text styles, spacing, radii, sizes)
 - backend/src/server.ts: plugins, auth hook, error handler, route registration
 - backend/src/routes/: one file per resource
 - backend/src/lib/: shared backend logic (prices, units, validation, recipe import)
@@ -51,7 +51,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 ## Frontend conventions
 
 - HTTP and data-fetch logic lives in the matching file under apis/, exposed to screens through a hook in hooks/queries/. No ad hoc `fetch` in screens or components, and no duplicated request logic.
-- Colors come from theme/colors.ts. If a new color is needed, add a token there instead of a literal.
+- Colors, text styles, spacing and radii come from theme/tokens.ts. If a new value is needed, add a token there instead of a literal. Beet (`color.accent`) is for the one main action per screen, price drops and errors.
 - Reuse the spacing, sizing and typography already used nearby rather than inventing new values.
 - Every UI string goes into all three of i18n/en.ts, es.ts and pt.ts; never hardcode copy in a component.
 - Mutation failures must reach the user (toast via lib/toast.ts or inline error), not only `console.error`.

@@ -214,7 +214,7 @@ Decisions below were agreed on 2026-11-29. Do them on a **new branch** off `feat
 
 ### High
 
-- [ ] **Detail routes bounce to `/ingredients` on web (found 2026-11-30, on master after the SDK 58 merge).** Opening a recipe (`/recipes/[id]`) or an ingredient's full page (`/ingredients/[id]`) lands back on the Ingredients tab, so detail pages are unreachable. Suspect expo-router 58 with the nested `Tabs.Screen name="recipes/[id]"` / `href: null` routes in `app/(tabs)/_layout.tsx`; check the SDK 58 / expo-router changelog and test on device too.
+- [x] **Detail routes bounce to `/ingredients` on web (found 2026-11-30, on master after the SDK 58 merge).** Opening a recipe (`/recipes/[id]`) or an ingredient's full page (`/ingredients/[id]`) lands back on the Ingredients tab, so detail pages are unreachable. Suspect expo-router 58 with the nested `Tabs.Screen name="recipes/[id]"` / `href: null` routes in `app/(tabs)/_layout.tsx`; check the SDK 58 / expo-router changelog and test on device too. **Fixed 2026-12-04:** expo-router 58 turns `href: null` into a hidden tab and sends a focused hidden or undeclared tab to the first tab, so `app/(tabs)/_layout.tsx` now declares every route plainly (plus the missing `recipes/import`) with `backBehavior="history"`; checked on web, device pass still pending.
 
 ### Medium — broken on device / hard to evolve
 
@@ -237,7 +237,7 @@ Decisions below were agreed on 2026-11-29. Do them on a **new branch** off `feat
 - [ ] `Ingredient` type 4+ places (`apis/ingredients.ts`, `pantry.ts`, `recipes.ts`, `IngredientCardData`); `apis/*.ts` generic factory; `useBottomSheetAnimation` / `useQuickAddIngredient` dedup; `IngredientCard` dims; `IngredientModal` mode split.
 - [ ] `prisma generate` 3x + `chmod` band-aid (`backend/package.json:9-10`); run `prisma format`; drop redundant `dotenv` in `server.ts`. **Partly shipped 2026-11-30 (`chore/tooling-fixes`):** generate now only in `postinstall`, single dotenv. Left: `chmod` band-aid check, `prisma format`.
 - [ ] `useMemo(getTranslations)` pointless (`App.tsx:19`); PT `saving` wording; default list name saved localized; unused i18n keys.
-- [ ] Dead theme tokens (`mildBrown, successGreen, softGreen, greenFlag*, ukFlag*` in `theme/colors.ts`); `dist/` stale + gitignore; `AGENTS.md` SQLite vs Postgres + `README` missing backend/env + `.env.example` (`DATABASE_URL, DIRECT_URL, CORS_ORIGIN, EXPO_PUBLIC_API_URL`); no typecheck/tests.
+- [ ] `dist/` stale + gitignore; `AGENTS.md` SQLite vs Postgres + `README` missing backend/env + `.env.example` (`DATABASE_URL, DIRECT_URL, CORS_ORIGIN, EXPO_PUBLIC_API_URL`); no typecheck/tests.
 - [ ] Persist language, default from device locale (`expo-localization`); a11y roles/labels; safe-area top/bottom; `Cart` vs `ShoppingList` naming in UI/i18n only (code already `shoppingLists.ts`). Currency persistence is handled in Phase 0. **→ Language part planned in Audit 2026-11-28 (language provider).**
 - [ ] **Document Prisma 7 connection split.** `backend/prisma/schema.prisma:5-7` has no `url` (correct — lives in `backend/prisma.config.ts:7-11` via `DIRECT_URL`), `backend/src/lib/prisma.ts:9` reads `DATABASE_URL`, `backend/.env.example:3,5` lists `DIRECT_URL/SHADOW_DATABASE_URL` unexplained. Fix: one comment in schema + comment each var (runtime vs migrate vs shadow).
 - [ ] **Fix category combobox copy.** `components/IngredientModal.tsx:264-266` renders `t.common.createIngredient` inside category picker — needs dedicated "create category" string.

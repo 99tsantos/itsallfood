@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import type { Recipe } from "../apis/recipes";
 import ErrorState from "../components/ErrorState";
+import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useRecipesQuery } from "../hooks/queries/useRecipes";
 import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
@@ -19,9 +20,10 @@ import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatTotalTime } from "../lib/formatTime";
-import { colors } from "../theme/colors";
+import { color, fontFamily, radius, size, space } from "../theme/tokens";
 
-const CARD_WIDTH = 170;
+/** Gap between grid cards; the screen gutter is `space.lg`. */
+const CARD_GAP = space.md;
 const CARD_ASPECT_RATIO = 1.3;
 const RECENT_STRIP_LIMIT = 5;
 
@@ -60,7 +62,11 @@ export default function RecipesScreen({ t }: Props) {
   const loading = isLoading;
   const [activeFilter, setActiveFilter] = useState<RecipeFilter>("all");
 
-  const numColumns = width >= 600 ? 2 : 1;
+  // Cards fill their column exactly: two on phones, three on wide screens.
+  const numColumns = width >= 900 ? 3 : 2;
+  const cardWidth = Math.floor(
+    (width - space.lg * 2 - CARD_GAP * (numColumns - 1)) / numColumns,
+  );
 
   const ingredientStatusMap = useIngredientStatusMap(
     pantryEntries,
@@ -148,11 +154,16 @@ export default function RecipesScreen({ t }: Props) {
   }) => (
     <Pressable
       onPress={() => router.push(`/recipes/${recipe.id}`)}
-      style={styles.recipeCard}
+      style={[styles.recipeCard, { width: cardWidth }]}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
     >
       {/* Image */}
-      <View style={styles.cardImageContainer}>
+      <View
+        style={[
+          styles.cardImageContainer,
+          { height: cardWidth / CARD_ASPECT_RATIO },
+        ]}
+      >
         {recipe.imageUrl ? (
           <Image
             source={{ uri: recipe.imageUrl }}
@@ -161,11 +172,7 @@ export default function RecipesScreen({ t }: Props) {
           />
         ) : (
           <View style={styles.cardImagePlaceholder}>
-            <MaterialIcons
-              name="menu-book"
-              size={32}
-              color={colors.mutedGray}
-            />
+            <MaterialIcons name="menu-book" size={32} color={color.inkMuted} />
           </View>
         )}
         {recipe.category && (
@@ -187,7 +194,7 @@ export default function RecipesScreen({ t }: Props) {
               <MaterialCommunityIcons
                 name="clock-outline"
                 size={12}
-                color={colors.mutedGray}
+                color={color.inkMuted}
               />
               <Text style={styles.metaText}>{totalTime}</Text>
             </View>
@@ -196,7 +203,7 @@ export default function RecipesScreen({ t }: Props) {
             <MaterialCommunityIcons
               name="account-group-outline"
               size={12}
-              color={colors.mutedGray}
+              color={color.inkMuted}
             />
             <Text style={styles.metaText}>
               {recipe.servings} {t.common.servings.toLowerCase()}
@@ -241,9 +248,7 @@ export default function RecipesScreen({ t }: Props) {
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.title}>{t.screenTitles.recipes}</Text>
-        </View>
+        <ScreenHeader title={t.screenTitles.recipes} />
         <View style={styles.loadingContainer}>
           <Text style={styles.loading}>{t.common.loading}</Text>
         </View>
@@ -253,129 +258,128 @@ export default function RecipesScreen({ t }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t.screenTitles.recipes}</Text>
-        <View style={styles.headerActions}>
-          <Pressable
-            onPress={() => router.push("/recipes/import")}
-            style={styles.importButton}
-            hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-          >
-            <MaterialIcons name="download" size={22} color={colors.darkNavy} />
-          </Pressable>
-          <Pressable
-            onPress={() => router.push("/recipes/new")}
-            style={styles.addButton}
-          >
-            <MaterialIcons name="add" size={24} color={colors.white} />
-          </Pressable>
-        </View>
-      </View>
+      <ScreenHeader
+        title={t.screenTitles.recipes}
+        trailing={
+          <>
+            <HeaderIconButton
+              label={t.recipes.importTitle}
+              onPress={() => router.push("/recipes/import")}
+            >
+              <MaterialIcons name="download" size={22} color={color.onInk} />
+            </HeaderIconButton>
+            <Pressable
+              onPress={() => router.push("/recipes/new")}
+              accessibilityRole="button"
+              accessibilityLabel={t.recipes.createRecipe}
+              style={styles.addButton}
+            >
+              <MaterialIcons name="add" size={24} color={color.onAccent} />
+            </Pressable>
+          </>
+        }
+      />
+      <View style={styles.body}>
+        {recipesError ? (
+          <ErrorState
+            message={t.common.errors.requestFailed}
+            retryLabel={t.common.errors.retry}
+            onRetry={() => void refetchRecipes()}
+          />
+        ) : null}
 
-      {recipesError ? (
-        <ErrorState
-          message={t.common.errors.requestFailed}
-          retryLabel={t.common.errors.retry}
-          onRetry={() => void refetchRecipes()}
-        />
-      ) : null}
+        {recipeCards.length === 0 ? (
+          <View style={styles.emptyState}>
+            <MaterialIcons name="menu-book" size={48} color={color.inkMuted} />
+            <Text style={styles.emptyText}>{t.recipes.emptyState}</Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.sortCaption}>
+              {t.recipes.sortedByFewestMissing}
+            </Text>
 
-      {recipeCards.length === 0 ? (
-        <View style={styles.emptyState}>
-          <MaterialIcons name="menu-book" size={48} color={colors.mutedGray} />
-          <Text style={styles.emptyText}>{t.recipes.emptyState}</Text>
-        </View>
-      ) : (
-        <>
-          <Text style={styles.sortCaption}>
-            {t.recipes.sortedByFewestMissing}
-          </Text>
-
-          {activeFilter === "all" && recentlyCooked.length > 0 ? (
-            <View style={styles.recentSection}>
-              <Text style={styles.recentTitle}>{t.recipes.recentlyCooked}</Text>
-              <FlatList
-                horizontal
-                data={recentlyCooked}
-                keyExtractor={(item) => item.recipe.id}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.recentList}
-                renderItem={({ item }) => (
-                  <Pressable
-                    onPress={() => router.push(`/recipes/${item.recipe.id}`)}
-                    style={styles.recentCard}
-                  >
-                    {item.recipe.imageUrl ? (
-                      <Image
-                        source={{ uri: item.recipe.imageUrl }}
-                        style={styles.recentImage}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View style={styles.recentImagePlaceholder}>
-                        <MaterialIcons
-                          name="menu-book"
-                          size={24}
-                          color={colors.mutedGray}
+            {activeFilter === "all" && recentlyCooked.length > 0 ? (
+              <View style={styles.recentSection}>
+                <Text style={styles.recentTitle}>
+                  {t.recipes.recentlyCooked}
+                </Text>
+                <FlatList
+                  horizontal
+                  data={recentlyCooked}
+                  keyExtractor={(item) => item.recipe.id}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.recentList}
+                  renderItem={({ item }) => (
+                    <Pressable
+                      onPress={() => router.push(`/recipes/${item.recipe.id}`)}
+                      style={styles.recentCard}
+                    >
+                      {item.recipe.imageUrl ? (
+                        <Image
+                          source={{ uri: item.recipe.imageUrl }}
+                          style={styles.recentImage}
+                          resizeMode="cover"
                         />
-                      </View>
-                    )}
-                    <Text style={styles.recentCardTitle} numberOfLines={1}>
-                      {item.recipe.title}
+                      ) : (
+                        <View style={styles.recentImagePlaceholder}>
+                          <MaterialIcons
+                            name="menu-book"
+                            size={24}
+                            color={color.inkMuted}
+                          />
+                        </View>
+                      )}
+                      <Text style={styles.recentCardTitle} numberOfLines={1}>
+                        {item.recipe.title}
+                      </Text>
+                    </Pressable>
+                  )}
+                />
+              </View>
+            ) : null}
+
+            <View style={styles.chipsRow}>
+              {filterOptions.map((option) => {
+                const selected = activeFilter === option.key;
+                return (
+                  <Pressable
+                    key={option.key}
+                    onPress={() => setActiveFilter(option.key)}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selected && styles.chipTextSelected,
+                      ]}
+                    >
+                      {option.label}
                     </Text>
                   </Pressable>
-                )}
+                );
+              })}
+            </View>
+
+            {visibleCards.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>{t.recipes.emptyFilter}</Text>
+              </View>
+            ) : (
+              <FlatList
+                key={numColumns}
+                data={visibleCards}
+                keyExtractor={(item) => item.recipe.id}
+                renderItem={renderRecipeCard}
+                numColumns={numColumns}
+                columnWrapperStyle={styles.gridColumnWrapper}
+                contentContainerStyle={styles.grid}
+                showsVerticalScrollIndicator={false}
               />
-            </View>
-          ) : null}
-
-          <View style={styles.chipsRow}>
-            {filterOptions.map((option) => {
-              const selected = activeFilter === option.key;
-              return (
-                <Pressable
-                  key={option.key}
-                  onPress={() => setActiveFilter(option.key)}
-                  style={[styles.chip, selected && styles.chipSelected]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      selected && styles.chipTextSelected,
-                    ]}
-                  >
-                    {option.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {visibleCards.length === 0 ? (
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>{t.recipes.emptyFilter}</Text>
-            </View>
-          ) : numColumns === 1 ? (
-            <FlatList
-              data={visibleCards}
-              keyExtractor={(item) => item.recipe.id}
-              renderItem={renderRecipeCard}
-              contentContainerStyle={styles.list}
-              showsVerticalScrollIndicator={false}
-            />
-          ) : (
-            <FlatList
-              data={visibleCards}
-              keyExtractor={(item) => item.recipe.id}
-              renderItem={renderRecipeCard}
-              numColumns={2}
-              columnWrapperStyle={styles.gridColumnWrapper}
-              contentContainerStyle={styles.grid}
-              showsVerticalScrollIndicator={false}
-            />
-          )}
-        </>
-      )}
+            )}
+          </>
+        )}
+      </View>
     </View>
   );
 }
@@ -383,42 +387,18 @@ export default function RecipesScreen({ t }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 100,
+    backgroundColor: color.ground,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
+  body: {
+    flex: 1,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
   },
   addButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.vividOrange,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  importButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    width: size.touch,
+    height: size.touch,
+    borderRadius: radius.sm,
+    backgroundColor: color.accent,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -428,7 +408,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   loading: {
-    color: colors.mutedGray,
+    color: color.inkMuted,
     textAlign: "center",
   },
   emptyState: {
@@ -439,33 +419,28 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     textAlign: "center",
     paddingHorizontal: 20,
-  },
-  list: {
-    paddingBottom: 20,
-    gap: 12,
+    fontFamily: fontFamily.regular,
   },
   grid: {
     paddingBottom: 20,
   },
   gridColumnWrapper: {
-    justifyContent: "space-between",
+    gap: CARD_GAP,
   },
   recipeCard: {
-    width: CARD_WIDTH,
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    backgroundColor: color.ground,
+    borderRadius: radius.md,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     overflow: "hidden",
-    marginBottom: 12,
+    marginBottom: CARD_GAP,
   },
   cardImageContainer: {
     width: "100%",
-    height: CARD_WIDTH / CARD_ASPECT_RATIO,
-    backgroundColor: colors.paleOrange,
+    backgroundColor: color.tint,
     position: "relative",
     overflow: "hidden",
   },
@@ -483,15 +458,15 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 8,
     left: 8,
-    backgroundColor: colors.vividOrange,
-    borderRadius: 12,
+    backgroundColor: color.ink,
+    borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
   categoryBadgeText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: colors.white,
+    fontSize: 13,
+    fontFamily: fontFamily.semibold,
+    color: color.onAccent,
   },
   cardContent: {
     padding: 10,
@@ -499,8 +474,8 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     lineHeight: 18,
   },
   cardMeta: {
@@ -513,13 +488,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   metaText: {
-    fontSize: 11,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   cardDescription: {
-    fontSize: 11,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
     lineHeight: 14,
+    fontFamily: fontFamily.regular,
   },
   cardFooter: {
     marginTop: 4,
@@ -531,43 +508,45 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   matchText: {
-    fontSize: 11,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   canMakeBadge: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: colors.successGreen,
+    fontSize: 13,
+    fontFamily: fontFamily.bold,
+    color: color.success,
   },
   missingText: {
-    fontSize: 10,
-    color: colors.vividOrange,
-    fontWeight: "500",
+    fontSize: 13,
+    color: color.ink,
+    fontFamily: fontFamily.medium,
   },
   neverTriedPill: {
     alignSelf: "flex-start",
     marginTop: 2,
-    backgroundColor: colors.paleOrange,
-    borderRadius: 999,
+    backgroundColor: color.tint,
+    borderRadius: radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    fontSize: 10,
-    fontWeight: "700",
-    color: colors.vividOrange,
+    fontSize: 13,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     overflow: "hidden",
   },
   sortCaption: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
     marginBottom: 12,
+    fontFamily: fontFamily.regular,
   },
   recentSection: {
     marginBottom: 12,
   },
   recentTitle: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     marginBottom: 8,
   },
   recentList: {
@@ -579,21 +558,21 @@ const styles = StyleSheet.create({
   recentImage: {
     width: 110,
     height: 72,
-    borderRadius: 12,
+    borderRadius: 10,
   },
   recentImagePlaceholder: {
     width: 110,
     height: 72,
-    borderRadius: 12,
-    backgroundColor: colors.paleOrange,
+    borderRadius: 10,
+    backgroundColor: color.tint,
     alignItems: "center",
     justifyContent: "center",
   },
   recentCardTitle: {
     marginTop: 4,
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontSize: 13,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   chipsRow: {
     flexDirection: "row",
@@ -604,21 +583,21 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderRadius: radius.sm,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
   },
   chipSelected: {
-    backgroundColor: colors.vividOrange,
-    borderColor: colors.vividOrange,
+    backgroundColor: color.ink,
+    borderColor: color.ink,
   },
   chipText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontSize: 13,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   chipTextSelected: {
-    color: colors.white,
+    color: color.onAccent,
   },
 });

@@ -1,14 +1,16 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { type ComponentProps, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
+import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
 import type { CurrencyCode } from "../lib/money";
 import { showApiError } from "../lib/toast";
-import { colors } from "../theme/colors";
+import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
 
 type SettingsScreenProps = {
   language: LanguageCode;
@@ -16,6 +18,10 @@ type SettingsScreenProps = {
   /** Null while the persisted currency is still loading. */
   currency: CurrencyCode | null;
   onCurrencyChange: (currency: CurrencyCode) => void;
+  /** Null while loading or when the list could not be fetched. */
+  categoryCount: number | null;
+  supermarketCount: number | null;
+  userEmail: string | null;
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
   onSignOut?: () => void | Promise<void>;
@@ -27,6 +33,9 @@ export default function SettingsScreen({
   onLanguageChange,
   currency,
   onCurrencyChange,
+  categoryCount,
+  supermarketCount,
+  userEmail,
   onManageCategories,
   onManageSupermarkets,
   onSignOut,
@@ -68,146 +77,202 @@ export default function SettingsScreen({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.settings.title}</Text>
+      <ScreenHeader title={t.settings.title} />
+      <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.card}>
+          <Text style={styles.label}>{t.settings.languageLabel}</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>{t.settings.languageLabel}</Text>
+          {options.map((option) => {
+            const isSelected = language === option.value;
+            let FlagIcon = UKFlagIcon;
+            switch (option.value) {
+              case "pt":
+                FlagIcon = PTFlagIcon;
+                break;
+              case "es":
+                FlagIcon = ESFlagIcon;
+                break;
+              default:
+                FlagIcon = UKFlagIcon;
+            }
 
-        {options.map((option) => {
-          const isSelected = language === option.value;
-          let FlagIcon = UKFlagIcon;
-          switch (option.value) {
-            case "pt":
-              FlagIcon = PTFlagIcon;
-              break;
-            case "es":
-              FlagIcon = ESFlagIcon;
-              break;
-            default:
-              FlagIcon = UKFlagIcon;
-          }
+            return (
+              <Pressable
+                key={option.value}
+                style={styles.optionRow}
+                onPress={() => onLanguageChange(option.value)}
+              >
+                <View
+                  style={[styles.radio, isSelected && styles.radioSelected]}
+                >
+                  {isSelected ? <View style={styles.radioInner} /> : null}
+                </View>
 
-          return (
-            <Pressable
-              key={option.value}
-              style={styles.optionRow}
-              onPress={() => onLanguageChange(option.value)}
-            >
-              <View style={[styles.radio, isSelected && styles.radioSelected]}>
-                {isSelected ? <View style={styles.radioInner} /> : null}
-              </View>
+                <View style={styles.flagWrap}>
+                  <FlagIcon style={styles.flagImage} />
+                </View>
 
-              <View style={styles.flagWrap}>
-                <FlagIcon style={styles.flagImage} />
-              </View>
+                <Text style={styles.optionText}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-              <Text style={styles.optionText}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+        <View style={styles.card}>
+          <Text style={styles.label}>{t.settings.currencyLabel}</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>{t.settings.currencyLabel}</Text>
+          {currencyOptions.map((option) => {
+            const isSelected = currency === option;
 
-        {currencyOptions.map((option) => {
-          const isSelected = currency === option;
+            return (
+              <Pressable
+                key={option}
+                style={styles.optionRow}
+                onPress={() => onCurrencyChange(option)}
+              >
+                <View
+                  style={[styles.radio, isSelected && styles.radioSelected]}
+                >
+                  {isSelected ? <View style={styles.radioInner} /> : null}
+                </View>
 
-          return (
-            <Pressable
-              key={option}
-              style={styles.optionRow}
-              onPress={() => onCurrencyChange(option)}
-            >
-              <View style={[styles.radio, isSelected && styles.radioSelected]}>
-                {isSelected ? <View style={styles.radioInner} /> : null}
-              </View>
+                <Text style={styles.optionText}>{option}</Text>
+              </Pressable>
+            );
+          })}
 
-              <Text style={styles.optionText}>{option}</Text>
-            </Pressable>
-          );
-        })}
-
-        {/* Always shown: existing prices keep the currency they were
+          {/* Always shown: existing prices keep the currency they were
             captured in, whether or not any exist yet. */}
-        <Text style={styles.currencyNote}>
-          {t.settings.currencyAppliesToNewPricesOnly}
-        </Text>
-      </View>
-
-      {onManageCategories ? (
-        <Pressable style={styles.linkCard} onPress={onManageCategories}>
-          <Text style={styles.linkLabel}>{t.settings.manageCategories}</Text>
-        </Pressable>
-      ) : null}
-
-      {onManageSupermarkets ? (
-        <Pressable style={styles.linkCard} onPress={onManageSupermarkets}>
-          <Text style={styles.linkLabel}>{t.settings.manageSupermarkets}</Text>
-        </Pressable>
-      ) : null}
-
-      {onSignOut ? (
-        <Pressable
-          style={styles.linkCard}
-          onPress={handleSignOut}
-          disabled={signingOut}
-          accessibilityRole="button"
-        >
-          <Text style={styles.signOutLabel}>
-            {signingOut ? t.auth.signingOut : t.auth.signOut}
+          <Text style={styles.currencyNote}>
+            {t.settings.currencyAppliesToNewPricesOnly}
           </Text>
-          <Text style={styles.signOutDescription}>
-            {t.auth.signOutDescription}
-          </Text>
-        </Pressable>
-      ) : null}
+        </View>
 
-      <ConfirmDialog
-        visible={confirmingSignOut}
-        message={t.auth.signOutDescription}
-        cancelLabel={t.common.cancel}
-        confirmLabel={t.auth.signOut}
-        onCancel={() => setConfirmingSignOut(false)}
-        onConfirm={handleConfirmedSignOut}
-      />
+        {onManageCategories || onManageSupermarkets ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t.settings.yourKitchen}</Text>
+            {onManageCategories ? (
+              <SettingsRow
+                icon="tag-outline"
+                label={t.settings.categories}
+                value={categoryCount}
+                onPress={onManageCategories}
+              />
+            ) : null}
+            {onManageCategories && onManageSupermarkets ? (
+              <View style={styles.divider} />
+            ) : null}
+            {onManageSupermarkets ? (
+              <SettingsRow
+                icon="storefront-outline"
+                label={t.settings.supermarkets}
+                value={supermarketCount}
+                onPress={onManageSupermarkets}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
+        {onSignOut ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t.settings.account}</Text>
+            {userEmail ? (
+              <>
+                <Text style={styles.signedInAs}>{t.settings.signedInAs}</Text>
+                <Text style={styles.email} numberOfLines={1}>
+                  {userEmail}
+                </Text>
+                <View style={[styles.divider, styles.accountDivider]} />
+              </>
+            ) : null}
+            <SettingsRow
+              icon="logout"
+              label={signingOut ? t.auth.signingOut : t.auth.signOut}
+              onPress={handleSignOut}
+              disabled={signingOut}
+              danger
+            />
+          </View>
+        ) : null}
+
+        <ConfirmDialog
+          visible={confirmingSignOut}
+          message={t.auth.signOutDescription}
+          cancelLabel={t.common.cancel}
+          confirmLabel={t.auth.signOut}
+          onCancel={() => setConfirmingSignOut(false)}
+          onConfirm={handleConfirmedSignOut}
+        />
+      </ScrollView>
     </View>
+  );
+}
+
+type SettingsRowProps = {
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
+  label: string;
+  /** Shown before the chevron; hidden when null. */
+  value?: number | null;
+  onPress: () => void;
+  disabled?: boolean;
+  /** Destructive row: beet label and icon, no chevron. */
+  danger?: boolean;
+};
+
+function SettingsRow({
+  icon,
+  label,
+  value = null,
+  onPress,
+  disabled,
+  danger,
+}: SettingsRowProps) {
+  const tone = danger ? color.danger : color.ink;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <MaterialCommunityIcons name={icon} size={size.icon} color={tone} />
+      <Text style={[styles.rowLabel, { color: tone }]}>{label}</Text>
+      {value !== null ? <Text style={styles.rowValue}>{value}</Text> : null}
+      {danger ? null : (
+        <MaterialCommunityIcons
+          name="chevron-right"
+          size={size.icon}
+          color={color.inkMuted}
+        />
+      )}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
+    backgroundColor: color.ground,
     paddingBottom: 12,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginBottom: 18,
+  body: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.lg,
+    gap: space.md,
   },
   card: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
+    backgroundColor: color.ground,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 18,
-  },
-  linkCard: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    padding: 18,
-    marginTop: 12,
   },
   label: {
     fontSize: 15,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     marginBottom: 12,
   },
   optionRow: {
@@ -220,19 +285,19 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 999,
     borderWidth: 2,
-    borderColor: colors.mutedGray,
+    borderColor: color.inkMuted,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   radioSelected: {
-    borderColor: colors.vividOrange,
+    borderColor: color.ink,
   },
   radioInner: {
     width: 8,
     height: 8,
     borderRadius: 999,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.ink,
   },
   flagWrap: {
     marginRight: 10,
@@ -246,27 +311,48 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 16,
-    color: colors.darkNavy,
-    fontWeight: "600",
+    color: color.ink,
+    fontFamily: fontFamily.semibold,
   },
-  linkLabel: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.darkNavy,
+  divider: {
+    height: size.hairline,
+    backgroundColor: color.line,
   },
-  signOutLabel: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.errorRed,
+  accountDivider: {
+    marginTop: space.md,
   },
-  signOutDescription: {
-    fontSize: 13,
-    color: colors.mutedGray,
-    marginTop: 4,
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    minHeight: size.touch,
+    marginHorizontal: -space.sm,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.sm,
+  },
+  rowPressed: {
+    backgroundColor: color.tintPressed,
+  },
+  rowLabel: {
+    ...text.bodyStrong,
+    flex: 1,
+  },
+  rowValue: {
+    ...text.label,
+    color: color.inkMuted,
+  },
+  signedInAs: {
+    ...text.caption,
+    color: color.inkMuted,
+  },
+  email: {
+    ...text.bodyStrong,
+    color: color.ink,
   },
   currencyNote: {
     fontSize: 13,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     marginTop: 8,
+    fontFamily: fontFamily.regular,
   },
 });

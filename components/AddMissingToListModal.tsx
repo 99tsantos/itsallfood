@@ -13,7 +13,7 @@ import {
 import type { RecipeIngredient } from "../apis/recipes";
 import type { TranslationDictionary } from "../i18n";
 import { formatEntryQuantity } from "../lib/units";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size, text } from "../theme/tokens";
 import EntryAmountEditor, { type EntryAmount } from "./EntryAmountEditor";
 
 export type MissingListAmount = {
@@ -197,13 +197,13 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors.blackSoft,
+    backgroundColor: color.scrim,
   },
   sheetWrapper: {
     maxHeight: "85%",
   },
   sheet: {
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -211,9 +211,8 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   title: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.heading,
+    color: color.ink,
     marginBottom: 16,
   },
   list: {
@@ -221,26 +220,26 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   row: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
+    borderColor: color.line,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   rowName: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   editToggle: {
     alignSelf: "flex-start",
     paddingVertical: 4,
   },
   editToggleText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontSize: 13,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   actions: {
     flexDirection: "row",
@@ -252,26 +251,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
   },
   cancelText: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   confirmButton: {
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.accent,
   },
   confirmButtonDisabled: {
-    backgroundColor: colors.dividerGray,
+    backgroundColor: color.line,
   },
   confirmText: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.white,
+    fontFamily: fontFamily.bold,
+    color: color.onAccent,
   },
 });

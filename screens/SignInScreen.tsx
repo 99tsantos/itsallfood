@@ -17,7 +17,7 @@ import {
 } from "../apis/auth";
 import FormInput from "../components/FormInput";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
+import { color, fontFamily, text } from "../theme/tokens";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -164,7 +164,7 @@ export default function SignInScreen({ t }: SignInScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
   content: {
     flexGrow: 1,
@@ -173,34 +173,35 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.title,
+    color: color.ink,
   },
   subtitle: {
     fontSize: 15,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     marginTop: 8,
     marginBottom: 24,
+    fontFamily: fontFamily.regular,
   },
   card: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
+    backgroundColor: color.ground,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 20,
   },
   fieldSpacing: {
     marginTop: 16,
   },
   errorText: {
-    color: colors.errorRed,
+    color: color.danger,
     fontSize: 13,
     marginTop: 14,
+    fontFamily: fontFamily.regular,
   },
   submitButton: {
-    backgroundColor: colors.vividOrange,
-    borderRadius: 12,
+    backgroundColor: color.accent,
+    borderRadius: 10,
     paddingVertical: 14,
     alignItems: "center",
     marginTop: 18,
@@ -209,9 +210,9 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   submitLabel: {
-    color: colors.white,
+    color: color.onAccent,
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fontFamily.bold,
   },
   switchButton: {
     alignSelf: "center",
@@ -219,8 +220,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   switchLabel: {
-    color: colors.vividOrange,
+    color: color.ink,
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fontFamily.semibold,
   },
 });

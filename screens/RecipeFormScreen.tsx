@@ -36,7 +36,7 @@ import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError } from "../lib/toast";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size, text } from "../theme/tokens";
 
 type Mode = "create" | "edit";
 
@@ -373,7 +373,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                   <MaterialIcons
                     name="image"
                     size={32}
-                    color={colors.mutedGray}
+                    color={color.inkMuted}
                   />
                 </View>
               )}
@@ -387,7 +387,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             value={title}
             onChangeText={setTitle}
             placeholder={t.common.examples.tomato}
-            placeholderTextColor={colors.darkNavyPlaceholder}
+            placeholderTextColor={color.inkPlaceholder}
             autoCapitalize="words"
             autoCorrect={false}
           />
@@ -399,7 +399,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             value={description}
             onChangeText={setDescription}
             placeholder="Short description for recipe cards..."
-            placeholderTextColor={colors.darkNavyPlaceholder}
+            placeholderTextColor={color.inkPlaceholder}
             multiline
             numberOfLines={3}
             autoCapitalize="sentences"
@@ -415,7 +415,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               setImageError(false);
             }}
             placeholder="https://example.com/image.jpg"
-            placeholderTextColor={colors.darkNavyPlaceholder}
+            placeholderTextColor={color.inkPlaceholder}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -430,7 +430,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 value={prepTimeMin}
                 onChangeText={setPrepTimeMin}
                 placeholder="20"
-                placeholderTextColor={colors.darkNavyPlaceholder}
+                placeholderTextColor={color.inkPlaceholder}
                 keyboardType="numeric"
               />
             </View>
@@ -441,7 +441,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 value={cookTimeMin}
                 onChangeText={setCookTimeMin}
                 placeholder="45"
-                placeholderTextColor={colors.darkNavyPlaceholder}
+                placeholderTextColor={color.inkPlaceholder}
                 keyboardType="numeric"
               />
             </View>
@@ -452,7 +452,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             value={servings}
             onChangeText={setServings}
             placeholder="2"
-            placeholderTextColor={colors.darkNavyPlaceholder}
+            placeholderTextColor={color.inkPlaceholder}
             keyboardType="numeric"
           />
 
@@ -476,7 +476,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             <MaterialIcons
               name="chevron-right"
               size={20}
-              color={colors.mutedGray}
+              color={color.inkMuted}
             />
           </Pressable>
 
@@ -488,11 +488,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 onPress={handleAddIngredientRow}
                 style={styles.addStepButton}
               >
-                <MaterialIcons
-                  name="add"
-                  size={20}
-                  color={colors.vividOrange}
-                />
+                <MaterialIcons name="add" size={20} color={color.ink} />
                 <Text style={styles.addStepButtonText}>
                   {t.recipes.addIngredient}
                 </Text>
@@ -536,7 +532,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                             handleIngredientQuantityChange(row.key, text)
                           }
                           placeholder={t.units.quantityOptional}
-                          placeholderTextColor={colors.darkNavyPlaceholder}
+                          placeholderTextColor={color.inkPlaceholder}
                           keyboardType="decimal-pad"
                         />
                         <TextInput
@@ -546,7 +542,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                             handleIngredientNoteChange(row.key, text)
                           }
                           placeholder={t.units.notePlaceholder}
-                          placeholderTextColor={colors.darkNavyPlaceholder}
+                          placeholderTextColor={color.inkPlaceholder}
                         />
                         <Pressable
                           onPress={() => handleRemoveIngredientRow(row.key)}
@@ -555,7 +551,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                           <MaterialIcons
                             name="close"
                             size={20}
-                            color={colors.vividOrange}
+                            color={color.ink}
                           />
                         </Pressable>
                       </View>
@@ -580,11 +576,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
               <Pressable onPress={handleAddStep} style={styles.addStepButton}>
-                <MaterialIcons
-                  name="add"
-                  size={20}
-                  color={colors.vividOrange}
-                />
+                <MaterialIcons name="add" size={20} color={color.ink} />
                 <Text style={styles.addStepButtonText}>
                   {t.recipes.addStep}
                 </Text>
@@ -598,7 +590,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                     value={step.text}
                     onChangeText={(text) => handleStepTextChange(index, text)}
                     placeholder={`${index + 1}. ${t.recipes.stepPlaceholder}`}
-                    placeholderTextColor={colors.darkNavyPlaceholder}
+                    placeholderTextColor={color.inkPlaceholder}
                     autoCapitalize="sentences"
                     multiline
                     numberOfLines={2}
@@ -608,11 +600,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                       onPress={() => handleRemoveStep(index)}
                       style={styles.removeStep}
                     >
-                      <MaterialIcons
-                        name="close"
-                        size={20}
-                        color={colors.vividOrange}
-                      />
+                      <MaterialIcons name="close" size={20} color={color.ink} />
                     </Pressable>
                   )}
                 </View>
@@ -661,7 +649,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               value={newCategoryName}
               onChangeText={setNewCategoryName}
               placeholder="New category name..."
-              placeholderTextColor={colors.darkNavyPlaceholder}
+              placeholderTextColor={color.inkPlaceholder}
               autoCapitalize="words"
               autoFocus
             />
@@ -709,12 +697,12 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
   loading: {
     textAlign: "center",
     marginTop: 40,
-    color: colors.mutedGray,
+    color: color.inkMuted,
   },
   scrollContent: {
     paddingBottom: 100,
@@ -730,9 +718,9 @@ const styles = StyleSheet.create({
   },
   imagePreview: {
     height: 160,
-    borderRadius: 12,
+    borderRadius: 10,
     overflow: "hidden",
-    backgroundColor: colors.paleOrange,
+    backgroundColor: color.tint,
   },
   imagePreviewImg: {
     width: "100%",
@@ -746,18 +734,19 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   input: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   inputMultiline: {
     minHeight: 80,
@@ -774,20 +763,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   categoryInputText: {
-    fontSize: 15,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   categoryInputPlaceholder: {
-    fontSize: 15,
-    color: colors.mutedGray,
+    fontSize: 16,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   stepsSection: {
     gap: 12,
@@ -799,8 +790,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
   },
   addStepButton: {
     flexDirection: "row",
@@ -808,13 +799,13 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: colors.paleOrange,
+    borderRadius: 6,
+    backgroundColor: color.tint,
   },
   addStepButtonText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   stepsList: {
     gap: 8,
@@ -823,25 +814,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
   stepInput: {
     flex: 1,
-    fontSize: 14,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   removeStep: {
     padding: 4,
   },
   ingredientItem: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -853,31 +845,34 @@ const styles = StyleSheet.create({
   },
   ingredientInput: {
     flex: 1,
-    fontSize: 14,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   quantityInput: {
     width: 110,
-    fontSize: 14,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
     textAlign: "center",
-    backgroundColor: colors.offWhite,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 8,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
+    fontFamily: fontFamily.regular,
   },
   noteInput: {
     flex: 1,
-    fontSize: 14,
-    color: colors.darkNavy,
-    backgroundColor: colors.offWhite,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 8,
+    fontSize: 16,
+    color: color.ink,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
+    fontFamily: fontFamily.regular,
   },
   unitPickerWrap: {
     marginTop: 8,
@@ -891,32 +886,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 8,
+    borderColor: color.line,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
   createRow: {
-    borderColor: colors.vividOrange,
-    backgroundColor: colors.paleOrange,
+    borderColor: color.ink,
+    backgroundColor: color.tint,
   },
   suggestionName: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
     flex: 1,
   },
   suggestionMeta: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   emptyIngredients: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     fontStyle: "italic",
     textAlign: "center",
     paddingVertical: 8,
+    fontFamily: fontFamily.regular,
   },
   submitButtons: {
     position: "absolute",
@@ -928,32 +925,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: 12,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
     borderTopWidth: 1,
-    borderTopColor: colors.dividerGray,
+    borderTopColor: color.line,
   },
   cancelButton: {
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
   },
   cancelButtonText: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   submitButton: {
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.accent,
   },
   submitButtonText: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.white,
+    fontFamily: fontFamily.semibold,
+    color: color.onAccent,
   },
   modalOverlay: {
     position: "absolute",
@@ -961,21 +958,20 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: colors.blackSoft,
+    backgroundColor: color.scrim,
     justifyContent: "center",
     paddingHorizontal: 16,
     zIndex: 10,
   },
   modal: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderRadius: 16,
     padding: 20,
     gap: 12,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.heading,
+    color: color.ink,
     marginBottom: 8,
   },
   modalButtons: {

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors } from "../theme/colors";
+import { color, fontFamily } from "../theme/tokens";
 
 type ErrorStateProps = {
   message: string;
@@ -29,10 +29,10 @@ export default function ErrorState({
 
 const styles = StyleSheet.create({
   errorBox: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
+    backgroundColor: color.ground,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 12,
     marginBottom: 12,
     flexDirection: "row",
@@ -41,20 +41,20 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.errorRed,
+    fontFamily: fontFamily.semibold,
+    color: color.danger,
     flex: 1,
     marginRight: 12,
   },
   retryButton: {
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.ink,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   retryButtonText: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.white,
+    fontFamily: fontFamily.bold,
+    color: color.onAccent,
   },
 });

@@ -5,7 +5,7 @@ import type { PriceCurrency } from "../apis/ingredients";
 import type { TranslationDictionary } from "../i18n";
 import { currencyExponent, majorFromMinor } from "../lib/money";
 import { parsePriceInput } from "../lib/parsePrice";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size } from "../theme/tokens";
 import SupermarketCombobox from "./SupermarketCombobox";
 import UnitPicker from "./UnitPicker";
 
@@ -150,7 +150,7 @@ export default function PriceCaptureEditor({
         value={priceText}
         onChangeText={setPriceText}
         placeholder={t.common.examples.price}
-        placeholderTextColor={colors.darkNavyPlaceholder}
+        placeholderTextColor={color.inkPlaceholder}
         keyboardType="decimal-pad"
         style={[styles.input, priceInvalid && styles.inputError]}
       />
@@ -162,7 +162,7 @@ export default function PriceCaptureEditor({
         value={packQtyText}
         onChangeText={setPackQtyText}
         placeholder={t.common.examples.packSize}
-        placeholderTextColor={colors.darkNavyPlaceholder}
+        placeholderTextColor={color.inkPlaceholder}
         keyboardType="decimal-pad"
         style={[styles.input, !packQtyValid && styles.inputError]}
       />
@@ -174,7 +174,7 @@ export default function PriceCaptureEditor({
         value={brand}
         onChangeText={setBrand}
         placeholder={t.common.examples.brand}
-        placeholderTextColor={colors.darkNavyPlaceholder}
+        placeholderTextColor={color.inkPlaceholder}
         style={styles.input}
       />
 
@@ -200,35 +200,37 @@ export default function PriceCaptureEditor({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
+    borderColor: color.line,
+    borderRadius: 10,
     padding: 12,
     marginTop: 8,
     gap: 10,
   },
   storeText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.mutedGray,
+    fontFamily: fontFamily.semibold,
+    color: color.inkMuted,
   },
   input: {
-    backgroundColor: colors.offWhite,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   inputError: {
-    borderColor: colors.errorRed,
+    borderColor: color.danger,
   },
   errorText: {
-    color: colors.errorRed,
+    color: color.danger,
     fontSize: 13,
+    fontFamily: fontFamily.regular,
   },
   actions: {
     flexDirection: "row",
@@ -239,26 +241,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
   },
   cancelText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   saveButton: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.ink,
   },
   saveButtonDisabled: {
-    backgroundColor: colors.dividerGray,
+    backgroundColor: color.line,
   },
   saveText: {
     fontSize: 13,
-    fontWeight: "700",
-    color: colors.white,
+    fontFamily: fontFamily.bold,
+    color: color.onAccent,
   },
 });

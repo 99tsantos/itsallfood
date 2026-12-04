@@ -1,3 +1,4 @@
+import { MaterialIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -10,6 +11,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
+import EntrySheet from "../components/EntrySheet";
 import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
@@ -18,6 +20,7 @@ import InventoryEntryRow from "../components/InventoryEntryRow";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
+import ScreenHeader, { HeaderChip } from "../components/ScreenHeader";
 import SupermarketCombobox from "../components/SupermarketCombobox";
 import { expenseKeys } from "../hooks/queries/useExpenses";
 import {
@@ -43,7 +46,7 @@ import type { TranslationDictionary } from "../i18n";
 import { formatMoney } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { colors } from "../theme/colors";
+import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
 
 export default function ShoppingListScreen({
   t,
@@ -67,10 +70,11 @@ export default function ShoppingListScreen({
   const entries: ShoppingListEntry[] = currentList?.entries ?? [];
   const [searchText, setSearchText] = useState("");
   const [finishing, setFinishing] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [priceCaptureEntryId, setPriceCaptureEntryId] = useState<string | null>(
-    null,
-  );
+  // The row sheet: its action list, or one of its editors.
+  const [sheet, setSheet] = useState<{
+    entryId: string;
+    mode: "menu" | "amount" | "price";
+  } | null>(null);
   const [storeEditorOpen, setStoreEditorOpen] = useState(false);
   const [storeName, setStoreName] = useState("");
   const [unpricedOpen, setUnpricedOpen] = useState(false);
@@ -101,6 +105,38 @@ export default function ShoppingListScreen({
     () => new Map((estimate?.rows ?? []).map((row) => [row.entryId, row])),
     [estimate],
   );
+
+  const sheetEntry = sheet
+    ? (entries.find((entry) => entry.id === sheet.entryId) ?? null)
+    : null;
+
+  const quantityTextFor = (entry: ShoppingListEntry) =>
+    formatEntryQuantity(entry.quantity, entry.unit, {
+      qb: t.units.qb,
+      times: t.units.times,
+    });
+
+  // With a store set on the list, only that store's own price may prefill:
+  // another store's price would be saved under this one.
+  const priceInitialFor = (entry: ShoppingListEntry) => {
+    const prefill = estimateRowsByEntryId.get(entry.id)?.prefill ?? null;
+    const fixedStore = currentList?.supermarket ?? null;
+    const samePrice =
+      prefill &&
+      currency &&
+      prefill.currency === currency &&
+      (!fixedStore || prefill.supermarketId === fixedStore.id)
+        ? prefill
+        : null;
+    return {
+      supermarketId: fixedStore?.id ?? prefill?.supermarketId ?? null,
+      supermarketName: fixedStore?.name ?? prefill?.supermarketName ?? null,
+      priceMinor: samePrice?.priceMinor ?? null,
+      packQty: samePrice?.packQty ?? null,
+      packUnit: samePrice?.packUnit ?? null,
+      brand: samePrice?.brand ?? null,
+    };
+  };
 
   const performAdd = async (ingredient: Ingredient) => {
     try {
@@ -155,7 +191,7 @@ export default function ShoppingListScreen({
         id: entryId,
         payload: amount,
       });
-      setExpandedId(null);
+      setSheet(null);
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     }
@@ -171,13 +207,14 @@ export default function ShoppingListScreen({
         observation: input,
       });
       showSuccess(t.shoppingList.priceLogged);
-      setPriceCaptureEntryId(null);
+      setSheet(null);
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     }
   };
 
   const handleRemoveEntry = async (entryId: string) => {
+    setSheet(null);
     try {
       await deleteEntryMutation.mutateAsync(entryId);
     } catch {
@@ -278,281 +315,328 @@ export default function ShoppingListScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t.screenTitles.shoppingList}</Text>
-        <Pressable
-          onPress={handleFinishList}
-          disabled={checkedCount === 0 || finishing}
-          style={[
-            styles.finishButton,
-            (checkedCount === 0 || finishing) && styles.finishButtonDisabled,
-          ]}
-        >
-          <Text
-            style={[
-              styles.finishButtonText,
-              (checkedCount === 0 || finishing) &&
-                styles.finishButtonTextDisabled,
-            ]}
+      <ScreenHeader title={t.screenTitles.shoppingList}>
+        <View style={styles.storeRow}>
+          <HeaderChip
+            label={
+              currentList?.supermarket?.name ??
+              t.shoppingList.storeChipPlaceholder
+            }
+            selected={!!currentList?.supermarket}
+            onPress={() => setStoreEditorOpen((open) => !open)}
+          />
+          {currentList?.supermarket ? (
+            <HeaderChip
+              label={t.shoppingList.storeClear}
+              onPress={handleClearStore}
+            />
+          ) : null}
+        </View>
+        {totalLabel && estimate ? (
+          <Pressable
+            onPress={() => setUnpricedOpen((open) => !open)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: unpricedOpen }}
           >
-            {finishing
-              ? t.shoppingList.finishing
-              : checkedCount > 0
-                ? `${t.shoppingList.finishList} (${checkedCount})`
-                : t.shoppingList.finishList}
-          </Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.storeRow}>
-        <Pressable
-          onPress={() => setStoreEditorOpen((open) => !open)}
-          style={styles.storeChip}
-        >
-          <Text style={styles.storeChipText}>
-            {currentList?.supermarket?.name ??
-              t.shoppingList.storeChipPlaceholder}
-          </Text>
-        </Pressable>
-        {currentList?.supermarket ? (
-          <Pressable onPress={handleClearStore} style={styles.storeClear}>
-            <Text style={styles.storeClearText}>
-              {t.shoppingList.storeClear}
+            <Text style={styles.totalCaption}>
+              {t.shoppingList.pricedInfo
+                .replace("{priced}", String(estimate.pricedCount))
+                .replace(
+                  "{total}",
+                  String(estimate.pricedCount + estimate.unpricedCount),
+                )}
             </Text>
+            <Text style={styles.totalValue}>{totalLabel}</Text>
           </Pressable>
         ) : null}
-      </View>
+      </ScreenHeader>
 
-      {storeEditorOpen ? (
-        <SupermarketCombobox
-          value={storeName}
-          onChangeText={setStoreName}
-          selectedId={currentList?.supermarketId ?? null}
-          onSelect={(supermarket) => {
-            if (supermarket) {
-              void handleSelectStore(supermarket);
+      <View style={styles.body}>
+        {storeEditorOpen ? (
+          <SupermarketCombobox
+            value={storeName}
+            onChangeText={setStoreName}
+            selectedId={currentList?.supermarketId ?? null}
+            onSelect={(supermarket) => {
+              if (supermarket) {
+                void handleSelectStore(supermarket);
+              }
+            }}
+            placeholder={t.shoppingList.storeChipPlaceholder}
+            createLabel={(name) =>
+              t.shoppingList.createWithName.replace("{name}", name)
+            }
+          />
+        ) : null}
+
+        {unpricedOpen && estimate ? (
+          <View style={styles.unpricedPanel}>
+            {estimate.unpricedCount > 0 ? (
+              <>
+                <Text style={styles.unpricedTitle}>
+                  {t.shoppingList.unpricedTitle}
+                </Text>
+                {estimate.rows
+                  .filter((row) => !row.candidate)
+                  .map((row) => (
+                    <Text key={row.entryId} style={styles.unpricedRow}>
+                      {row.ingredientName}
+                    </Text>
+                  ))}
+              </>
+            ) : null}
+            {estimate.otherCurrencies.map((other) => (
+              <Text key={other.currency} style={styles.unpricedRow}>
+                {t.shoppingList.otherCurrencies
+                  .replace("{count}", String(other.count))
+                  .replace("{currency}", other.currency)}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+
+        <IngredientTypeahead
+          t={t}
+          ingredients={ingredients}
+          value={searchText}
+          onChangeText={setSearchText}
+          onCreate={openCreateSheet}
+          context="shopping-list"
+          onSelect={handleAddIngredient}
+          excludeIds={[]}
+          statusMap={ingredientStatusMap}
+        />
+
+        <IngredientModal
+          visible={createSheetOpen}
+          mode="create"
+          form={createForm}
+          onChangeField={(field, value) =>
+            setCreateForm((current) => ({ ...current, [field]: value }))
+          }
+          onClose={resetCreateSheet}
+          onSubmit={handleSubmitCreateIngredient}
+          submitting={submittingIngredient}
+          t={t}
+        />
+
+        <ConfirmDialog
+          visible={pendingPantryAdd !== null}
+          message={
+            pendingPantryAdd
+              ? t.shoppingList.alreadyInPantryConfirm.replace(
+                  "{name}",
+                  pendingPantryAdd.name,
+                )
+              : ""
+          }
+          cancelLabel={t.common.cancel}
+          confirmLabel={t.shoppingList.addAnyway}
+          onCancel={() => setPendingPantryAdd(null)}
+          onConfirm={() => {
+            const ingredient = pendingPantryAdd;
+            setPendingPantryAdd(null);
+            if (ingredient) {
+              void performAdd(ingredient);
             }
           }}
-          placeholder={t.shoppingList.storeChipPlaceholder}
-          createLabel={(name) =>
-            t.shoppingList.createWithName.replace("{name}", name)
-          }
         />
-      ) : null}
 
-      {totalLabel && estimate ? (
-        <Pressable
-          onPress={() => setUnpricedOpen((open) => !open)}
-          style={styles.totalRow}
-        >
-          <Text style={styles.totalText}>
-            {totalLabel}
-            {" · "}
-            {t.shoppingList.pricedInfo
-              .replace("{priced}", String(estimate.pricedCount))
-              .replace(
-                "{total}",
-                String(estimate.pricedCount + estimate.unpricedCount),
-              )}
-          </Text>
-        </Pressable>
-      ) : null}
+        {listError && !loading ? (
+          <ErrorState
+            message={t.common.errors.requestFailed}
+            retryLabel={t.common.errors.retry}
+            onRetry={() => void refetchList()}
+          />
+        ) : null}
 
-      {unpricedOpen && estimate ? (
-        <View style={styles.unpricedPanel}>
-          {estimate.unpricedCount > 0 ? (
-            <>
-              <Text style={styles.unpricedTitle}>
-                {t.shoppingList.unpricedTitle}
-              </Text>
-              {estimate.rows
-                .filter((row) => !row.candidate)
-                .map((row) => (
-                  <Text key={row.entryId} style={styles.unpricedRow}>
-                    {row.ingredientName}
-                  </Text>
-                ))}
-            </>
-          ) : null}
-          {estimate.otherCurrencies.map((other) => (
-            <Text key={other.currency} style={styles.unpricedRow}>
-              {t.shoppingList.otherCurrencies
-                .replace("{count}", String(other.count))
-                .replace("{currency}", other.currency)}
-            </Text>
-          ))}
-        </View>
-      ) : null}
+        <IngredientList
+          title={t.shoppingList.sectionTitle}
+          items={entries}
+          loading={loading}
+          emptyText={t.shoppingList.emptyState}
+          renderItem={(entry) => {
+            const name = entry.ingredient?.name ?? t.common.ingredientFallback;
+            const candidate =
+              estimateRowsByEntryId.get(entry.id)?.candidate ?? null;
+            // "2 × €1.20" when the entry needs more than one pack.
+            const packText =
+              candidate && candidate.packCount > 1
+                ? `${candidate.packCount} × ${formatMoney(candidate.priceMinor, candidate.currency)}`
+                : null;
+            const meta = [candidate?.supermarketName, packText, entry.note]
+              .filter(Boolean)
+              .join(" · ");
 
-      <IngredientTypeahead
-        t={t}
-        ingredients={ingredients}
-        value={searchText}
-        onChangeText={setSearchText}
-        onCreate={openCreateSheet}
-        context="shopping-list"
-        onSelect={handleAddIngredient}
-        excludeIds={[]}
-        statusMap={ingredientStatusMap}
-      />
-
-      <IngredientModal
-        visible={createSheetOpen}
-        mode="create"
-        form={createForm}
-        onChangeField={(field, value) =>
-          setCreateForm((current) => ({ ...current, [field]: value }))
-        }
-        onClose={resetCreateSheet}
-        onSubmit={handleSubmitCreateIngredient}
-        submitting={submittingIngredient}
-        t={t}
-      />
-
-      <ConfirmDialog
-        visible={pendingPantryAdd !== null}
-        message={
-          pendingPantryAdd
-            ? t.shoppingList.alreadyInPantryConfirm.replace(
-                "{name}",
-                pendingPantryAdd.name,
-              )
-            : ""
-        }
-        cancelLabel={t.common.cancel}
-        confirmLabel={t.shoppingList.addAnyway}
-        onCancel={() => setPendingPantryAdd(null)}
-        onConfirm={() => {
-          const ingredient = pendingPantryAdd;
-          setPendingPantryAdd(null);
-          if (ingredient) {
-            void performAdd(ingredient);
-          }
-        }}
-      />
-
-      {listError && !loading ? (
-        <ErrorState
-          message={t.common.errors.requestFailed}
-          retryLabel={t.common.errors.retry}
-          onRetry={() => void refetchList()}
-        />
-      ) : null}
-
-      <IngredientList
-        title={t.shoppingList.sectionTitle}
-        items={entries}
-        loading={loading}
-        emptyText={t.shoppingList.emptyState}
-        renderItem={(entry) => {
-          const quantityText = formatEntryQuantity(entry.quantity, entry.unit, {
-            qb: t.units.qb,
-            times: t.units.times,
-          });
-          const noteText = entry.note ? ` · ${entry.note}` : "";
-          const expanded = expandedId === entry.id;
-          const estimateRow = estimateRowsByEntryId.get(entry.id);
-          const candidate = estimateRow?.candidate ?? null;
-          // "2 × €1.20" when the entry needs more than one pack.
-          const priceText = candidate
-            ? ` · ${candidate.packCount > 1 ? `${candidate.packCount} × ` : ""}${formatMoney(candidate.priceMinor, candidate.currency)}`
-            : "";
-          const priceExpanded = priceCaptureEntryId === entry.id;
-          const prefill = estimateRow?.prefill ?? null;
-          const fixedStore = currentList?.supermarket ?? null;
-          // With a store set on the list, only that store's own price may
-          // prefill — another store's price would be saved under this one.
-          const prefillInitial =
-            prefill &&
-            currency &&
-            prefill.currency === currency &&
-            (!fixedStore || prefill.supermarketId === fixedStore.id)
-              ? {
-                  priceMinor: prefill.priceMinor,
-                  packQty: prefill.packQty,
-                  packUnit: prefill.packUnit,
-                  brand: prefill.brand,
-                }
-              : null;
-
-          return (
-            <View>
+            return (
               <InventoryEntryRow
-                name={entry.ingredient?.name ?? t.common.ingredientFallback}
-                meta={`${quantityText}${noteText}${priceText}`}
-                onRemove={() => handleRemoveEntry(entry.id)}
+                name={name}
+                meta={meta}
                 checked={entry.checked}
+                onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
+                actionsLabel={t.common.rowActions.replace("{name}", name)}
                 leading={
                   <Pressable
                     onPress={() => handleToggleChecked(entry.id, entry.checked)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: entry.checked }}
+                    accessibilityLabel={name}
+                    hitSlop={11}
                     style={[
                       styles.checkButton,
                       entry.checked && styles.checkButtonChecked,
                     ]}
                   >
-                    <Text style={styles.checkButtonText}>
-                      {entry.checked ? "✓" : ""}
-                    </Text>
+                    {entry.checked ? (
+                      <MaterialIcons
+                        name="check"
+                        size={18}
+                        color={color.onInk}
+                      />
+                    ) : null}
                   </Pressable>
                 }
-              />
-              <Pressable
-                onPress={() => setExpandedId(expanded ? null : entry.id)}
-                style={styles.editToggle}
-              >
-                <Text style={styles.editToggleText}>
-                  {quantityText}
-                  {" · "}
-                  {expanded ? "−" : "+"}
-                </Text>
-              </Pressable>
-              {expanded ? (
-                <EntryAmountEditor
-                  t={t}
-                  initial={{
-                    quantity: entry.quantity ?? null,
-                    unit: entry.unit ?? null,
-                    note: entry.note ?? null,
-                  }}
-                  saving={updateEntryMutation.isPending}
-                  onSave={(amount) => handleSaveAmount(entry.id, amount)}
-                  onCancel={() => setExpandedId(null)}
-                />
-              ) : null}
-              <Pressable
-                onPress={() =>
-                  setPriceCaptureEntryId(priceExpanded ? null : entry.id)
+                trailing={
+                  <>
+                    <Pressable
+                      onPress={() =>
+                        setSheet({ entryId: entry.id, mode: "amount" })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t.common.editAmount}: ${quantityTextFor(entry)}`}
+                      hitSlop={6}
+                      style={styles.quantityChip}
+                    >
+                      <Text style={styles.quantityChipText}>
+                        {quantityTextFor(entry)}
+                      </Text>
+                    </Pressable>
+                    {candidate ? (
+                      <Pressable
+                        onPress={() =>
+                          setSheet({ entryId: entry.id, mode: "price" })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency)}`}
+                        hitSlop={6}
+                      >
+                        <Text style={styles.priceText}>
+                          {formatMoney(
+                            candidate.lineTotalMinor,
+                            candidate.currency,
+                          )}
+                        </Text>
+                      </Pressable>
+                    ) : currency ? (
+                      <Pressable
+                        onPress={() =>
+                          setSheet({ entryId: entry.id, mode: "price" })
+                        }
+                        accessibilityRole="button"
+                        hitSlop={6}
+                        style={styles.addPriceButton}
+                      >
+                        <MaterialIcons name="add" size={16} color={color.ink} />
+                        <Text style={styles.addPriceText}>
+                          {t.common.addPrice}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </>
                 }
-                style={styles.editToggle}
-              >
-                <Text style={styles.editToggleText}>
-                  {priceExpanded ? "−" : t.shoppingList.logPrice}
-                </Text>
-              </Pressable>
-              {priceExpanded && currency ? (
-                <PriceCaptureEditor
-                  t={t}
-                  currency={currency}
-                  initial={{
-                    supermarketId:
-                      fixedStore?.id ?? prefill?.supermarketId ?? null,
-                    supermarketName:
-                      fixedStore?.name ?? prefill?.supermarketName ?? null,
-                    priceMinor: prefillInitial?.priceMinor ?? null,
-                    packQty: prefillInitial?.packQty ?? null,
-                    packUnit: prefillInitial?.packUnit ?? null,
-                    brand: prefillInitial?.brand ?? null,
-                  }}
-                  showStorePicker={!fixedStore}
-                  saving={logPriceMutation.isPending}
-                  onSave={(input) => handleSaveEntryPrice(entry, input)}
-                  onCancel={() => setPriceCaptureEntryId(null)}
-                />
-              ) : null}
-            </View>
-          );
-        }}
-      />
+              />
+            );
+          }}
+        />
+      </View>
+
+      {sheetEntry ? (
+        <EntrySheet
+          visible
+          title={sheetEntry.ingredient?.name ?? t.common.ingredientFallback}
+          subtitle={quantityTextFor(sheetEntry)}
+          closeLabel={t.common.close}
+          onClose={() => setSheet(null)}
+          actions={[
+            {
+              key: "amount",
+              label: t.common.editAmount,
+              icon: "edit",
+              onPress: () =>
+                setSheet({ entryId: sheetEntry.id, mode: "amount" }),
+            },
+            ...(currency
+              ? [
+                  {
+                    key: "price",
+                    label: t.shoppingList.logPrice,
+                    icon: "sell" as const,
+                    onPress: () =>
+                      setSheet({ entryId: sheetEntry.id, mode: "price" }),
+                  },
+                ]
+              : []),
+            {
+              key: "remove",
+              label: t.common.remove,
+              icon: "delete-outline",
+              destructive: true,
+              onPress: () => handleRemoveEntry(sheetEntry.id),
+            },
+          ]}
+        >
+          {sheet?.mode === "amount" ? (
+            <EntryAmountEditor
+              t={t}
+              initial={{
+                quantity: sheetEntry.quantity ?? null,
+                unit: sheetEntry.unit ?? null,
+                note: sheetEntry.note ?? null,
+              }}
+              saving={updateEntryMutation.isPending}
+              onSave={(amount) => handleSaveAmount(sheetEntry.id, amount)}
+              onCancel={() =>
+                setSheet({ entryId: sheetEntry.id, mode: "menu" })
+              }
+            />
+          ) : sheet?.mode === "price" && currency ? (
+            <PriceCaptureEditor
+              t={t}
+              currency={currency}
+              initial={priceInitialFor(sheetEntry)}
+              showStorePicker={!currentList?.supermarket}
+              saving={logPriceMutation.isPending}
+              onSave={(input) => handleSaveEntryPrice(sheetEntry, input)}
+              onCancel={() =>
+                setSheet({ entryId: sheetEntry.id, mode: "menu" })
+              }
+            />
+          ) : null}
+        </EntrySheet>
+      ) : null}
+
+      <Pressable
+        onPress={handleFinishList}
+        disabled={checkedCount === 0 || finishing}
+        accessibilityRole="button"
+        style={[
+          styles.finishBar,
+          (checkedCount === 0 || finishing) && styles.finishBarDisabled,
+        ]}
+      >
+        <Text
+          style={[
+            styles.finishBarText,
+            (checkedCount === 0 || finishing) && styles.finishBarTextDisabled,
+          ]}
+        >
+          {finishing
+            ? t.shoppingList.finishing
+            : checkedCount > 0
+              ? `${t.shoppingList.finishList} (${checkedCount})`
+              : t.shoppingList.finishList}
+        </Text>
+      </Pressable>
     </View>
   );
 }
@@ -560,121 +644,101 @@ export default function ShoppingListScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 16,
+    backgroundColor: color.ground,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 16,
-  },
-  finishButton: {
-    backgroundColor: colors.vividOrange,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  finishButtonDisabled: {
-    backgroundColor: colors.dividerGray,
-  },
-  finishButtonText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.white,
-  },
-  finishButtonTextDisabled: {
-    color: colors.mutedGray,
+  body: {
+    flex: 1,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
   },
   storeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 8,
+    gap: space.sm,
+    flexWrap: "wrap",
   },
-  storeChip: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+  totalCaption: {
+    ...text.caption,
+    color: color.onInkMuted,
   },
-  storeChipText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.darkNavy,
+  totalValue: {
+    ...text.display,
+    color: color.onInk,
   },
-  storeClear: {
-    paddingVertical: 4,
+  finishBar: {
+    minHeight: 52,
+    backgroundColor: color.accent,
+    paddingHorizontal: space.lg,
+    justifyContent: "center",
   },
-  storeClearText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.vividOrange,
+  finishBarDisabled: {
+    backgroundColor: color.tint,
   },
-  totalRow: {
-    alignSelf: "flex-start",
-    marginBottom: 10,
+  finishBarText: {
+    ...text.button,
+    fontSize: 16,
+    color: color.onAccent,
   },
-  totalText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.darkNavy,
+  finishBarTextDisabled: {
+    color: color.inkMuted,
   },
   unpricedPanel: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
+    borderColor: color.line,
+    borderRadius: 10,
     padding: 12,
     marginBottom: 12,
     gap: 4,
   },
   unpricedTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.mutedGray,
+    fontSize: 13,
+    fontFamily: fontFamily.bold,
+    color: color.inkMuted,
     marginBottom: 2,
   },
   unpricedRow: {
     fontSize: 13,
-    color: colors.darkNavy,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   checkButton: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: colors.vividOrange,
-    backgroundColor: colors.white,
+    width: size.checkbox,
+    height: size.checkbox,
+    borderRadius: radius.xs,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    backgroundColor: color.ground,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 12,
   },
   checkButtonChecked: {
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.ink,
   },
-  checkButtonText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.white,
-  },
-  editToggle: {
-    alignSelf: "flex-end",
+  quantityChip: {
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: radius.sm,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    paddingHorizontal: 8,
   },
-  editToggleText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.vividOrange,
+  quantityChipText: {
+    ...text.label,
+    color: color.ink,
+  },
+  priceText: {
+    ...text.label,
+    color: color.ink,
+  },
+  addPriceButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 2,
+  },
+  addPriceText: {
+    ...text.label,
+    color: color.ink,
+    textDecorationLine: "underline",
   },
 });

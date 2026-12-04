@@ -44,7 +44,7 @@ import {
   unitSeriesVisible,
 } from "../lib/priceHistory";
 import { showApiError, showError, showSuccess } from "../lib/toast";
-import { colors } from "../theme/colors";
+import { color, fontFamily, radius, size, text } from "../theme/tokens";
 
 type Props = {
   t: TranslationDictionary;
@@ -210,7 +210,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/ingredients" label={t.common.back} />
         </View>
-        <ActivityIndicator size="large" color={colors.vividOrange} />
+        <ActivityIndicator size="large" color={color.ink} />
       </View>
     );
   }
@@ -447,7 +447,7 @@ function Chip({ label, active, onPress }: ChipProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
   // Same outlined destructive button as the recipe detail page.
   deleteButton: {
@@ -456,12 +456,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: colors.vividOrange,
+    borderColor: color.ink,
   },
   deleteButtonText: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   content: {
     paddingHorizontal: 16,
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -488,27 +488,28 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.title,
+    color: color.ink,
   },
   subtitle: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     marginTop: 4,
+    fontFamily: fontFamily.regular,
   },
   emptyText: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     marginBottom: 12,
+    fontFamily: fontFamily.regular,
   },
   section: {
     marginBottom: 20,
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     marginBottom: 10,
   },
   chipRow: {
@@ -518,29 +519,30 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   chip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    backgroundColor: colors.white,
+    borderRadius: radius.sm,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    backgroundColor: color.ground,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   chipActive: {
-    backgroundColor: colors.vividOrange,
-    borderColor: colors.vividOrange,
+    backgroundColor: color.ink,
+    borderColor: color.ink,
   },
   chipText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.mutedGray,
+    fontFamily: fontFamily.semibold,
+    color: color.inkMuted,
   },
   chipTextActive: {
-    color: colors.white,
+    color: color.onAccent,
   },
   noteText: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
     marginTop: 6,
+    fontFamily: fontFamily.regular,
   },
   storeRow: {
     flexDirection: "row",
@@ -548,7 +550,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.dividerGray,
+    borderBottomColor: color.line,
   },
   storeInfo: {
     flex: 1,
@@ -556,21 +558,22 @@ const styles = StyleSheet.create({
   },
   storeName: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   secondary: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
     marginTop: 2,
+    fontFamily: fontFamily.regular,
   },
   storeValue: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
   },
   promoValue: {
-    color: colors.vividOrange,
+    color: color.ink,
   },
   observationRow: {
     flexDirection: "row",
@@ -578,6 +581,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.dividerGray,
+    borderBottomColor: color.line,
   },
 });

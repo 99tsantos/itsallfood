@@ -1,12 +1,6 @@
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import AddIngredientCard from "../components/AddIngredientCard";
@@ -16,6 +10,7 @@ import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
+import ScreenHeader from "../components/ScreenHeader";
 import {
   useCreateIngredient,
   useIngredientsQuery,
@@ -32,7 +27,7 @@ import {
 } from "../lib/ingredientForm";
 import { majorFromMinor } from "../lib/money";
 import { showApiError, showError, showSuccess } from "../lib/toast";
-import { colors } from "../theme/colors";
+import { color, space } from "../theme/tokens";
 
 type IngredientSheetMode = "create" | "edit" | "details";
 
@@ -173,7 +168,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.screenTitles.ingredients}</Text>
+      <ScreenHeader title={t.screenTitles.ingredients} />
 
       {isError && !loading ? (
         <ErrorState
@@ -185,7 +180,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
       {loading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.vividOrange} />
+          <ActivityIndicator size="large" color={color.ink} />
         </View>
       ) : (
         <ScrollView
@@ -198,6 +193,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                 <AddIngredientCard
                   key="add-ingredient"
                   onPress={handleOpenCreateSheet}
+                  label={t.common.addIngredient}
                 />
               );
             }
@@ -244,16 +240,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 12,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginBottom: 18,
+    backgroundColor: color.ground,
   },
   loadingContainer: {
     flex: 1,
@@ -265,6 +252,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "flex-start",
     alignItems: "flex-start",
-    paddingBottom: 16,
+    padding: space.md,
+    paddingBottom: space.lg,
   },
 });
