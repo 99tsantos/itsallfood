@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { type ComponentProps, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
@@ -9,7 +10,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
 import type { CurrencyCode } from "../lib/money";
 import { showApiError } from "../lib/toast";
-import { color, fontFamily, space } from "../theme/tokens";
+import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
 
 type SettingsScreenProps = {
   language: LanguageCode;
@@ -17,6 +18,10 @@ type SettingsScreenProps = {
   /** Null while the persisted currency is still loading. */
   currency: CurrencyCode | null;
   onCurrencyChange: (currency: CurrencyCode) => void;
+  /** Null while loading or when the list could not be fetched. */
+  categoryCount: number | null;
+  supermarketCount: number | null;
+  userEmail: string | null;
   onManageCategories?: () => void;
   onManageSupermarkets?: () => void;
   onSignOut?: () => void | Promise<void>;
@@ -28,6 +33,9 @@ export default function SettingsScreen({
   onLanguageChange,
   currency,
   onCurrencyChange,
+  categoryCount,
+  supermarketCount,
+  userEmail,
   onManageCategories,
   onManageSupermarkets,
   onSignOut,
@@ -70,7 +78,7 @@ export default function SettingsScreen({
   return (
     <View style={styles.container}>
       <ScreenHeader title={t.settings.title} />
-      <View style={styles.body}>
+      <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <Text style={styles.label}>{t.settings.languageLabel}</Text>
 
@@ -140,34 +148,51 @@ export default function SettingsScreen({
           </Text>
         </View>
 
-        {onManageCategories ? (
-          <Pressable style={styles.linkCard} onPress={onManageCategories}>
-            <Text style={styles.linkLabel}>{t.settings.manageCategories}</Text>
-          </Pressable>
-        ) : null}
-
-        {onManageSupermarkets ? (
-          <Pressable style={styles.linkCard} onPress={onManageSupermarkets}>
-            <Text style={styles.linkLabel}>
-              {t.settings.manageSupermarkets}
-            </Text>
-          </Pressable>
+        {onManageCategories || onManageSupermarkets ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t.settings.yourKitchen}</Text>
+            {onManageCategories ? (
+              <SettingsRow
+                icon="tag-outline"
+                label={t.settings.categories}
+                value={categoryCount}
+                onPress={onManageCategories}
+              />
+            ) : null}
+            {onManageCategories && onManageSupermarkets ? (
+              <View style={styles.divider} />
+            ) : null}
+            {onManageSupermarkets ? (
+              <SettingsRow
+                icon="storefront-outline"
+                label={t.settings.supermarkets}
+                value={supermarketCount}
+                onPress={onManageSupermarkets}
+              />
+            ) : null}
+          </View>
         ) : null}
 
         {onSignOut ? (
-          <Pressable
-            style={styles.linkCard}
-            onPress={handleSignOut}
-            disabled={signingOut}
-            accessibilityRole="button"
-          >
-            <Text style={styles.signOutLabel}>
-              {signingOut ? t.auth.signingOut : t.auth.signOut}
-            </Text>
-            <Text style={styles.signOutDescription}>
-              {t.auth.signOutDescription}
-            </Text>
-          </Pressable>
+          <View style={styles.card}>
+            <Text style={styles.label}>{t.settings.account}</Text>
+            {userEmail ? (
+              <>
+                <Text style={styles.signedInAs}>{t.settings.signedInAs}</Text>
+                <Text style={styles.email} numberOfLines={1}>
+                  {userEmail}
+                </Text>
+                <View style={[styles.divider, styles.accountDivider]} />
+              </>
+            ) : null}
+            <SettingsRow
+              icon="logout"
+              label={signingOut ? t.auth.signingOut : t.auth.signOut}
+              onPress={handleSignOut}
+              disabled={signingOut}
+              danger
+            />
+          </View>
         ) : null}
 
         <ConfirmDialog
@@ -178,8 +203,50 @@ export default function SettingsScreen({
           onCancel={() => setConfirmingSignOut(false)}
           onConfirm={handleConfirmedSignOut}
         />
-      </View>
+      </ScrollView>
     </View>
+  );
+}
+
+type SettingsRowProps = {
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
+  label: string;
+  /** Shown before the chevron; hidden when null. */
+  value?: number | null;
+  onPress: () => void;
+  disabled?: boolean;
+  /** Destructive row: beet label and icon, no chevron. */
+  danger?: boolean;
+};
+
+function SettingsRow({
+  icon,
+  label,
+  value = null,
+  onPress,
+  disabled,
+  danger,
+}: SettingsRowProps) {
+  const tone = danger ? color.danger : color.ink;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <MaterialCommunityIcons name={icon} size={size.icon} color={tone} />
+      <Text style={[styles.rowLabel, { color: tone }]}>{label}</Text>
+      {value !== null ? <Text style={styles.rowValue}>{value}</Text> : null}
+      {danger ? null : (
+        <MaterialCommunityIcons
+          name="chevron-right"
+          size={size.icon}
+          color={color.inkMuted}
+        />
+      )}
+    </Pressable>
   );
 }
 
@@ -190,19 +257,12 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   body: {
-    flex: 1,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
+    paddingBottom: space.lg,
     gap: space.md,
   },
   card: {
-    backgroundColor: color.ground,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: color.line,
-    padding: 18,
-  },
-  linkCard: {
     backgroundColor: color.ground,
     borderRadius: 16,
     borderWidth: 1,
@@ -254,21 +314,40 @@ const styles = StyleSheet.create({
     color: color.ink,
     fontFamily: fontFamily.semibold,
   },
-  linkLabel: {
-    fontSize: 15,
-    fontFamily: fontFamily.bold,
-    color: color.ink,
+  divider: {
+    height: size.hairline,
+    backgroundColor: color.line,
   },
-  signOutLabel: {
-    fontSize: 15,
-    fontFamily: fontFamily.bold,
-    color: color.danger,
+  accountDivider: {
+    marginTop: space.md,
   },
-  signOutDescription: {
-    fontSize: 13,
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    minHeight: size.touch,
+    marginHorizontal: -space.sm,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.sm,
+  },
+  rowPressed: {
+    backgroundColor: color.tintPressed,
+  },
+  rowLabel: {
+    ...text.bodyStrong,
+    flex: 1,
+  },
+  rowValue: {
+    ...text.label,
     color: color.inkMuted,
-    marginTop: 4,
-    fontFamily: fontFamily.regular,
+  },
+  signedInAs: {
+    ...text.caption,
+    color: color.inkMuted,
+  },
+  email: {
+    ...text.bodyStrong,
+    color: color.ink,
   },
   currencyNote: {
     fontSize: 13,

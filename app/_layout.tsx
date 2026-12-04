@@ -40,6 +40,8 @@ type AppLanguageContextValue = {
   language: LanguageCode;
   setLanguage: (language: LanguageCode) => void;
   t: TranslationDictionary;
+  /** Email of the signed-in user, for the Settings account card. */
+  userEmail: string | null;
 };
 
 const AppLanguageContext = createContext<AppLanguageContextValue | undefined>(
@@ -143,6 +145,7 @@ export default function RootLayout() {
           language,
           setLanguage,
           t,
+          userEmail: session?.user.email ?? null,
         }}
       >
         <Stack screenOptions={{ headerShown: false }}>

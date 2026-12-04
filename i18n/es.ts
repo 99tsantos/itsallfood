@@ -26,8 +26,11 @@ export const es: Dictionary = {
     pt: "PT",
     en: "EN",
     es: "ES",
-    manageCategories: "Gestionar categorías",
-    manageSupermarkets: "Gestionar supermercados",
+    yourKitchen: "Tu cocina",
+    categories: "Categorías",
+    supermarkets: "Supermercados",
+    account: "Cuenta",
+    signedInAs: "Sesión iniciada como",
   },
   auth: {
     signInTitle: "Bienvenido de nuevo",

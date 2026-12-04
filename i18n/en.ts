@@ -24,8 +24,11 @@ export const en = {
     pt: "PT",
     en: "EN",
     es: "ES",
-    manageCategories: "Manage categories",
-    manageSupermarkets: "Manage supermarkets",
+    yourKitchen: "Your kitchen",
+    categories: "Categories",
+    supermarkets: "Supermarkets",
+    account: "Account",
+    signedInAs: "Signed in as",
   },
   auth: {
     signInTitle: "Welcome back",
