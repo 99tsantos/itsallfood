@@ -9,11 +9,13 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import EntryAmountEditor, {
   type EntryAmount,
 } from "../components/EntryAmountEditor";
+import EntrySheet from "../components/EntrySheet";
 import ErrorState from "../components/ErrorState";
 import IngredientList from "../components/IngredientList";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import ScreenHeader from "../components/ScreenHeader";
 import StapleEditor, { type StapleSettings } from "../components/StapleEditor";
 import {
   useIngredientsQuery,
@@ -36,7 +38,7 @@ import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import type { TranslationDictionary } from "../i18n";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { colors } from "../theme/colors";
+import { color, radius, size, space, text } from "../theme/tokens";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   const queryClient = useQueryClient();
@@ -73,7 +75,11 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   const updateIngredientMutation = useUpdateIngredient();
   const addShoppingEntryMutation = useAddShoppingListEntry();
   const [searchText, setSearchText] = useState("");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  // The row sheet: its action list, or one of its editors.
+  const [sheet, setSheet] = useState<{
+    entryId: string;
+    mode: "menu" | "amount" | "staple";
+  } | null>(null);
   const [stapleLowIngredient, setStapleLowIngredient] =
     useState<Ingredient | null>(null);
   const {
@@ -169,13 +175,23 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     }
   };
 
+  const sheetEntry = sheet
+    ? (entries.find((entry) => entry.id === sheet.entryId) ?? null)
+    : null;
+
+  const quantityTextFor = (entry: PantryEntry) =>
+    formatEntryQuantity(entry.quantity, entry.unit, {
+      qb: t.units.qb,
+      times: t.units.times,
+    });
+
   const handleSaveAmount = async (entry: PantryEntry, amount: EntryAmount) => {
     try {
       await updatePantryEntryMutation.mutateAsync({
         id: entry.id,
         payload: amount,
       });
-      setExpandedId(null);
+      setSheet(null);
       // Only a decrease can leave a staple low — ignore increases/untracked.
       if (
         amount.quantity != null &&
@@ -208,7 +224,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
       });
       // Pantry rows embed the ingredient payload, so refresh them too.
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
-      setExpandedId(null);
+      setSheet(null);
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     }
@@ -231,6 +247,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   };
 
   const handleRemoveEntry = async (entryId: string) => {
+    setSheet(null);
     // Explicit removal is a deliberate action, not "running low" — no nudge.
     try {
       await deletePantryEntryMutation.mutateAsync(entryId);
@@ -241,158 +258,204 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.screenTitles.pantry}</Text>
-
-      <IngredientTypeahead
-        t={t}
-        ingredients={ingredients}
-        value={searchText}
-        onChangeText={setSearchText}
-        onCreate={openCreateSheet}
-        context="pantry"
-        onSelect={handleAddIngredient}
-        excludeIds={[]}
-        statusMap={ingredientStatusMap}
-      />
-
-      <IngredientModal
-        visible={createSheetOpen}
-        mode="create"
-        form={createForm}
-        onChangeField={(field, value) =>
-          setCreateForm((current) => ({ ...current, [field]: value }))
-        }
-        onClose={resetCreateSheet}
-        onSubmit={handleSubmitCreateIngredient}
-        submitting={submittingIngredient}
-        t={t}
-      />
-
-      {hasError && !loading ? (
-        <ErrorState
-          message={t.common.errors.requestFailed}
-          retryLabel={t.common.errors.retry}
-          onRetry={retryAll}
+      <ScreenHeader title={t.screenTitles.pantry} />
+      <View style={styles.body}>
+        <IngredientTypeahead
+          t={t}
+          ingredients={ingredients}
+          value={searchText}
+          onChangeText={setSearchText}
+          onCreate={openCreateSheet}
+          context="pantry"
+          onSelect={handleAddIngredient}
+          excludeIds={[]}
+          statusMap={ingredientStatusMap}
         />
-      ) : null}
 
-      <IngredientList
-        title={t.pantry.sectionTitle}
-        items={entries}
-        loading={loading}
-        emptyText={t.pantry.emptyState}
-        renderItem={(entry) => {
-          const quantityText = formatEntryQuantity(entry.quantity, entry.unit, {
-            qb: t.units.qb,
-            times: t.units.times,
-          });
-          const categoryText =
-            entry.ingredient?.categoryRef?.name ??
-            entry.ingredient?.category ??
-            t.common.uncategorized;
-          const noteText = entry.note ? ` · ${entry.note}` : "";
-          const expanded = expandedId === entry.id;
-          return (
-            <View>
+        <IngredientModal
+          visible={createSheetOpen}
+          mode="create"
+          form={createForm}
+          onChangeField={(field, value) =>
+            setCreateForm((current) => ({ ...current, [field]: value }))
+          }
+          onClose={resetCreateSheet}
+          onSubmit={handleSubmitCreateIngredient}
+          submitting={submittingIngredient}
+          t={t}
+        />
+
+        {hasError && !loading ? (
+          <ErrorState
+            message={t.common.errors.requestFailed}
+            retryLabel={t.common.errors.retry}
+            onRetry={retryAll}
+          />
+        ) : null}
+
+        <IngredientList
+          title={t.pantry.sectionTitle}
+          items={entries}
+          loading={loading}
+          emptyText={t.pantry.emptyState}
+          renderItem={(entry) => {
+            const name = entry.ingredient?.name ?? t.common.ingredientFallback;
+            const quantityText = quantityTextFor(entry);
+            const categoryText =
+              entry.ingredient?.categoryRef?.name ??
+              entry.ingredient?.category ??
+              t.common.uncategorized;
+            const meta = [
+              categoryText,
+              entry.ingredient?.isStaple ? t.pantry.staple : null,
+              entry.note,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return (
               <InventoryEntryRow
-                name={entry.ingredient?.name ?? t.common.ingredientFallback}
-                meta={`${quantityText} · ${categoryText}${noteText}`}
-                onRemove={() => handleRemoveEntry(entry.id)}
-                leading={
+                name={name}
+                meta={meta}
+                onPress={() => setSheet({ entryId: entry.id, mode: "menu" })}
+                actionsLabel={t.common.rowActions.replace("{name}", name)}
+                trailing={
                   entry.quantity != null ? (
-                    <View style={styles.quantityControls}>
+                    <View style={styles.stepper}>
                       <Pressable
                         onPress={() => handleAdjustQuantity(entry, -1)}
-                        hitSlop={8}
-                        style={styles.quantityButton}
+                        accessibilityRole="button"
+                        accessibilityLabel={`− ${name}`}
+                        style={styles.stepperButton}
                       >
                         <MaterialIcons
                           name="remove"
-                          size={16}
-                          color={colors.darkNavy}
+                          size={18}
+                          color={color.ink}
                         />
                       </Pressable>
-                      <Text style={styles.quantityValue}>{quantityText}</Text>
+                      <Pressable
+                        onPress={() =>
+                          setSheet({ entryId: entry.id, mode: "amount" })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.common.editAmount}: ${quantityText}`}
+                      >
+                        <Text style={styles.stepperValue}>{quantityText}</Text>
+                      </Pressable>
                       <Pressable
                         onPress={() => handleAdjustQuantity(entry, 1)}
-                        hitSlop={8}
-                        style={styles.quantityButton}
+                        accessibilityRole="button"
+                        accessibilityLabel={`+ ${name}`}
+                        style={styles.stepperButton}
                       >
-                        <MaterialIcons
-                          name="add"
-                          size={16}
-                          color={colors.darkNavy}
-                        />
+                        <MaterialIcons name="add" size={18} color={color.ink} />
                       </Pressable>
                     </View>
                   ) : (
                     <Pressable
-                      onPress={() => setExpandedId(expanded ? null : entry.id)}
-                      style={styles.haveBadge}
+                      onPress={() =>
+                        setSheet({ entryId: entry.id, mode: "amount" })
+                      }
+                      accessibilityRole="button"
+                      hitSlop={6}
+                      style={styles.untrackedChip}
                     >
-                      <Text style={styles.haveBadgeText}>
+                      <Text style={styles.untrackedChipText}>
                         {t.units.untracked}
                       </Text>
                     </Pressable>
                   )
                 }
               />
-              <Pressable
-                onPress={() => setExpandedId(expanded ? null : entry.id)}
-                style={styles.editToggle}
-              >
-                <Text style={styles.editToggleText}>
-                  {entry.quantity != null ? quantityText : t.units.untracked}
-                  {" · "}
-                  {expanded ? "−" : "+"}
-                </Text>
-              </Pressable>
-              {expanded ? (
-                <>
-                  <EntryAmountEditor
-                    t={t}
-                    initial={{
-                      quantity: entry.quantity ?? null,
-                      unit: entry.unit ?? null,
-                      note: entry.note ?? null,
-                    }}
-                    saving={updatePantryEntryMutation.isPending}
-                    onSave={(amount) => handleSaveAmount(entry, amount)}
-                    onCancel={() => setExpandedId(null)}
-                  />
-                  {entry.ingredient ? (
-                    <StapleEditor
-                      t={t}
-                      initial={{
-                        isStaple: entry.ingredient.isStaple ?? false,
-                        stapleFloorQty: entry.ingredient.stapleFloorQty ?? null,
-                        stapleFloorUnit:
-                          entry.ingredient.stapleFloorUnit ?? null,
-                      }}
-                      saving={updateIngredientMutation.isPending}
-                      onSave={(settings) => handleSaveStaple(entry, settings)}
-                      onCancel={() => setExpandedId(null)}
-                    />
-                  ) : null}
-                </>
-              ) : null}
-            </View>
-          );
-        }}
-      />
+            );
+          }}
+        />
 
-      <ConfirmDialog
-        visible={stapleLowIngredient !== null}
-        message={
-          stapleLowIngredient
-            ? t.pantry.stapleLow.replace("{name}", stapleLowIngredient.name)
-            : ""
-        }
-        cancelLabel={t.common.cancel}
-        confirmLabel={t.pantry.addToShopping}
-        onCancel={() => setStapleLowIngredient(null)}
-        onConfirm={handleConfirmStapleAdd}
-      />
+        {sheetEntry ? (
+          <EntrySheet
+            visible
+            title={sheetEntry.ingredient?.name ?? t.common.ingredientFallback}
+            subtitle={
+              sheetEntry.quantity != null
+                ? quantityTextFor(sheetEntry)
+                : t.units.untracked
+            }
+            closeLabel={t.common.close}
+            onClose={() => setSheet(null)}
+            actions={[
+              {
+                key: "amount",
+                label: t.common.editAmount,
+                icon: "edit",
+                onPress: () =>
+                  setSheet({ entryId: sheetEntry.id, mode: "amount" }),
+              },
+              ...(sheetEntry.ingredient
+                ? [
+                    {
+                      key: "staple",
+                      label: t.pantry.stapleSettings,
+                      icon: "push-pin" as const,
+                      onPress: () =>
+                        setSheet({ entryId: sheetEntry.id, mode: "staple" }),
+                    },
+                  ]
+                : []),
+              {
+                key: "remove",
+                label: t.common.remove,
+                icon: "delete-outline",
+                destructive: true,
+                onPress: () => handleRemoveEntry(sheetEntry.id),
+              },
+            ]}
+          >
+            {sheet?.mode === "amount" ? (
+              <EntryAmountEditor
+                t={t}
+                initial={{
+                  quantity: sheetEntry.quantity ?? null,
+                  unit: sheetEntry.unit ?? null,
+                  note: sheetEntry.note ?? null,
+                }}
+                saving={updatePantryEntryMutation.isPending}
+                onSave={(amount) => handleSaveAmount(sheetEntry, amount)}
+                onCancel={() =>
+                  setSheet({ entryId: sheetEntry.id, mode: "menu" })
+                }
+              />
+            ) : sheet?.mode === "staple" && sheetEntry.ingredient ? (
+              <StapleEditor
+                t={t}
+                initial={{
+                  isStaple: sheetEntry.ingredient.isStaple ?? false,
+                  stapleFloorQty: sheetEntry.ingredient.stapleFloorQty ?? null,
+                  stapleFloorUnit:
+                    sheetEntry.ingredient.stapleFloorUnit ?? null,
+                }}
+                saving={updateIngredientMutation.isPending}
+                onSave={(settings) => handleSaveStaple(sheetEntry, settings)}
+                onCancel={() =>
+                  setSheet({ entryId: sheetEntry.id, mode: "menu" })
+                }
+              />
+            ) : null}
+          </EntrySheet>
+        ) : null}
+
+        <ConfirmDialog
+          visible={stapleLowIngredient !== null}
+          message={
+            stapleLowIngredient
+              ? t.pantry.stapleLow.replace("{name}", stapleLowIngredient.name)
+              : ""
+          }
+          cancelLabel={t.common.cancel}
+          confirmLabel={t.pantry.addToShopping}
+          onCancel={() => setStapleLowIngredient(null)}
+          onConfirm={handleConfirmStapleAdd}
+        />
+      </View>
     </View>
   );
 }
@@ -400,65 +463,43 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
+    backgroundColor: color.ground,
     paddingBottom: 16,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginBottom: 16,
+  body: {
+    flex: 1,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
   },
-  quantityControls: {
+  stepper: {
     flexDirection: "row",
     alignItems: "center",
-    marginRight: 12,
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: radius.sm,
   },
-  quantityButton: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
+  stepperButton: {
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
   },
-  quantityValue: {
-    minWidth: 20,
+  stepperValue: {
+    ...text.label,
+    color: color.ink,
+    minWidth: 44,
     textAlign: "center",
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginHorizontal: 6,
+    paddingVertical: 8,
   },
-  haveBadge: {
-    marginRight: 12,
-    backgroundColor: colors.white,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+  untrackedChip: {
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: radius.sm,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  haveBadgeText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.darkNavy,
-  },
-  editToggle: {
-    alignSelf: "flex-end",
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  editToggleText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.vividOrange,
+  untrackedChipText: {
+    ...text.label,
+    color: color.ink,
   },
 });

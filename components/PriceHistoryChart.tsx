@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import { formatMoney } from "../lib/money";
 import type { ChartSeriesPlan } from "../lib/priceHistory";
-import { colors } from "../theme/colors";
+import { color, fontFamily } from "../theme/tokens";
 
 type PriceHistoryChartProps = {
   plan: ChartSeriesPlan;
@@ -63,9 +63,9 @@ export default function PriceHistoryChart({
         hideDataPoint: slot.promoValue === null ? undefined : true,
       })),
       stepChart: true,
-      color: colors.vividOrange,
+      color: color.ink,
       thickness: 2,
-      dataPointsColor: colors.vividOrange,
+      dataPointsColor: color.ink,
       dataPointsRadius: TREND_DOT_RADIUS,
       dataPointsHeight: TREND_DOT_RADIUS * 2,
       dataPointsWidth: TREND_DOT_RADIUS * 2,
@@ -104,7 +104,7 @@ export default function PriceHistoryChart({
         noOfSections={3}
         yAxisLabelWidth={44}
         yAxisTextStyle={styles.yAxisText}
-        rulesColor={colors.dividerGray}
+        rulesColor={color.line}
         formatYLabel={(label) =>
           formatMoney(Math.round(Number(label)), currency)
         }
@@ -127,18 +127,20 @@ export default function PriceHistoryChart({
 const styles = StyleSheet.create({
   container: {},
   yAxisText: {
-    color: colors.mutedGray,
-    fontSize: 11,
+    color: color.inkMuted,
+    fontSize: 13,
+    fontFamily: fontFamily.regular,
   },
   xAxisText: {
-    color: colors.mutedGray,
-    fontSize: 9,
+    color: color.inkMuted,
+    fontSize: 13,
     textAlign: "center",
+    fontFamily: fontFamily.regular,
   },
   promoDot: {
     borderRadius: PROMO_DOT_SIZE / 2,
     borderWidth: 2,
-    borderColor: colors.vividOrange,
-    backgroundColor: colors.white,
+    borderColor: color.ink,
+    backgroundColor: color.ground,
   },
 });

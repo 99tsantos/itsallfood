@@ -2,7 +2,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { BaseIngredient } from "../apis/types";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
+import { color, fontFamily, radius } from "../theme/tokens";
 import { ingredientCardBaseStyle } from "./ingredientCardStyles";
 
 export type IngredientCardData = BaseIngredient & {
@@ -33,7 +33,7 @@ export default function IngredientCard({
         }}
         hitSlop={10}
       >
-        <MaterialIcons name="edit" size={16} color={colors.darkNavy} />
+        <MaterialIcons name="edit" size={16} color={color.ink} />
       </Pressable>
 
       <View style={styles.content}>
@@ -53,13 +53,8 @@ export default function IngredientCard({
 const styles = StyleSheet.create({
   card: {
     ...ingredientCardBaseStyle,
-    backgroundColor: colors.white,
-    borderColor: colors.dividerGray,
-    shadowColor: colors.black,
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    backgroundColor: color.ground,
+    borderColor: color.controlBorder,
     position: "relative",
     overflow: "hidden",
   },
@@ -78,24 +73,24 @@ const styles = StyleSheet.create({
     right: 8,
     width: 28,
     height: 28,
-    borderRadius: 999,
-    backgroundColor: colors.darkNavySoft,
+    borderRadius: radius.sm,
+    backgroundColor: color.tint,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 1,
   },
   name: {
-    color: colors.darkNavy,
-    fontSize: 17,
-    fontWeight: "700",
+    color: color.ink,
+    fontSize: 16,
+    fontFamily: fontFamily.semibold,
     marginBottom: 4,
     flexShrink: 1,
     overflow: "hidden",
   },
   category: {
-    color: colors.mutedGray,
-    fontSize: 12,
-    fontWeight: "500",
+    color: color.inkMuted,
+    fontSize: 13,
+    fontFamily: fontFamily.regular,
     flexShrink: 1,
     overflow: "hidden",
   },

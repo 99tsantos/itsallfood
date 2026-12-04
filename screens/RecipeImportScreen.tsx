@@ -35,7 +35,7 @@ import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError, showError } from "../lib/toast";
 import { isKnownUnit } from "../lib/units";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size, text } from "../theme/tokens";
 
 // Recipe import (Phase 3): paste text or fetch a page URL on the backend, then
 // review a mandatory draft. Ingredient rows arrive as raw names — linking them
@@ -315,7 +315,7 @@ export default function RecipeImportScreen({ t }: Props) {
               value={pasteText}
               onChangeText={setPasteText}
               placeholder={t.recipes.importPastePlaceholder}
-              placeholderTextColor={colors.darkNavyPlaceholder}
+              placeholderTextColor={color.inkPlaceholder}
               multiline
               autoCapitalize="sentences"
             />
@@ -326,7 +326,7 @@ export default function RecipeImportScreen({ t }: Props) {
               value={sourceUrlText}
               onChangeText={setSourceUrlText}
               placeholder={t.recipes.importUrlPlaceholder}
-              placeholderTextColor={colors.darkNavyPlaceholder}
+              placeholderTextColor={color.inkPlaceholder}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
@@ -526,7 +526,7 @@ export default function RecipeImportScreen({ t }: Props) {
                             )
                           }
                           placeholder={t.recipes.quantity}
-                          placeholderTextColor={colors.darkNavyPlaceholder}
+                          placeholderTextColor={color.inkPlaceholder}
                           keyboardType="decimal-pad"
                         />
                         <TextInput
@@ -542,7 +542,7 @@ export default function RecipeImportScreen({ t }: Props) {
                             )
                           }
                           placeholder={t.units.notePlaceholder}
-                          placeholderTextColor={colors.darkNavyPlaceholder}
+                          placeholderTextColor={color.inkPlaceholder}
                         />
                       </View>
                       <View style={styles.unitPickerWrap}>
@@ -572,11 +572,7 @@ export default function RecipeImportScreen({ t }: Props) {
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
               <Pressable onPress={handleAddStep} style={styles.addStepButton}>
-                <MaterialIcons
-                  name="add"
-                  size={20}
-                  color={colors.vividOrange}
-                />
+                <MaterialIcons name="add" size={20} color={color.ink} />
                 <Text style={styles.addStepButtonText}>
                   {t.recipes.addStep}
                 </Text>
@@ -602,11 +598,7 @@ export default function RecipeImportScreen({ t }: Props) {
                       onPress={() => handleRemoveStep(step.key)}
                       style={styles.removeStep}
                     >
-                      <MaterialIcons
-                        name="close"
-                        size={20}
-                        color={colors.vividOrange}
-                      />
+                      <MaterialIcons name="close" size={20} color={color.ink} />
                     </Pressable>
                   )}
                 </View>
@@ -660,7 +652,7 @@ export default function RecipeImportScreen({ t }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
   scrollContent: {
     paddingBottom: 100,
@@ -671,33 +663,35 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   title: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.title,
+    color: color.ink,
   },
   hint: {
     fontSize: 13,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     lineHeight: 18,
+    fontFamily: fontFamily.regular,
   },
   warningLine: {
-    fontSize: 12,
-    color: colors.vividOrange,
+    fontSize: 13,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   label: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   input: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   inputMultiline: {
     minHeight: 120,
@@ -711,22 +705,23 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   sourceBox: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     borderRadius: 10,
     padding: 10,
     gap: 4,
   },
   sourceBoxLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.mutedGray,
+    fontSize: 13,
+    fontFamily: fontFamily.semibold,
+    color: color.inkMuted,
   },
   sourceBoxText: {
-    fontSize: 12,
-    color: colors.darkNavy,
+    fontSize: 13,
+    color: color.ink,
     lineHeight: 17,
+    fontFamily: fontFamily.regular,
   },
   stepsSection: {
     gap: 12,
@@ -738,16 +733,18 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
   },
   linkHint: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   blockHint: {
-    fontSize: 12,
-    color: colors.vividOrange,
+    fontSize: 13,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   addStepButton: {
     flexDirection: "row",
@@ -755,13 +752,13 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 6,
     paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: colors.paleOrange,
+    borderRadius: 6,
+    backgroundColor: color.tint,
   },
   addStepButtonText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   stepsList: {
     gap: 8,
@@ -770,34 +767,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
   stepInput: {
     flex: 1,
-    fontSize: 14,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   removeStep: {
     padding: 4,
   },
   ingredientItem: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
     gap: 8,
   },
   rawNameText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.mutedGray,
+    fontSize: 13,
+    fontFamily: fontFamily.semibold,
+    color: color.inkMuted,
   },
   ingredientRow: {
     flexDirection: "row",
@@ -806,36 +804,39 @@ const styles = StyleSheet.create({
   },
   quantityInput: {
     width: 90,
-    fontSize: 14,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
     textAlign: "center",
-    backgroundColor: colors.offWhite,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 8,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
+    fontFamily: fontFamily.regular,
   },
   noteInput: {
     flex: 1,
-    fontSize: 14,
-    color: colors.darkNavy,
-    backgroundColor: colors.offWhite,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 8,
+    fontSize: 16,
+    color: color.ink,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 6,
+    fontFamily: fontFamily.regular,
   },
   unitPickerWrap: {
     // UnitPicker renders full-width; no extra styling needed.
   },
   emptyText: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     fontStyle: "italic",
     textAlign: "center",
     paddingVertical: 8,
+    fontFamily: fontFamily.regular,
   },
   inputButtons: {
     paddingHorizontal: 16,
@@ -849,20 +850,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   secondaryAction: {
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     borderRadius: 10,
     paddingVertical: 10,
     alignItems: "center",
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
   },
   secondaryActionDisabled: {
     opacity: 0.5,
   },
   secondaryActionText: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   confirmButtons: {
     position: "absolute",
@@ -874,27 +875,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: 12,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
     borderTopWidth: 1,
-    borderTopColor: colors.dividerGray,
+    borderTopColor: color.line,
   },
   cancelButton: {
     paddingHorizontal: 20,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
   },
   cancelButtonText: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   submitButton: {
     paddingHorizontal: 20,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.accent,
   },
   submitButtonText: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.white,
+    fontFamily: fontFamily.semibold,
+    color: color.onAccent,
   },
 });

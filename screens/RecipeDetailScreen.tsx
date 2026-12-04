@@ -30,7 +30,7 @@ import { getCookInfo } from "../lib/cookInfo";
 import { formatShortDate, formatTotalTime } from "../lib/formatTime";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size, text } from "../theme/tokens";
 
 const HERO_HEIGHT = 200;
 
@@ -119,7 +119,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         </View>
         <ActivityIndicator
           size="large"
-          color={colors.vividOrange}
+          color={color.ink}
           style={styles.loading}
         />
       </View>
@@ -173,7 +173,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               <MaterialIcons
                 name="menu-book"
                 size={64}
-                color={colors.mutedGray}
+                color={color.inkMuted}
               />
             </View>
           )}
@@ -201,7 +201,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                 <MaterialCommunityIcons
                   name="clock-outline"
                   size={16}
-                  color={colors.mutedGray}
+                  color={color.inkMuted}
                 />
                 <Text style={styles.metaText}>{totalTime}</Text>
               </View>
@@ -210,7 +210,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               <MaterialCommunityIcons
                 name="account-group-outline"
                 size={16}
-                color={colors.mutedGray}
+                color={color.inkMuted}
               />
               <Text style={styles.metaText}>
                 {t.common.servings}: {recipe.servings}
@@ -221,7 +221,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                 <MaterialCommunityIcons
                   name="history"
                   size={16}
-                  color={colors.mutedGray}
+                  color={color.inkMuted}
                 />
                 <Text style={styles.metaText}>
                   {t.recipes.lastCooked.replace(
@@ -365,7 +365,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
   loading: {
     position: "absolute",
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   hero: {
     height: HERO_HEIGHT,
     width: "100%",
-    backgroundColor: colors.paleOrange,
+    backgroundColor: color.tint,
     overflow: "hidden",
   },
   heroImage: {
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     height: "100%",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.paleOrange,
+    backgroundColor: color.tint,
   },
   details: {
     paddingHorizontal: 16,
@@ -410,21 +410,20 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.title,
+    color: color.ink,
   },
   categoryBadge: {
     alignSelf: "flex-start",
-    backgroundColor: colors.vividOrange,
-    borderRadius: 20,
+    backgroundColor: color.ink,
+    borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
   categoryBadgeText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.white,
+    fontSize: 13,
+    fontFamily: fontFamily.semibold,
+    color: color.onAccent,
   },
   meta: {
     flexDirection: "row",
@@ -438,7 +437,8 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 13,
-    color: colors.darkNavy,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   section: {
     marginBottom: 20,
@@ -452,23 +452,24 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
   },
   missingText: {
     fontSize: 13,
-    color: colors.vividOrange,
-    fontWeight: "500",
+    color: color.ink,
+    fontFamily: fontFamily.medium,
   },
   canMakeText: {
     fontSize: 13,
-    color: colors.successGreen,
-    fontWeight: "700",
+    color: color.success,
+    fontFamily: fontFamily.bold,
   },
   description: {
     fontSize: 14,
-    color: colors.darkNavy,
+    color: color.ink,
     lineHeight: 20,
+    fontFamily: fontFamily.regular,
   },
   ingredientsList: {
     gap: 8,
@@ -479,7 +480,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: colors.dividerGray,
+    borderBottomColor: color.line,
   },
   ingredientInfo: {
     flex: 1,
@@ -489,12 +490,13 @@ const styles = StyleSheet.create({
   },
   ingredientName: {
     fontSize: 14,
-    fontWeight: "500",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.medium,
+    color: color.ink,
   },
   ingredientQuantity: {
     fontSize: 13,
-    color: colors.mutedGray,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   stepsList: {
     gap: 12,
@@ -506,23 +508,25 @@ const styles = StyleSheet.create({
   },
   stepNumber: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     minWidth: 24,
     marginTop: 2,
   },
   stepText: {
     fontSize: 14,
-    color: colors.darkNavy,
+    color: color.ink,
     lineHeight: 20,
     flex: 1,
+    fontFamily: fontFamily.regular,
   },
   noSteps: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     fontStyle: "italic",
     textAlign: "center",
     paddingVertical: 16,
+    fontFamily: fontFamily.regular,
   },
   actions: {
     flexDirection: "row",
@@ -535,28 +539,28 @@ const styles = StyleSheet.create({
     minWidth: 140,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.accent,
     alignItems: "center",
   },
   actionButtonText: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.white,
+    fontFamily: fontFamily.semibold,
+    color: color.onAccent,
   },
   actionButtonSecondary: {
     flex: 1,
     minWidth: 140,
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: colors.paleOrange,
+    backgroundColor: color.tint,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.vividOrange,
+    borderWidth: size.border,
+    borderColor: color.ink,
   },
   actionButtonTextSecondary: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   actionButtonDestructive: {
     flex: 1,
@@ -566,16 +570,16 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: colors.vividOrange,
+    borderColor: color.ink,
   },
   actionButtonTextDestructive: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   error: {
     textAlign: "center",
     marginTop: 40,
-    color: colors.mutedGray,
+    color: color.inkMuted,
   },
 });

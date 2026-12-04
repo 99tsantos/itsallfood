@@ -1,3 +1,11 @@
+import {
+  SchibstedGrotesk_400Regular,
+  SchibstedGrotesk_500Medium,
+  SchibstedGrotesk_600SemiBold,
+  SchibstedGrotesk_700Bold,
+  SchibstedGrotesk_800ExtraBold,
+  useFonts,
+} from "@expo-google-fonts/schibsted-grotesk";
 import type { Session } from "@supabase/supabase-js";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
@@ -23,7 +31,10 @@ import {
   type TranslationDictionary,
 } from "../i18n";
 import { queryClient } from "../lib/queryClient";
-import { colors } from "../theme/colors";
+import { color } from "../theme/tokens";
+import { installWebFocusStyle } from "../theme/webFocus";
+
+installWebFocusStyle();
 
 type AppLanguageContextValue = {
   language: LanguageCode;
@@ -50,6 +61,14 @@ export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const t = useMemo(() => getTranslations(language), [language]);
+  // On a font load error the app falls back to the system font.
+  const [fontsLoaded, fontError] = useFonts({
+    SchibstedGrotesk_400Regular,
+    SchibstedGrotesk_500Medium,
+    SchibstedGrotesk_600SemiBold,
+    SchibstedGrotesk_700Bold,
+    SchibstedGrotesk_800ExtraBold,
+  });
 
   useEffect(() => {
     setActiveLanguage(language);
@@ -109,10 +128,10 @@ export default function RootLayout() {
     };
   }, []);
 
-  if (!sessionReady) {
+  if (!sessionReady || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={colors.vividOrange} />
+        <ActivityIndicator color={color.ink} />
       </View>
     );
   }
@@ -146,6 +165,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
 });

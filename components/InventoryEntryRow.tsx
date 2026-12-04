@@ -1,77 +1,81 @@
-import { MaterialIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors } from "../theme/colors";
+import { color, space, text } from "../theme/tokens";
 
 type InventoryEntryRowProps = {
   name: string;
   meta?: string | null;
   metaFallback?: string;
-  onRemove: () => void;
+  /** Opens the row's action sheet. */
+  onPress: () => void;
+  /** Screen-reader label for the row's tap target. */
+  actionsLabel: string;
   leading?: ReactNode;
+  trailing?: ReactNode;
   checked?: boolean;
 };
 
+/**
+ * One shopping-list or pantry row: a leading control, the name, and the
+ * row's key value on the right. Everything else is in the row's sheet.
+ */
 export default function InventoryEntryRow({
   name,
   meta,
   metaFallback,
-  onRemove,
+  onPress,
+  actionsLabel,
   leading,
+  trailing,
   checked = false,
 }: InventoryEntryRowProps) {
   const metaText = meta || metaFallback;
   return (
-    <View style={styles.listItem}>
+    <View style={styles.row}>
       {leading}
-      <View style={styles.listItemText}>
-        <Text
-          style={[styles.listItemName, checked && styles.listItemNameChecked]}
-        >
-          {name}
-        </Text>
-        {metaText ? <Text style={styles.listItemMeta}>{metaText}</Text> : null}
-      </View>
-      <Pressable onPress={onRemove} hitSlop={8} style={styles.removeButton}>
-        <MaterialIcons name="close" size={18} color={colors.vividOrange} />
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={actionsLabel}
+        style={styles.body}
+      >
+        <Text style={[styles.name, checked && styles.nameChecked]}>{name}</Text>
+        {metaText ? <Text style={styles.meta}>{metaText}</Text> : null}
       </Pressable>
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  listItem: {
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.offWhite,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    gap: space.md,
+    minHeight: 60,
+    paddingVertical: space.sm,
   },
-  listItemText: {
+  body: {
     flex: 1,
-  },
-  listItemName: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
-  },
-  listItemNameChecked: {
-    textDecorationLine: "line-through",
-    color: colors.mutedGray,
-  },
-  listItemMeta: {
-    marginTop: 2,
-    fontSize: 12,
-    color: colors.mutedGray,
-  },
-  removeButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 999,
-    alignItems: "center",
+    minHeight: 44,
     justifyContent: "center",
-    marginLeft: 8,
+  },
+  name: {
+    ...text.bodyStrong,
+    color: color.ink,
+  },
+  nameChecked: {
+    textDecorationLine: "line-through",
+    color: color.inkMuted,
+  },
+  meta: {
+    ...text.caption,
+    color: color.inkMuted,
+    marginTop: 2,
+  },
+  trailing: {
+    alignItems: "flex-end",
+    gap: space.xs,
   },
 });

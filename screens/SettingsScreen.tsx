@@ -5,10 +5,11 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
 import UKFlagIcon from "../components/icons/UKFlagIcon";
+import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
 import type { CurrencyCode } from "../lib/money";
 import { showApiError } from "../lib/toast";
-import { colors } from "../theme/colors";
+import { color, fontFamily, space } from "../theme/tokens";
 
 type SettingsScreenProps = {
   language: LanguageCode;
@@ -68,109 +69,116 @@ export default function SettingsScreen({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t.settings.title}</Text>
+      <ScreenHeader title={t.settings.title} />
+      <View style={styles.body}>
+        <View style={styles.card}>
+          <Text style={styles.label}>{t.settings.languageLabel}</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>{t.settings.languageLabel}</Text>
+          {options.map((option) => {
+            const isSelected = language === option.value;
+            let FlagIcon = UKFlagIcon;
+            switch (option.value) {
+              case "pt":
+                FlagIcon = PTFlagIcon;
+                break;
+              case "es":
+                FlagIcon = ESFlagIcon;
+                break;
+              default:
+                FlagIcon = UKFlagIcon;
+            }
 
-        {options.map((option) => {
-          const isSelected = language === option.value;
-          let FlagIcon = UKFlagIcon;
-          switch (option.value) {
-            case "pt":
-              FlagIcon = PTFlagIcon;
-              break;
-            case "es":
-              FlagIcon = ESFlagIcon;
-              break;
-            default:
-              FlagIcon = UKFlagIcon;
-          }
+            return (
+              <Pressable
+                key={option.value}
+                style={styles.optionRow}
+                onPress={() => onLanguageChange(option.value)}
+              >
+                <View
+                  style={[styles.radio, isSelected && styles.radioSelected]}
+                >
+                  {isSelected ? <View style={styles.radioInner} /> : null}
+                </View>
 
-          return (
-            <Pressable
-              key={option.value}
-              style={styles.optionRow}
-              onPress={() => onLanguageChange(option.value)}
-            >
-              <View style={[styles.radio, isSelected && styles.radioSelected]}>
-                {isSelected ? <View style={styles.radioInner} /> : null}
-              </View>
+                <View style={styles.flagWrap}>
+                  <FlagIcon style={styles.flagImage} />
+                </View>
 
-              <View style={styles.flagWrap}>
-                <FlagIcon style={styles.flagImage} />
-              </View>
+                <Text style={styles.optionText}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-              <Text style={styles.optionText}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+        <View style={styles.card}>
+          <Text style={styles.label}>{t.settings.currencyLabel}</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>{t.settings.currencyLabel}</Text>
+          {currencyOptions.map((option) => {
+            const isSelected = currency === option;
 
-        {currencyOptions.map((option) => {
-          const isSelected = currency === option;
+            return (
+              <Pressable
+                key={option}
+                style={styles.optionRow}
+                onPress={() => onCurrencyChange(option)}
+              >
+                <View
+                  style={[styles.radio, isSelected && styles.radioSelected]}
+                >
+                  {isSelected ? <View style={styles.radioInner} /> : null}
+                </View>
 
-          return (
-            <Pressable
-              key={option}
-              style={styles.optionRow}
-              onPress={() => onCurrencyChange(option)}
-            >
-              <View style={[styles.radio, isSelected && styles.radioSelected]}>
-                {isSelected ? <View style={styles.radioInner} /> : null}
-              </View>
+                <Text style={styles.optionText}>{option}</Text>
+              </Pressable>
+            );
+          })}
 
-              <Text style={styles.optionText}>{option}</Text>
-            </Pressable>
-          );
-        })}
-
-        {/* Always shown: existing prices keep the currency they were
+          {/* Always shown: existing prices keep the currency they were
             captured in, whether or not any exist yet. */}
-        <Text style={styles.currencyNote}>
-          {t.settings.currencyAppliesToNewPricesOnly}
-        </Text>
+          <Text style={styles.currencyNote}>
+            {t.settings.currencyAppliesToNewPricesOnly}
+          </Text>
+        </View>
+
+        {onManageCategories ? (
+          <Pressable style={styles.linkCard} onPress={onManageCategories}>
+            <Text style={styles.linkLabel}>{t.settings.manageCategories}</Text>
+          </Pressable>
+        ) : null}
+
+        {onManageSupermarkets ? (
+          <Pressable style={styles.linkCard} onPress={onManageSupermarkets}>
+            <Text style={styles.linkLabel}>
+              {t.settings.manageSupermarkets}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {onSignOut ? (
+          <Pressable
+            style={styles.linkCard}
+            onPress={handleSignOut}
+            disabled={signingOut}
+            accessibilityRole="button"
+          >
+            <Text style={styles.signOutLabel}>
+              {signingOut ? t.auth.signingOut : t.auth.signOut}
+            </Text>
+            <Text style={styles.signOutDescription}>
+              {t.auth.signOutDescription}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        <ConfirmDialog
+          visible={confirmingSignOut}
+          message={t.auth.signOutDescription}
+          cancelLabel={t.common.cancel}
+          confirmLabel={t.auth.signOut}
+          onCancel={() => setConfirmingSignOut(false)}
+          onConfirm={handleConfirmedSignOut}
+        />
       </View>
-
-      {onManageCategories ? (
-        <Pressable style={styles.linkCard} onPress={onManageCategories}>
-          <Text style={styles.linkLabel}>{t.settings.manageCategories}</Text>
-        </Pressable>
-      ) : null}
-
-      {onManageSupermarkets ? (
-        <Pressable style={styles.linkCard} onPress={onManageSupermarkets}>
-          <Text style={styles.linkLabel}>{t.settings.manageSupermarkets}</Text>
-        </Pressable>
-      ) : null}
-
-      {onSignOut ? (
-        <Pressable
-          style={styles.linkCard}
-          onPress={handleSignOut}
-          disabled={signingOut}
-          accessibilityRole="button"
-        >
-          <Text style={styles.signOutLabel}>
-            {signingOut ? t.auth.signingOut : t.auth.signOut}
-          </Text>
-          <Text style={styles.signOutDescription}>
-            {t.auth.signOutDescription}
-          </Text>
-        </Pressable>
-      ) : null}
-
-      <ConfirmDialog
-        visible={confirmingSignOut}
-        message={t.auth.signOutDescription}
-        cancelLabel={t.common.cancel}
-        confirmLabel={t.auth.signOut}
-        onCancel={() => setConfirmingSignOut(false)}
-        onConfirm={handleConfirmedSignOut}
-      />
     </View>
   );
 }
@@ -178,36 +186,33 @@ export default function SettingsScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
+    backgroundColor: color.ground,
     paddingBottom: 12,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginBottom: 18,
+  body: {
+    flex: 1,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    gap: space.md,
   },
   card: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
+    backgroundColor: color.ground,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 18,
   },
   linkCard: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
+    backgroundColor: color.ground,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 18,
-    marginTop: 12,
   },
   label: {
     fontSize: 15,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
     marginBottom: 12,
   },
   optionRow: {
@@ -220,19 +225,19 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 999,
     borderWidth: 2,
-    borderColor: colors.mutedGray,
+    borderColor: color.inkMuted,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   radioSelected: {
-    borderColor: colors.vividOrange,
+    borderColor: color.ink,
   },
   radioInner: {
     width: 8,
     height: 8,
     borderRadius: 999,
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.ink,
   },
   flagWrap: {
     marginRight: 10,
@@ -246,27 +251,29 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 16,
-    color: colors.darkNavy,
-    fontWeight: "600",
+    color: color.ink,
+    fontFamily: fontFamily.semibold,
   },
   linkLabel: {
     fontSize: 15,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
   },
   signOutLabel: {
     fontSize: 15,
-    fontWeight: "700",
-    color: colors.errorRed,
+    fontFamily: fontFamily.bold,
+    color: color.danger,
   },
   signOutDescription: {
     fontSize: 13,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     marginTop: 4,
+    fontFamily: fontFamily.regular,
   },
   currencyNote: {
     fontSize: 13,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     marginTop: 8,
+    fontFamily: fontFamily.regular,
   },
 });

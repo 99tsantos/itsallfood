@@ -2,14 +2,20 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet } from "react-native";
 
-import { colors } from "../theme/colors";
+import { color, radius, size } from "../theme/tokens";
 
 type BackButtonProps = {
   fallbackHref: "/ingredients" | "/recipes" | "/settings";
   label: string;
+  /** Light outline for use on the herb band. */
+  onBand?: boolean;
 };
 
-export default function BackButton({ fallbackHref, label }: BackButtonProps) {
+export default function BackButton({
+  fallbackHref,
+  label,
+  onBand,
+}: BackButtonProps) {
   const router = useRouter();
 
   return (
@@ -24,22 +30,30 @@ export default function BackButton({ fallbackHref, label }: BackButtonProps) {
           router.replace(fallbackHref);
         }
       }}
-      style={styles.button}
+      style={[styles.button, onBand && styles.buttonOnBand]}
     >
-      <MaterialIcons name="arrow-back" size={22} color={colors.darkNavy} />
+      <MaterialIcons
+        name="arrow-back"
+        size={22}
+        color={onBand ? color.onInk : color.ink}
+      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    width: 40,
-    height: 40,
+    width: size.touch,
+    height: size.touch,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 20,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: radius.sm,
+  },
+  buttonOnBand: {
+    backgroundColor: "transparent",
+    borderColor: color.onInkMuted,
   },
 });

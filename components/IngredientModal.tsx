@@ -17,7 +17,7 @@ import {
 // import { parsePriceInput } from "../lib/parsePrice";
 import type { PriceCurrency } from "../apis/ingredients";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size, text } from "../theme/tokens";
 import CategoryCombobox from "./CategoryCombobox";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
@@ -242,7 +242,7 @@ export default function IngredientModal({
                       <MaterialIcons
                         name="open-in-new"
                         size={16}
-                        color={colors.vividOrange}
+                        color={color.ink}
                       />
                     </Pressable>
                   ) : null}
@@ -290,7 +290,7 @@ export default function IngredientModal({
                       value={form.name}
                       onChangeText={(value) => onChangeField("name", value)}
                       placeholder={t.common.examples.tomato}
-                      placeholderTextColor={colors.darkNavyPlaceholder}
+                      placeholderTextColor={color.inkPlaceholder}
                       style={styles.input}
                     />
                   </View>
@@ -416,13 +416,13 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors.blackSoft,
+    backgroundColor: color.scrim,
   },
   sheetWrapper: {
     maxHeight: "85%",
   },
   sheet: {
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 20,
@@ -433,14 +433,13 @@ const styles = StyleSheet.create({
     width: 48,
     height: 5,
     borderRadius: 99,
-    backgroundColor: colors.dividerGray,
+    backgroundColor: color.line,
     alignSelf: "center",
     marginBottom: 12,
   },
   sheetTitle: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.heading,
+    color: color.ink,
     marginBottom: 16,
   },
   form: {
@@ -451,15 +450,16 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
     marginBottom: 8,
   },
   readOnlyValueText: {
     fontSize: 16,
     lineHeight: 22,
-    color: colors.darkNavy,
+    color: color.ink,
     paddingVertical: 4,
+    fontFamily: fontFamily.regular,
   },
   fullPageLink: {
     alignSelf: "flex-start",
@@ -471,21 +471,22 @@ const styles = StyleSheet.create({
   },
   fullPageLinkText: {
     fontSize: 14,
-    fontWeight: "600",
-    color: colors.vividOrange,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   priceList: {
     borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
-    backgroundColor: colors.white,
+    borderColor: color.line,
+    borderRadius: 10,
+    backgroundColor: color.ground,
     paddingVertical: 8,
     paddingHorizontal: 10,
     marginBottom: 10,
   },
   emptyPriceText: {
-    color: colors.mutedGray,
+    color: color.inkMuted,
     fontSize: 13,
+    fontFamily: fontFamily.regular,
   },
   priceEntryRow: {
     flexDirection: "row",
@@ -493,25 +494,25 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: colors.offWhite,
+    borderBottomColor: color.ground,
   },
   priceEntryText: {
-    color: colors.darkNavy,
+    color: color.ink,
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: fontFamily.semibold,
   },
   removePriceButton: {
     width: 24,
     height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.darkNavySoft,
+    borderRadius: 10,
+    backgroundColor: color.tint,
     alignItems: "center",
     justifyContent: "center",
   },
   removePriceButtonText: {
-    color: colors.darkNavy,
+    color: color.ink,
     fontSize: 18,
-    fontWeight: "700",
+    fontFamily: fontFamily.bold,
     lineHeight: 18,
   },
   inlinePriceInputs: {
@@ -527,29 +528,30 @@ const styles = StyleSheet.create({
   },
   addPriceButton: {
     alignSelf: "flex-start",
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.ink,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   addPriceButtonText: {
-    color: colors.white,
-    fontWeight: "700",
-    fontSize: 12,
+    color: color.onAccent,
+    fontFamily: fontFamily.bold,
+    fontSize: 13,
   },
   input: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    borderRadius: 12,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    fontSize: 15,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   submitButton: {
-    backgroundColor: colors.vividOrange,
-    borderRadius: 14,
+    backgroundColor: color.accent,
+    borderRadius: 10,
     paddingVertical: 14,
     alignItems: "center",
     justifyContent: "center",
@@ -559,8 +561,8 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   submitButtonText: {
-    color: colors.white,
+    color: color.onAccent,
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: fontFamily.bold,
   },
 });

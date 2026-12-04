@@ -8,7 +8,7 @@ import {
 } from "react-native";
 
 import { ApiError } from "../apis/client";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size } from "../theme/tokens";
 import FormInput from "./FormInput";
 
 export type NamedListItem = {
@@ -141,7 +141,7 @@ export default function ManageNamedList({
         {loading ? (
           <ActivityIndicator
             size="large"
-            color={colors.vividOrange}
+            color={color.ink}
             style={styles.loader}
           />
         ) : items.length === 0 ? (
@@ -226,24 +226,24 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   card: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
+    backgroundColor: color.ground,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 18,
     marginBottom: 16,
   },
   primaryButton: {
-    backgroundColor: colors.vividOrange,
-    borderRadius: 14,
+    backgroundColor: color.accent,
+    borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
     marginTop: 12,
   },
   primaryButtonText: {
-    color: colors.white,
+    color: color.onAccent,
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: fontFamily.bold,
   },
   buttonDisabled: {
     opacity: 0.6,
@@ -252,10 +252,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   emptyText: {
-    color: colors.mutedGray,
+    color: color.inkMuted,
     fontSize: 14,
     textAlign: "center",
     paddingVertical: 8,
+    fontFamily: fontFamily.regular,
   },
   row: {
     flexDirection: "row",
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.offWhite,
+    borderBottomColor: color.ground,
     gap: 8,
   },
   rowBody: {
@@ -272,8 +273,8 @@ const styles = StyleSheet.create({
   itemName: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   rowActions: {
     flexDirection: "row",
@@ -281,37 +282,38 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   smallButton: {
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.ink,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   smallButtonText: {
-    color: colors.white,
+    color: color.onAccent,
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: fontFamily.bold,
   },
   ghostButton: {
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    backgroundColor: colors.offWhite,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    backgroundColor: color.ground,
   },
   ghostButtonText: {
-    color: colors.darkNavy,
+    color: color.ink,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily.semibold,
   },
   deleteButtonText: {
-    color: colors.errorRed,
+    color: color.danger,
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: fontFamily.semibold,
   },
   errorText: {
-    color: colors.errorRed,
+    color: color.danger,
     fontSize: 13,
     marginBottom: 12,
+    fontFamily: fontFamily.regular,
   },
 });

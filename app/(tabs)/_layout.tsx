@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs, usePathname, useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { colors } from "../../theme/colors";
+import { color, size } from "../../theme/tokens";
 import { useAppLanguage } from "../_layout";
 
 export { useAppLanguage } from "../_layout";
@@ -64,25 +64,22 @@ export default function TabLayout() {
       </View>
 
       <View style={styles.bottomNav}>
-        {tabItems.map((tab, index) => {
+        {tabItems.map((tab) => {
           const isActive = activeTab === tab.id;
 
           return (
             <Pressable
               key={tab.id}
-              style={[
-                styles.navItem,
-                isActive && styles.navItemActive,
-                index > 0 && styles.navItemWithDivider,
-              ]}
+              style={[styles.navItem, isActive && styles.navItemActive]}
               accessibilityRole="button"
               accessibilityLabel={t.nav[tab.labelKey]}
+              accessibilityState={{ selected: isActive }}
               onPress={() => router.replace(`/${tab.id}`)}
             >
               <MaterialCommunityIcons
                 name={tab.icon}
                 size={22}
-                color={isActive ? colors.vividOrange : colors.mutedGray}
+                color={isActive ? color.onInk : color.inkMuted}
               />
             </Pressable>
           );
@@ -95,36 +92,25 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
+    backgroundColor: color.ground,
   },
   screenContent: {
     flex: 1,
   },
   bottomNav: {
-    height: 72,
-    backgroundColor: colors.offWhite,
-    borderTopWidth: 1,
-    borderTopColor: colors.dividerGray,
+    height: 64,
+    backgroundColor: color.ground,
+    borderTopWidth: size.hairline,
+    borderTopColor: color.line,
     flexDirection: "row",
     alignItems: "stretch",
-    shadowColor: colors.black,
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: -4 },
-    elevation: 8,
   },
   navItem: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 12,
-    backgroundColor: "transparent",
-  },
-  navItemWithDivider: {
-    borderLeftWidth: 1,
-    borderLeftColor: colors.dividerGray,
   },
   navItemActive: {
-    backgroundColor: colors.orangeSoftTint,
+    backgroundColor: color.ink,
   },
 });

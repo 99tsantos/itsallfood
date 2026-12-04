@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import BackButton from "../components/BackButton";
 import ManageNamedList from "../components/ManageNamedList";
+import ScreenHeader from "../components/ScreenHeader";
 import {
   useCreateSupermarket,
   useDeleteSupermarket,
@@ -8,7 +9,7 @@ import {
   useUpdateSupermarket,
 } from "../hooks/queries/useSupermarkets";
 import type { TranslationDictionary } from "../i18n";
-import { colors } from "../theme/colors";
+import { color, space } from "../theme/tokens";
 
 type ManageSupermarketsScreenProps = {
   t: TranslationDictionary;
@@ -41,32 +42,35 @@ export default function ManageSupermarketsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <BackButton fallbackHref="/settings" label={t.common.back} />
-        <Text style={styles.title}>{t.manageSupermarkets.title}</Text>
-      </View>
-
-      <ManageNamedList
-        items={supermarkets}
-        loading={loading}
-        submitting={submitting}
-        labels={{
-          addPlaceholder: t.manageSupermarkets.addPlaceholder,
-          addButton: t.manageSupermarkets.addButton,
-          renamePlaceholder: t.manageSupermarkets.renamePlaceholder,
-          renameButton: t.manageSupermarkets.renameButton,
-          deleteButton: t.manageSupermarkets.deleteButton,
-          saveButton: t.manageSupermarkets.saveButton,
-          cancelButton: t.manageSupermarkets.cancelButton,
-          empty: t.manageSupermarkets.empty,
-          duplicate: t.manageSupermarkets.duplicate,
-          deleteBlocked: t.manageSupermarkets.deleteBlocked,
-          requestFailed: t.common.errors.requestFailed,
-        }}
-        onCreate={handleCreate}
-        onRename={handleRename}
-        onDelete={handleDelete}
+      <ScreenHeader
+        title={t.manageSupermarkets.title}
+        leading={
+          <BackButton fallbackHref="/settings" label={t.common.back} onBand />
+        }
       />
+      <View style={styles.body}>
+        <ManageNamedList
+          items={supermarkets}
+          loading={loading}
+          submitting={submitting}
+          labels={{
+            addPlaceholder: t.manageSupermarkets.addPlaceholder,
+            addButton: t.manageSupermarkets.addButton,
+            renamePlaceholder: t.manageSupermarkets.renamePlaceholder,
+            renameButton: t.manageSupermarkets.renameButton,
+            deleteButton: t.manageSupermarkets.deleteButton,
+            saveButton: t.manageSupermarkets.saveButton,
+            cancelButton: t.manageSupermarkets.cancelButton,
+            empty: t.manageSupermarkets.empty,
+            duplicate: t.manageSupermarkets.duplicate,
+            deleteBlocked: t.manageSupermarkets.deleteBlocked,
+            requestFailed: t.common.errors.requestFailed,
+          }}
+          onCreate={handleCreate}
+          onRename={handleRename}
+          onDelete={handleDelete}
+        />
+      </View>
     </View>
   );
 }
@@ -74,21 +78,12 @@ export default function ManageSupermarketsScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 12,
+    backgroundColor: color.ground,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
+  body: {
     flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 18,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.md,
   },
 });

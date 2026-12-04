@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 
-import { colors } from "../theme/colors";
+import { color, fontFamily, size, space, text } from "../theme/tokens";
 
 type IngredientListProps<T extends { id: string }> = {
   title: string;
@@ -30,7 +30,7 @@ export default function IngredientList<T extends { id: string }>({
 
       {loading ? (
         <View style={styles.emptyState}>
-          <ActivityIndicator size="small" color={colors.vividOrange} />
+          <ActivityIndicator size="small" color={color.ink} />
         </View>
       ) : items.length === 0 ? (
         <View style={styles.emptyState}>
@@ -42,7 +42,9 @@ export default function IngredientList<T extends { id: string }>({
           showsVerticalScrollIndicator={false}
         >
           {items.map((item) => (
-            <Fragment key={item.id}>{renderItem(item)}</Fragment>
+            <View key={item.id} style={styles.row}>
+              {renderItem(item)}
+            </View>
           ))}
         </ScrollView>
       )}
@@ -53,21 +55,19 @@ export default function IngredientList<T extends { id: string }>({
 const styles = StyleSheet.create({
   listContainer: {
     flex: 1,
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    padding: 14,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.darkNavy,
-    marginBottom: 12,
+    ...text.heading,
+    color: color.ink,
+    marginBottom: space.xs,
   },
   listContent: {
-    gap: 10,
-    paddingBottom: 8,
+    paddingBottom: space.sm,
+  },
+  row: {
+    borderBottomWidth: size.hairline,
+    borderBottomColor: color.line,
+    paddingVertical: space.xs,
   },
   emptyState: {
     paddingVertical: 20,
@@ -76,6 +76,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
 });

@@ -15,6 +15,7 @@ import type { Supermarket } from "../apis/types";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorState from "../components/ErrorState";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import ScreenHeader from "../components/ScreenHeader";
 import SupermarketCombobox from "../components/SupermarketCombobox";
 import {
   useCreateExpense,
@@ -30,7 +31,7 @@ import type { TranslationDictionary } from "../i18n";
 import { formatMoney } from "../lib/money";
 import { parsePriceInput } from "../lib/parsePrice";
 import { showApiError, showSuccess } from "../lib/toast";
-import { colors } from "../theme/colors";
+import { color, fontFamily, size, space, text } from "../theme/tokens";
 
 // "YYYY-MM" month keys keep the ledger windows aligned with the API's
 // month-range query parameter; day keys group the rows per calendar day.
@@ -217,7 +218,7 @@ export default function ExpenseLedgerScreen({
             <MaterialCommunityIcons
               name="delete-outline"
               size={20}
-              color={colors.mutedGray}
+              color={color.inkMuted}
             />
           </Pressable>
         )}
@@ -229,9 +230,7 @@ export default function ExpenseLedgerScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t.screenTitles.expenses}</Text>
-      </View>
+      <ScreenHeader title={t.screenTitles.expenses} />
 
       <SectionList
         sections={sections}
@@ -253,7 +252,7 @@ export default function ExpenseLedgerScreen({
                 <MaterialCommunityIcons
                   name="chevron-left"
                   size={22}
-                  color={colors.darkNavy}
+                  color={color.ink}
                 />
               </Pressable>
               <Text style={styles.monthLabel}>
@@ -276,7 +275,7 @@ export default function ExpenseLedgerScreen({
                 <MaterialCommunityIcons
                   name="chevron-right"
                   size={22}
-                  color={nextMonthDisabled ? colors.mutedGray : colors.darkNavy}
+                  color={nextMonthDisabled ? color.inkMuted : color.ink}
                 />
               </Pressable>
             </View>
@@ -313,7 +312,7 @@ export default function ExpenseLedgerScreen({
                   value={amountText}
                   onChangeText={setAmountText}
                   placeholder={t.expenses.amountPlaceholder}
-                  placeholderTextColor={colors.darkNavyPlaceholder}
+                  placeholderTextColor={color.inkPlaceholder}
                   keyboardType="decimal-pad"
                 />
                 <Pressable
@@ -363,7 +362,7 @@ export default function ExpenseLedgerScreen({
                 value={noteText}
                 onChangeText={setNoteText}
                 placeholder={t.expenses.notePlaceholder}
-                placeholderTextColor={colors.darkNavyPlaceholder}
+                placeholderTextColor={color.inkPlaceholder}
                 maxLength={80}
               />
               <Text style={styles.addFieldHint}>{t.expenses.addHint}</Text>
@@ -396,17 +395,7 @@ export default function ExpenseLedgerScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.offWhite,
-    paddingHorizontal: 16,
-    paddingTop: 20,
-  },
-  header: {
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    backgroundColor: color.ground,
   },
   monthNav: {
     flexDirection: "row",
@@ -417,10 +406,10 @@ const styles = StyleSheet.create({
   monthArrow: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderRadius: 16,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -429,48 +418,46 @@ const styles = StyleSheet.create({
   },
   monthLabel: {
     fontSize: 16,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   totalCard: {
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
-    padding: 16,
-    marginBottom: 16,
+    paddingVertical: space.sm,
+    marginBottom: space.lg,
   },
   totalValue: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    ...text.display,
+    color: color.ink,
   },
   totalPending: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   totalCaption: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
     marginTop: 4,
+    fontFamily: fontFamily.regular,
   },
   addField: {
-    backgroundColor: colors.paleOrange,
-    borderRadius: 12,
+    backgroundColor: color.tint,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 12,
     marginBottom: 16,
     gap: 8,
   },
   addFieldTitle: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
   },
   addFieldHint: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   addAmountRow: {
     flexDirection: "row",
@@ -479,17 +466,18 @@ const styles = StyleSheet.create({
   },
   amountInput: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   addButton: {
-    backgroundColor: colors.vividOrange,
+    backgroundColor: color.accent,
     borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -501,42 +489,46 @@ const styles = StyleSheet.create({
   },
   addButtonText: {
     fontSize: 14,
-    fontWeight: "700",
-    color: colors.white,
+    fontFamily: fontFamily.bold,
+    color: color.onAccent,
   },
   noteInput: {
-    backgroundColor: colors.white,
+    backgroundColor: color.ground,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
-    color: colors.darkNavy,
+    fontSize: 16,
+    color: color.ink,
+    fontFamily: fontFamily.regular,
   },
   emptyMonth: {
     fontSize: 14,
-    color: colors.mutedGray,
+    color: color.inkMuted,
     textAlign: "center",
     paddingVertical: 24,
+    fontFamily: fontFamily.regular,
   },
   dayHeader: {
     fontSize: 13,
-    fontWeight: "700",
-    color: colors.mutedGray,
+    fontFamily: fontFamily.bold,
+    color: color.inkMuted,
     marginTop: 8,
     marginBottom: 6,
   },
   listContent: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
     paddingBottom: 100,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.white,
-    borderRadius: 12,
+    backgroundColor: color.ground,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
     padding: 12,
     marginBottom: 8,
     gap: 8,
@@ -546,8 +538,8 @@ const styles = StyleSheet.create({
   },
   rowName: {
     fontSize: 15,
-    fontWeight: "600",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.semibold,
+    color: color.ink,
   },
   rowMeta: {
     flexDirection: "row",
@@ -556,31 +548,32 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   rowStore: {
-    fontSize: 12,
-    color: colors.mutedGray,
+    fontSize: 13,
+    color: color.inkMuted,
+    fontFamily: fontFamily.regular,
   },
   sourceBadge: {
-    fontSize: 11,
-    fontWeight: "700",
+    fontSize: 13,
+    fontFamily: fontFamily.bold,
     overflow: "hidden",
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 6,
   },
   sourceBadgeEstimate: {
-    color: colors.vividOrange,
-    backgroundColor: colors.orangeSoftTint,
+    color: color.ink,
+    backgroundColor: color.tint,
   },
   sourceBadgeManual: {
-    color: colors.mutedGray,
-    backgroundColor: colors.offWhite,
+    color: color.inkMuted,
+    backgroundColor: color.ground,
     borderWidth: 1,
-    borderColor: colors.dividerGray,
+    borderColor: color.line,
   },
   rowAmount: {
     fontSize: 15,
-    fontWeight: "700",
-    color: colors.darkNavy,
+    fontFamily: fontFamily.bold,
+    color: color.ink,
   },
   deleteButton: {
     padding: 4,
