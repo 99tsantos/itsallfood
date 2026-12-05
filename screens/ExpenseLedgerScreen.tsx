@@ -343,6 +343,7 @@ export default function ExpenseLedgerScreen({
                 onCreate={(name) => void handleCreateIngredient(name)}
                 maxResults={5}
                 context="expense"
+                style={styles.inlineField}
               />
               <SupermarketCombobox
                 value={storeSearch}
@@ -356,6 +357,7 @@ export default function ExpenseLedgerScreen({
                   setStoreSearch(supermarket?.name ?? "");
                 }}
                 placeholder={t.expenses.storePlaceholder}
+                style={styles.inlineField}
               />
               <TextInput
                 style={styles.noteInput}
@@ -458,6 +460,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: color.inkMuted,
     fontFamily: fontFamily.regular,
+  },
+  // The add card spaces its fields with `gap`; drop the pickers' own margin.
+  inlineField: {
+    marginBottom: 0,
   },
   addAmountRow: {
     flexDirection: "row",

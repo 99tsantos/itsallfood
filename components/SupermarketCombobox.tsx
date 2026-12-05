@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { StyleProp, ViewStyle } from "react-native";
 
 import { createSupermarket, getSupermarkets } from "../apis/supermarkets";
 import type { Supermarket } from "../apis/types";
@@ -11,6 +12,7 @@ type SupermarketComboboxProps = {
   onSelect: (supermarket: Supermarket | null) => void;
   placeholder?: string;
   createLabel?: (name: string) => string;
+  style?: StyleProp<ViewStyle>;
 };
 
 export default function SupermarketCombobox({
@@ -20,6 +22,7 @@ export default function SupermarketCombobox({
   onSelect,
   placeholder,
   createLabel,
+  style,
 }: SupermarketComboboxProps) {
   const [supermarkets, setSupermarkets] = useState<Supermarket[]>([]);
 
@@ -57,6 +60,7 @@ export default function SupermarketCombobox({
       placeholder={placeholder}
       createLabel={createLabel}
       excludeIds={[]}
+      style={style}
     />
   );
 }

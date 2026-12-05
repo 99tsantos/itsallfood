@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ViewStyle,
+} from "react-native";
 
 import type { Ingredient } from "../apis/ingredients";
 import type { IngredientStatus } from "../apis/types";
@@ -27,6 +35,7 @@ type IngredientTypeaheadProps = {
   excludeIds?: string[];
   statusMap?: IngredientStatusMap;
   context?: TypeaheadContext;
+  style?: StyleProp<ViewStyle>;
 };
 
 export default function IngredientTypeahead({
@@ -41,6 +50,7 @@ export default function IngredientTypeahead({
   excludeIds = [],
   statusMap = {},
   context = "pantry",
+  style,
 }: IngredientTypeaheadProps) {
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const lastCreatedNameRef = useRef<string | null>(null);
@@ -101,7 +111,7 @@ export default function IngredientTypeahead({
   };
 
   return (
-    <View style={styles.searchCard}>
+    <View style={[styles.searchCard, style]}>
       <TextInput
         value={value}
         onChangeText={onChangeText}
