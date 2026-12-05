@@ -466,6 +466,9 @@ const styles = StyleSheet.create({
   },
   amountInput: {
     flex: 1,
+    // RN-web inputs have an intrinsic min width; without this the row
+    // overflows and pushes the Add button out of the card on narrow screens.
+    minWidth: 0,
     backgroundColor: color.ground,
     borderRadius: 10,
     borderWidth: size.border,
