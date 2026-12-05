@@ -2,7 +2,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { BaseIngredient } from "../apis/types";
 import type { TranslationDictionary } from "../i18n";
-import { color, fontFamily, radius } from "../theme/tokens";
+import { color, radius, text } from "../theme/tokens";
 import { ingredientCardBaseStyle } from "./ingredientCardStyles";
 
 export type IngredientCardData = BaseIngredient & {
@@ -79,18 +79,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     zIndex: 1,
   },
+  // Fixed line heights keep a 2-line name + category (2×19 + 16 = 54px)
+  // inside the card's 56px of content space, so the centred block has equal
+  // space above and below instead of overflowing onto the bottom border.
   name: {
+    ...text.cardTitle,
     color: color.ink,
-    fontSize: 16,
-    fontFamily: fontFamily.semibold,
-    marginBottom: 4,
     flexShrink: 1,
     overflow: "hidden",
   },
   category: {
+    ...text.cardMeta,
     color: color.inkMuted,
-    fontSize: 13,
-    fontFamily: fontFamily.regular,
     flexShrink: 1,
     overflow: "hidden",
   },
