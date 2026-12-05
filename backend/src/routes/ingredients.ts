@@ -265,7 +265,6 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     const existingIngredient = await prisma.ingredient.findFirst({
       where: { id, userId: request.userId },
-      include: { prices: true },
     });
     if (!existingIngredient) {
       return reply.code(404).send({ error: "Ingredient not found" });

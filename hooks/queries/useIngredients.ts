@@ -126,7 +126,12 @@ export function useLogPrice() {
       observation: PriceObservationInput;
     }) => logPrice(ingredientId, observation),
     onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
+      // Only this ingredient's caches: the catalog list carries no prices,
+      // and a prefix invalidation would refetch every cached detail too.
+      void queryClient.invalidateQueries({
+        queryKey: ingredientKeys.detail(variables.ingredientId),
+        exact: true,
+      });
       void queryClient.invalidateQueries({
         queryKey: ingredientKeys.prices(variables.ingredientId),
       });
