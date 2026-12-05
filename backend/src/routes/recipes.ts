@@ -9,7 +9,6 @@ import {
   unitSchema,
 } from "../lib/entryValidation.js";
 import { prisma } from "../lib/prisma.js";
-import { isKnownUnit } from "../lib/units.js";
 
 const createRecipeIngredientSchema = z
   .object({
@@ -84,12 +83,7 @@ const recipeInclude = {
   cookLogs: { orderBy: { cookedAt: Prisma.SortOrder.desc }, take: 1 },
 };
 
-type RecipeIngredientInput = {
-  ingredientId?: string;
-  quantity?: number | null;
-  unit?: string | null;
-  note?: string | null;
-};
+type RecipeIngredientInput = z.infer<typeof recipeIngredientInputSchema>;
 
 type NormalizedRecipeIngredient = {
   ingredientId: string;
@@ -98,69 +92,40 @@ type NormalizedRecipeIngredient = {
   note: string | null;
 };
 
+// Shape checks (quantity > 0, known unit, unit requires quantity) already ran
+// in recipeIngredientInputSchema; this only adds what Zod can't see:
+// duplicates within the recipe and ownership, checked in one query.
 const validateRecipeIngredientInputs = async (
-  ingredients: unknown,
+  ingredients: RecipeIngredientInput[],
   userId: string,
 ): Promise<
   | { valid: false; error: string }
   | { valid: true; value: NormalizedRecipeIngredient[] }
 > => {
-  if (!Array.isArray(ingredients)) {
-    return { valid: false, error: "ingredients must be an array" };
+  const ids = ingredients.map((input) => input.ingredientId);
+  if (new Set(ids).size !== ids.length) {
+    return { valid: false, error: "duplicate ingredient in recipe" };
   }
 
-  const seenIngredientIds = new Set<string>();
-  const normalized: NormalizedRecipeIngredient[] = [];
-
-  for (const item of ingredients) {
-    const input = item as RecipeIngredientInput;
-    const ingredientId = input?.ingredientId;
-    const quantity = input?.quantity ?? null;
-    const unit = input?.unit ?? null;
-    const note = normalizeNote(input?.note) ?? null;
-
-    if (!ingredientId) {
-      return { valid: false, error: "ingredientId is required" };
-    }
-
-    if (quantity !== null) {
-      if (
-        typeof quantity !== "number" ||
-        !Number.isFinite(quantity) ||
-        quantity <= 0
-      ) {
-        return {
-          valid: false,
-          error: "quantity must be a number greater than 0",
-        };
-      }
-    }
-
-    if (unit !== null) {
-      if (!isKnownUnit(unit)) {
-        return { valid: false, error: "invalid unit" };
-      }
-      if (quantity === null) {
-        return { valid: false, error: "unit requires quantity" };
-      }
-    }
-
-    if (seenIngredientIds.has(ingredientId)) {
-      return { valid: false, error: "duplicate ingredient in recipe" };
-    }
-    seenIngredientIds.add(ingredientId);
-
-    const ingredient = await prisma.ingredient.findFirst({
-      where: { id: ingredientId, userId },
+  if (ids.length > 0) {
+    const owned = await prisma.ingredient.findMany({
+      where: { id: { in: ids }, userId },
+      select: { id: true },
     });
-    if (!ingredient) {
+    if (owned.length !== ids.length) {
       return { valid: false, error: "ingredient not found" };
     }
-
-    normalized.push({ ingredientId, quantity, unit, note });
   }
 
-  return { valid: true, value: normalized };
+  return {
+    valid: true,
+    value: ingredients.map((input) => ({
+      ingredientId: input.ingredientId,
+      quantity: input.quantity ?? null,
+      unit: input.unit ?? null,
+      note: normalizeNote(input.note) ?? null,
+    })),
+  };
 };
 
 export async function recipesRoutes(server: FastifyInstance) {
