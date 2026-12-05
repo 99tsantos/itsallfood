@@ -3,11 +3,16 @@
 // so ownership, validation and shaping stay in one place.
 //
 // Both routes sit behind the global auth hook (request.userId is always set
-// here) and a per-user import limiter as preHandler — never per-IP.
+// here) and a per-user import limiter as preHandler — never per-IP. Paste
+// and URL have separate budgets: only the URL route fetches remote pages.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { checkImportLimit } from "../lib/importRateLimit.js";
+import {
+  type ImportLimiter,
+  pasteImportLimit,
+  urlImportLimit,
+} from "../lib/importRateLimit.js";
 import { extractRecipeDraftFromHtml } from "../lib/recipeFeeders.js";
 import {
   type FetchedPage,
@@ -24,25 +29,25 @@ const importUrlSchema = z.object({
   url: z.string().trim().url().max(2000),
 });
 
-// Per-user budget: ~1 per 30s, 20 per day. Keyed by userId because the global
-// auth hook has already run (onRequest) by the time preHandlers execute.
-const requireImportBudget = async (
-  request: FastifyRequest,
-  reply: FastifyReply,
-) => {
-  const check = checkImportLimit(request.userId, Date.now());
-  if (!check.allowed) {
-    return reply
-      .code(429)
-      .header("retry-after", String(check.retryAfterSeconds))
-      .send({ error: "Too many requests" });
-  }
-};
+// Per-user budget, one limiter per route (see importRateLimit.ts). Keyed by
+// userId because the global auth hook has already run (onRequest) by the
+// time preHandlers execute.
+const requireBudget =
+  (limiter: ImportLimiter) =>
+  async (request: FastifyRequest, reply: FastifyReply) => {
+    const check = limiter(request.userId, Date.now());
+    if (!check.allowed) {
+      return reply
+        .code(429)
+        .header("retry-after", String(check.retryAfterSeconds))
+        .send({ error: "Too many requests" });
+    }
+  };
 
 export async function importRecipesRoutes(server: FastifyInstance) {
   server.post(
     "/recipes/import/parse",
-    { preHandler: requireImportBudget },
+    { preHandler: requireBudget(pasteImportLimit) },
     async (request, reply) => {
       const { text } = parseRecipeSchema.parse(request.body ?? {});
 
@@ -57,7 +62,7 @@ export async function importRecipesRoutes(server: FastifyInstance) {
 
   server.post(
     "/recipes/import/url",
-    { preHandler: requireImportBudget },
+    { preHandler: requireBudget(urlImportLimit) },
     async (request, reply) => {
       const { url } = importUrlSchema.parse(request.body ?? {});
 
