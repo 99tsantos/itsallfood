@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type ViewStyle,
+} from "react-native";
 
 import { normalizeName } from "../lib/normalizeName";
 import { color, fontFamily, radius, size } from "../theme/tokens";
@@ -22,6 +30,7 @@ type SearchComboboxWithCreateProps<T extends ComboboxItem> = {
   maxResults?: number;
   disabled?: boolean;
   excludeIds?: string[];
+  style?: StyleProp<ViewStyle>;
 };
 
 export default function SearchComboboxWithCreate<T extends ComboboxItem>({
@@ -37,6 +46,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
   maxResults = 10,
   disabled = false,
   excludeIds = [],
+  style,
 }: SearchComboboxWithCreateProps<T>) {
   const [creating, setCreating] = useState(false);
 
@@ -89,7 +99,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
 
   if (!normalizedQuery) {
     return (
-      <View style={styles.searchCard}>
+      <View style={[styles.searchCard, style]}>
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -105,7 +115,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
   }
 
   return (
-    <View style={styles.searchCard}>
+    <View style={[styles.searchCard, style]}>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -175,13 +185,9 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
 }
 
 const styles = StyleSheet.create({
+  // Bare input like IngredientTypeahead, so every picker reads the same.
   searchCard: {
-    backgroundColor: color.ground,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: color.line,
-    padding: 12,
-    marginBottom: 18,
+    marginBottom: 20,
   },
   searchInput: {
     backgroundColor: color.ground,

@@ -343,6 +343,7 @@ export default function ExpenseLedgerScreen({
                 onCreate={(name) => void handleCreateIngredient(name)}
                 maxResults={5}
                 context="expense"
+                style={styles.inlineField}
               />
               <SupermarketCombobox
                 value={storeSearch}
@@ -356,6 +357,7 @@ export default function ExpenseLedgerScreen({
                   setStoreSearch(supermarket?.name ?? "");
                 }}
                 placeholder={t.expenses.storePlaceholder}
+                style={styles.inlineField}
               />
               <TextInput
                 style={styles.noteInput}
@@ -459,6 +461,10 @@ const styles = StyleSheet.create({
     color: color.inkMuted,
     fontFamily: fontFamily.regular,
   },
+  // The add card spaces its fields with `gap`; drop the pickers' own margin.
+  inlineField: {
+    marginBottom: 0,
+  },
   addAmountRow: {
     flexDirection: "row",
     gap: 8,
@@ -466,6 +472,9 @@ const styles = StyleSheet.create({
   },
   amountInput: {
     flex: 1,
+    // RN-web inputs have an intrinsic min width; without this the row
+    // overflows and pushes the Add button out of the card on narrow screens.
+    minWidth: 0,
     backgroundColor: color.ground,
     borderRadius: 10,
     borderWidth: size.border,
