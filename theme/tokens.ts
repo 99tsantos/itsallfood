@@ -175,7 +175,8 @@ export const sticker = {
   radius: radius.xs,
 } as const;
 
-/** The one motion: a row being ticked. No looping animation anywhere. */
+/** Short, one-shot motion only: a row being ticked, a sheet rising. No looping animation anywhere. */
 export const motion = {
   fast: 150,
+  sheet: 250,
 } as const;

@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 
-import { createSupermarket, getSupermarkets } from "../apis/supermarkets";
 import type { Supermarket } from "../apis/types";
+import {
+  useCreateSupermarket,
+  useSupermarketsQuery,
+} from "../hooks/queries/useSupermarkets";
+import { getActiveTranslations } from "../i18n";
+import { showApiError } from "../lib/toast";
 import SearchComboboxWithCreate from "./SearchComboboxWithCreate";
 
 type SupermarketComboboxProps = {
@@ -24,24 +29,22 @@ export default function SupermarketCombobox({
   createLabel,
   style,
 }: SupermarketComboboxProps) {
-  const [supermarkets, setSupermarkets] = useState<Supermarket[]>([]);
+  // Shared cache: a store created here shows up in every other picker and
+  // in Settings without a reload.
+  const { data: supermarkets = [], error } = useSupermarketsQuery();
+  const createSupermarketMutation = useCreateSupermarket();
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        setSupermarkets(await getSupermarkets());
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    void load();
-  }, []);
+    if (error) {
+      showApiError(error, getActiveTranslations().common.errors.requestFailed);
+    }
+  }, [error]);
 
+  // Errors are caught and shown by SearchComboboxWithCreate.
   const handleCreate = async (name: string) => {
-    const created = await createSupermarket({ name: name.trim() });
-    setSupermarkets((current) =>
-      [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
-    );
+    const created = await createSupermarketMutation.mutateAsync({
+      name: name.trim(),
+    });
     onSelect(created);
   };
 

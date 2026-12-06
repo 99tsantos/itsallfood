@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -34,7 +35,18 @@ export default function SignInScreen({ t }: SignInScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
   const isSignUp = mode === "sign-up";
+
+  // When the keyboard opens, scroll to the bottom so the submit button sits
+  // just above it instead of behind it.
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidShow", () => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => subscription.remove();
+  }, []);
 
   const handleSubmit = async () => {
     if (submitting) {
@@ -87,9 +99,12 @@ export default function SignInScreen({ t }: SignInScreenProps) {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      // Android draws edge-to-edge, so the window no longer resizes for the
+      // keyboard; padding is needed on both platforms.
+      behavior="padding"
     >
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >

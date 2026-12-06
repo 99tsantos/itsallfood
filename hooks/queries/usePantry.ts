@@ -4,6 +4,7 @@ import {
   createPantryEntry,
   deletePantryEntry,
   getPantry,
+  type PantryEntry,
   updatePantryEntry,
 } from "../../apis/pantry";
 
@@ -38,7 +39,14 @@ export function useUpdatePantryEntry() {
       id: string;
       payload: Parameters<typeof updatePantryEntry>[1];
     }) => updatePantryEntry(id, payload),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      // Write the result in right away, so the next stepper tap reads the
+      // new amount instead of the pre-refetch one.
+      queryClient.setQueryData<PantryEntry[]>(pantryKeys.all, (current) =>
+        current?.map((entry) =>
+          entry.id === updated.id ? { ...entry, ...updated } : entry,
+        ),
+      );
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
     },
   });
@@ -48,7 +56,10 @@ export function useDeletePantryEntry() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deletePantryEntry,
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      queryClient.setQueryData<PantryEntry[]>(pantryKeys.all, (current) =>
+        current?.filter((entry) => entry.id !== id),
+      );
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
     },
   });

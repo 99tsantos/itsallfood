@@ -40,11 +40,13 @@ export default function EntryAmountEditor({
     parsedQuantity !== null &&
     Number.isFinite(parsedQuantity) &&
     parsedQuantity > 0;
-  const canSave = saving ? false : !tracked ? true : quantityValid;
+  // The quantity is optional: clearing it saves the row with no amount.
+  const clearsAmount = !tracked || parsedQuantity === null;
+  const canSave = saving ? false : clearsAmount || quantityValid;
 
   const handleSave = () => {
     if (!canSave) return;
-    if (!tracked) {
+    if (clearsAmount) {
       onSave({ quantity: null, unit: null, note: note.trim() || null });
       return;
     }

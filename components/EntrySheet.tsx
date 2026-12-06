@@ -1,6 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -11,6 +12,7 @@ import {
   View,
 } from "react-native";
 
+import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import { color, radius, size, space, text } from "../theme/tokens";
 
 export type EntrySheetAction = {
@@ -30,6 +32,8 @@ type EntrySheetProps = {
   actions: EntrySheetAction[];
   /** An open editor replaces the action list. */
   children?: ReactNode;
+  /** Change it when the content swaps, to slide the sheet in again. */
+  contentKey?: string | null;
 };
 
 /**
@@ -44,12 +48,15 @@ export default function EntrySheet({
   closeLabel,
   actions,
   children,
+  contentKey,
 }: EntrySheetProps) {
+  const slideIn = useSheetSlideIn(visible, contentKey);
+
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
     >
       <View style={styles.container}>
@@ -63,7 +70,7 @@ export default function EntrySheet({
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={styles.sheetWrapper}
         >
-          <View style={styles.sheet}>
+          <Animated.View style={[styles.sheet, slideIn]}>
             <View style={styles.header}>
               <View style={styles.headerText}>
                 <Text style={styles.title} accessibilityRole="header">
@@ -116,7 +123,7 @@ export default function EntrySheet({
                 ))}
               </View>
             )}
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
       </View>
     </Modal>

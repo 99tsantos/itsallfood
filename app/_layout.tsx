@@ -11,6 +11,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 import {
@@ -96,7 +97,9 @@ export default function RootLayout() {
 
     void loadSession();
 
-    const unsubscribe = subscribeToAuth((event, nextSession) => {
+    // Whose data the query cache holds; undefined until the first event.
+    let cachedUserId: string | null | undefined;
+    const unsubscribe = subscribeToAuth((_event, nextSession) => {
       if (!active) {
         return;
       }
@@ -104,9 +107,14 @@ export default function RootLayout() {
       setSession(nextSession);
       setSessionReady(true);
 
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+      // Clear cached data only when the user actually changes. Supabase
+      // re-fires SIGNED_IN whenever a web tab becomes visible again, and a
+      // clear there would blank every screen and refetch everything.
+      const nextUserId = nextSession?.user.id ?? null;
+      if (nextUserId !== cachedUserId) {
         queryClient.clear();
       }
+      cachedUserId = nextUserId;
     });
 
     setAccessTokenGetter(
@@ -148,15 +156,19 @@ export default function RootLayout() {
           userEmail: session?.user.email ?? null,
         }}
       >
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={!!session}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(tabs)" />
-          </Stack.Protected>
-          <Stack.Protected guard={!session}>
-            <Stack.Screen name="sign-in" />
-          </Stack.Protected>
-        </Stack>
+        {/* Keeps every screen clear of the status bar and the system
+            navigation bar (Android draws edge-to-edge). */}
+        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={!!session}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(tabs)" />
+            </Stack.Protected>
+            <Stack.Protected guard={!session}>
+              <Stack.Screen name="sign-in" />
+            </Stack.Protected>
+          </Stack>
+        </SafeAreaView>
         <Toast />
       </AppLanguageContext.Provider>
     </QueryClientProvider>
@@ -164,6 +176,10 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: color.ground,
+  },
   loading: {
     flex: 1,
     alignItems: "center",

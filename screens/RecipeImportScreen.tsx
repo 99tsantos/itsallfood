@@ -32,6 +32,7 @@ import {
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
+import { goBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError, showError } from "../lib/toast";
 import { isKnownUnit } from "../lib/units";
@@ -285,7 +286,7 @@ export default function RecipeImportScreen({ t }: Props) {
           };
         }),
       });
-      router.replace("/recipes");
+      goBackOr(router, "/recipes");
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     }
@@ -348,13 +349,7 @@ export default function RecipeImportScreen({ t }: Props) {
 
           <View style={styles.inputButtons}>
             <Pressable
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace("/recipes");
-                }
-              }}
+              onPress={() => goBackOr(router, "/recipes")}
               style={[styles.inputButton, styles.cancelButton]}
             >
               <Text style={styles.cancelButtonText}>{t.common.close}</Text>
@@ -425,7 +420,7 @@ export default function RecipeImportScreen({ t }: Props) {
 
           <View style={styles.row}>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.prepTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.prepTime}</Text>
               <TextInput
                 style={styles.input}
                 value={prepTimeMin}
@@ -434,7 +429,7 @@ export default function RecipeImportScreen({ t }: Props) {
               />
             </View>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.cookTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.cookTime}</Text>
               <TextInput
                 style={styles.input}
                 value={cookTimeMin}

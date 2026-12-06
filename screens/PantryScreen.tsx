@@ -37,7 +37,7 @@ import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import type { TranslationDictionary } from "../i18n";
 import { showSuccess } from "../lib/toast";
-import { formatEntryQuantity } from "../lib/units";
+import { formatEntryQuantity, quantityStep } from "../lib/units";
 import { color, radius, size, space, text } from "../theme/tokens";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
@@ -150,10 +150,22 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
     }
   };
 
-  const handleAdjustQuantity = async (entry: PantryEntry, delta: number) => {
-    if (entry.quantity == null) return;
+  // One stepper request per row at a time: a tap made while the last one is
+  // in flight would compute from the old amount and be lost.
+  const [steppingIds, setSteppingIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+
+  const handleAdjustQuantity = async (
+    entry: PantryEntry,
+    direction: 1 | -1,
+  ) => {
+    if (entry.quantity == null || steppingIds.has(entry.id)) return;
+    setSteppingIds((current) => new Set(current).add(entry.id));
+    const delta = direction * quantityStep(entry.unit);
     try {
-      const nextQuantity = entry.quantity + delta;
+      // Rounded so 0.5 kg steps don't drift into float noise.
+      const nextQuantity = Math.round((entry.quantity + delta) * 1000) / 1000;
 
       if (nextQuantity <= 0) {
         await deletePantryEntryMutation.mutateAsync(entry.id);
@@ -172,6 +184,12 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
       }
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
+    } finally {
+      setSteppingIds((current) => {
+        const next = new Set(current);
+        next.delete(entry.id);
+        return next;
+      });
     }
   };
 
@@ -323,6 +341,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                     <View style={styles.stepper}>
                       <Pressable
                         onPress={() => handleAdjustQuantity(entry, -1)}
+                        disabled={steppingIds.has(entry.id)}
                         accessibilityRole="button"
                         accessibilityLabel={`− ${name}`}
                         style={styles.stepperButton}
@@ -344,6 +363,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                       </Pressable>
                       <Pressable
                         onPress={() => handleAdjustQuantity(entry, 1)}
+                        disabled={steppingIds.has(entry.id)}
                         accessibilityRole="button"
                         accessibilityLabel={`+ ${name}`}
                         style={styles.stepperButton}

@@ -29,6 +29,15 @@ type FeederData = {
 
 // ---- shared field parsing --------------------------------------------------
 
+// Same caps as createRecipeSchema: a value past them is a misparse (a yield
+// of "500 g" is not 500 servings), so it is dropped rather than failing the
+// confirm with a 400.
+const MAX_MINUTES = 7 * 24 * 60;
+const MAX_SERVINGS = 100;
+
+const withinCap = (value: number | null, max: number): number | null =>
+  value != null && value > 0 && value <= max ? value : null;
+
 // ISO-8601 duration ("PT1H30M") or bare minutes -> minutes.
 const durationToMinutes = (value: unknown): number | null => {
   if (typeof value !== "string") return null;
@@ -37,20 +46,22 @@ const durationToMinutes = (value: unknown): number | null => {
   if (iso) {
     const total = Number(iso[1] ?? 0) * 60 + Number(iso[2] ?? 0);
     const withSeconds = Math.round(total + Number(iso[3] ?? 0));
-    return withSeconds > 0 ? withSeconds : null;
+    return withSeconds > 0 ? withinCap(withSeconds, MAX_MINUTES) : null;
   }
   const plainMinutes = /^(\d+)$/.exec(trimmed);
-  return plainMinutes ? Number(plainMinutes[1]) || null : null;
+  return plainMinutes
+    ? withinCap(Number(plainMinutes[1]) || null, MAX_MINUTES)
+    : null;
 };
 
 // recipeYield: "4 servings" | "Serves 4" | "4" -> 4.
 const yieldToServings = (value: unknown): number | null => {
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {
-    return Math.round(value);
+    return withinCap(Math.round(value), MAX_SERVINGS);
   }
   if (typeof value !== "string") return null;
   const match = /\d+/.exec(value);
-  return match ? Number(match[0]) || null : null;
+  return match ? withinCap(Number(match[0]) || null, MAX_SERVINGS) : null;
 };
 
 const asCleanLine = (value: string): string =>
