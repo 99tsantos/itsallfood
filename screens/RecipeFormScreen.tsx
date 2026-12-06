@@ -322,6 +322,12 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     }
   };
 
+  const handleSelectCategory = (id: string | null) => {
+    setCategoryId(id ?? undefined);
+    setNewCategoryName("");
+    setShowCategoryModal(false);
+  };
+
   const handleCreateCategory = async () => {
     if (!newCategoryName.trim()) return;
     try {
@@ -641,14 +647,47 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         <View style={styles.modalOverlay}>
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>{t.recipes.category}</Text>
+            {/* Pick an existing recipe category or none; create below. */}
+            <ScrollView
+              style={styles.categoryList}
+              keyboardShouldPersistTaps="handled"
+            >
+              {[{ id: null, name: t.common.uncategorized }, ...categories].map(
+                (option) => {
+                  const selected = (categoryId ?? null) === option.id;
+                  return (
+                    <Pressable
+                      key={option.id ?? "none"}
+                      onPress={() => handleSelectCategory(option.id)}
+                      style={[
+                        styles.categoryOption,
+                        selected && styles.categoryOptionSelected,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                    >
+                      <Text style={styles.categoryInputText}>
+                        {option.name}
+                      </Text>
+                      {selected ? (
+                        <MaterialIcons
+                          name="check"
+                          size={20}
+                          color={color.ink}
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                },
+              )}
+            </ScrollView>
             <TextInput
               style={styles.input}
               value={newCategoryName}
               onChangeText={setNewCategoryName}
-              placeholder="New category name..."
+              placeholder={t.recipes.newCategoryPlaceholder}
               placeholderTextColor={color.inkPlaceholder}
               autoCapitalize="words"
-              autoFocus
             />
             <View style={styles.modalButtons}>
               <Pressable
@@ -778,6 +817,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: color.inkMuted,
     fontFamily: fontFamily.regular,
+  },
+  categoryList: {
+    maxHeight: 240,
+  },
+  categoryOption: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  categoryOptionSelected: {
+    backgroundColor: color.tint,
   },
   stepsSection: {
     gap: 12,

@@ -215,6 +215,7 @@ export const pt: Dictionary = {
     cookTime: "Tempo de cozedura",
     totalTime: "Tempo total",
     category: "Categoria",
+    newCategoryPlaceholder: "Nome da nova categoria...",
     steps: "Passos",
     addStep: "Adicionar passo",
     stepPlaceholder: "Instruções do passo...",

@@ -209,6 +209,7 @@ export const en = {
     cookTime: "Cook time",
     totalTime: "Total time",
     category: "Category",
+    newCategoryPlaceholder: "New category name...",
     steps: "Steps",
     addStep: "Add step",
     stepPlaceholder: "Step instructions...",
