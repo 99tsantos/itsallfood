@@ -52,7 +52,7 @@ const prismaErrorCode = (error: unknown): string | null => {
   return null;
 };
 
-server.setErrorHandler((error, _request, reply) => {
+server.setErrorHandler((error, request, reply) => {
   if (error instanceof z.ZodError) {
     return reply.code(400).send({
       error: "Invalid request",
@@ -82,7 +82,20 @@ server.setErrorHandler((error, _request, reply) => {
     return reply.code(429).send({ error: "Too many requests" });
   }
 
-  throw error;
+  // Anything unexpected (Prisma, a bug): log the details, never send them.
+  // Raw messages can carry queries, table names and values.
+  const status =
+    typeof statusCode === "number" && statusCode >= 400 ? statusCode : 500;
+  if (status >= 500) {
+    request.log.error({ err: error }, "Unhandled error");
+    return reply.code(status).send({ error: "Internal server error" });
+  }
+
+  // Fastify's own 4xx errors (malformed JSON, body too large, CORS): their
+  // messages are written for clients.
+  return reply.code(status).send({
+    error: error instanceof Error ? error.message : "Bad request",
+  });
 });
 
 await server.register(helmet);
@@ -138,7 +151,11 @@ await server.register(cors, {
       return;
     }
 
-    cb(new Error("Not allowed by CORS"), false);
+    // 403, not the 500 a bare Error would become.
+    cb(
+      Object.assign(new Error("Not allowed by CORS"), { statusCode: 403 }),
+      false,
+    );
   },
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Accept"],
