@@ -52,7 +52,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const deleteRecipeMutation = useDeleteRecipe();
   const logCookMutation = useLogCook();
   const [deleting, setDeleting] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  // Remembers which URL failed, so a fixed image URL (after an edit) shows.
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [missingModalOpen, setMissingModalOpen] = useState(false);
 
   const ingredientStatusMap = useIngredientStatusMap(
@@ -146,11 +147,11 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         </View>
         {/* Hero Image */}
         <View style={styles.hero}>
-          {recipe.imageUrl && !imageError ? (
+          {recipe.imageUrl && recipe.imageUrl !== failedImageUrl ? (
             <Image
               source={{ uri: recipe.imageUrl }}
               style={styles.heroImage}
-              onError={() => setImageError(true)}
+              onError={() => setFailedImageUrl(recipe.imageUrl ?? null)}
               resizeMode="cover"
             />
           ) : (
