@@ -31,7 +31,10 @@ export type IngredientStats = {
   ingredientId: string;
   /** Distinct finished trips that included the ingredient. */
   boughtCount: number;
-  lastBoughtAt: string;
+  /** Null when never bought on a finished list. */
+  lastBoughtAt: string | null;
+  /** Newest logged price, any store. */
+  lastPrice: { priceMinor: number; currency: string } | null;
 };
 
 export type PriceObservationInput = {

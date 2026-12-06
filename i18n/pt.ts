@@ -30,6 +30,8 @@ export const pt: Dictionary = {
     addToList: "Adicionar à lista",
     addToPantry: "Adicionar à despensa",
     addedToPantry: "Adicionado à despensa",
+    // Provisional row marker (Q8): keep or drop after living with it.
+    inPantryQty: "Na dispensa: {qty}",
   },
   settings: {
     title: "Definições",

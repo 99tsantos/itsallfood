@@ -28,6 +28,7 @@ import {
   useLogPrice,
   useUpdateIngredient,
 } from "../hooks/queries/useIngredients";
+import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useAppCurrency } from "../hooks/useAppCurrency";
 import { useProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
@@ -37,7 +38,7 @@ import {
   // getDraftPriceError,
   normalizeIngredientPayload,
 } from "../lib/ingredientForm";
-import { majorFromMinor } from "../lib/money";
+import { formatMoney, majorFromMinor } from "../lib/money";
 import {
   canCreateProduct,
   groupProducts,
@@ -45,6 +46,7 @@ import {
   type ProductSort,
 } from "../lib/productGroups";
 import { showApiError, showError, showSuccess } from "../lib/toast";
+import { formatEntryQuantity } from "../lib/units";
 import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
 
 type IngredientSheetMode = "create" | "edit" | "details";
@@ -81,6 +83,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     refetch,
   } = useIngredientsQuery();
   const { data: stats = [] } = useIngredientStatsQuery();
+  const { data: pantry = [] } = usePantryQuery();
   const createIngredientMutation = useCreateIngredient();
   const updateIngredientMutation = useUpdateIngredient();
   const logPriceMutation = useLogPrice();
@@ -209,6 +212,47 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       }),
     [ingredients, query, sort, stats, t],
   );
+
+  // Provisional row markers (TODO Q8): staple, what is in the pantry (several
+  // rows joined) and the newest logged price. Revert this block to drop them.
+  const markersById = useMemo(() => {
+    const pantryById = new Map<string, string[]>();
+    for (const entry of pantry) {
+      const qty = formatEntryQuantity(entry.quantity, entry.unit, {
+        qb: t.units.qb,
+        times: t.units.times,
+      });
+      pantryById.set(entry.ingredientId, [
+        ...(pantryById.get(entry.ingredientId) ?? []),
+        qty,
+      ]);
+    }
+    const priceById = new Map(
+      stats.map((row) => [row.ingredientId, row.lastPrice]),
+    );
+    const markers = new Map<
+      string,
+      { meta: string | null; price: string | null }
+    >();
+    for (const ingredient of ingredients) {
+      const parts: string[] = [];
+      if (ingredient.isStaple) parts.push(t.pantry.staple);
+      const inPantry = pantryById.get(ingredient.id);
+      if (inPantry) {
+        parts.push(
+          t.products.inPantryQty.replace("{qty}", inPantry.join(" + ")),
+        );
+      }
+      const lastPrice = priceById.get(ingredient.id);
+      markers.set(ingredient.id, {
+        meta: parts.length > 0 ? parts.join(" · ") : null,
+        price: lastPrice
+          ? formatMoney(lastPrice.priceMinor, lastPrice.currency)
+          : null,
+      });
+    }
+    return markers;
+  }, [ingredients, pantry, stats, t]);
   // A search opens every group with a hit without touching `collapsed`, so
   // clearing the search restores what the user had collapsed.
   const sections = groups.map((group) => ({
@@ -321,15 +365,24 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
               />
             </Pressable>
           )}
-          renderItem={({ item }) => (
-            <View style={styles.row}>
-              <InventoryEntryRow
-                name={item.name}
-                onPress={() => handleOpenIngredientDetails(item)}
-                actionsLabel={item.name}
-              />
-            </View>
-          )}
+          renderItem={({ item }) => {
+            const markers = markersById.get(item.id);
+            return (
+              <View style={styles.row}>
+                <InventoryEntryRow
+                  name={item.name}
+                  meta={markers?.meta}
+                  trailing={
+                    markers?.price ? (
+                      <Text style={styles.lastPrice}>{markers.price}</Text>
+                    ) : null
+                  }
+                  onPress={() => handleOpenIngredientDetails(item)}
+                  actionsLabel={item.name}
+                />
+              </View>
+            );
+          }}
         />
       )}
 
@@ -461,6 +514,10 @@ const styles = StyleSheet.create({
     ...text.heading,
     color: color.ink,
     flexShrink: 1,
+  },
+  lastPrice: {
+    ...text.label,
+    color: color.ink,
   },
   row: {
     borderBottomWidth: size.hairline,

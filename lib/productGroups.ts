@@ -50,10 +50,13 @@ export function groupProducts(
         return (sb?.boughtCount ?? 0) - (sa?.boughtCount ?? 0) || byName(a, b);
       case "recent":
         return time(b.createdAt) - time(a.createdAt) || byName(a, b);
-      case "lastBought":
-        // Bought longest ago first; never-bought products go to the end.
-        if (!sa || !sb) return (sa ? -1 : 0) + (sb ? 1 : 0) || byName(a, b);
-        return time(sa.lastBoughtAt) - time(sb.lastBoughtAt) || byName(a, b);
+      case "lastBought": // Bought longest ago first; never-bought products go to the end.
+        {
+          const la = sa?.lastBoughtAt;
+          const lb = sb?.lastBoughtAt;
+          if (!la || !lb) return (la ? -1 : 0) + (lb ? 1 : 0) || byName(a, b);
+          return time(la) - time(lb) || byName(a, b);
+        }
       default:
         return byName(a, b);
     }

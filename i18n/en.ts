@@ -28,6 +28,8 @@ export const en = {
     addToList: "Add to list",
     addToPantry: "Add to pantry",
     addedToPantry: "Added to pantry",
+    // Provisional row marker (Q8): keep or drop after living with it.
+    inPantryQty: "In pantry: {qty}",
   },
   settings: {
     title: "Settings",

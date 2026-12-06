@@ -135,6 +135,17 @@ export const getCurrentPricesForIngredients = (
     });
 };
 
+// Newest observation per ingredient for one user (the Products list marker).
+// The newest observation is always the current price of its own group, so
+// this agrees with the rule above.
+export const getLatestPricePerIngredient = (db: Db, userId: string) =>
+  db.ingredientPrice.findMany({
+    where: { ingredient: { userId } },
+    orderBy: [{ ingredientId: "asc" }, { observedAt: "desc" }],
+    distinct: ["ingredientId"],
+    select: { ingredientId: true, priceMinor: true, currency: true },
+  });
+
 // "Current price" for one ingredient: same rule as above, single-id wrapper.
 export const getCurrentPricesForIngredient = (db: Db, ingredientId: string) =>
   getCurrentPricesForIngredients(db, [ingredientId]);

@@ -5,6 +5,7 @@ import { unitSchema } from "../lib/entryValidation.js";
 import { normalizeName } from "../lib/normalizeName.js";
 import {
   getCurrentPricesForIngredient,
+  getLatestPricePerIngredient,
   logPriceObservation,
   packQuantityUnitRefine,
 } from "../lib/prices.js";
@@ -115,6 +116,10 @@ export async function ingredientsRoutes(server: FastifyInstance) {
   // a completed list — unchecked rows can still sit on a completed list that
   // wasn't the current one. Never-bought ingredients are omitted.
   server.get("/ingredients/stats", async (request) => {
+    const latestPrices = await getLatestPricePerIngredient(
+      prisma,
+      request.userId,
+    );
     const bought = await prisma.shoppingListEntry.findMany({
       where: {
         checked: true,
@@ -144,11 +149,23 @@ export async function ingredientsRoutes(server: FastifyInstance) {
       if (completedAt > stats.last) stats.last = completedAt;
     }
 
-    return [...byIngredient].map(([ingredientId, stats]) => ({
-      ingredientId,
-      boughtCount: stats.trips.size,
-      lastBoughtAt: stats.last.toISOString(),
-    }));
+    const priceById = new Map(
+      latestPrices.map((row) => [
+        row.ingredientId,
+        { priceMinor: row.priceMinor, currency: row.currency },
+      ]),
+    );
+    const ids = new Set([...byIngredient.keys(), ...priceById.keys()]);
+
+    return [...ids].map((ingredientId) => {
+      const stats = byIngredient.get(ingredientId);
+      return {
+        ingredientId,
+        boughtCount: stats?.trips.size ?? 0,
+        lastBoughtAt: stats?.last.toISOString() ?? null,
+        lastPrice: priceById.get(ingredientId) ?? null,
+      };
+    });
   });
 
   server.get("/ingredients/:id", async (request, reply) => {
