@@ -287,14 +287,16 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
 
     setSaving(true);
     try {
+      // Empty optional fields go out as null, not undefined: the PATCH reads
+      // undefined as "keep", so an edit could never clear them.
       const payload = {
         title: title.trim(),
-        description: description.trim() || undefined,
-        imageUrl: imageUrl.trim() || undefined,
-        prepTimeMin: prepTimeMin ? parseInt(prepTimeMin, 10) : undefined,
-        cookTimeMin: cookTimeMin ? parseInt(cookTimeMin, 10) : undefined,
+        description: description.trim() || null,
+        imageUrl: imageUrl.trim() || null,
+        prepTimeMin: prepTimeMin ? parseInt(prepTimeMin, 10) : null,
+        cookTimeMin: cookTimeMin ? parseInt(cookTimeMin, 10) : null,
         servings: parseInt(servings, 10) || 2,
-        categoryId: categoryId || undefined,
+        categoryId: categoryId || null,
         steps: steps.map((s) => ({ text: s.text.trim() })),
         ingredients: recipeIngredients.map((row) => {
           const trimmed = row.quantity.trim();
