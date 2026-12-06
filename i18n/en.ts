@@ -223,6 +223,9 @@ export const en = {
     addMissing: "Add missing to shopping list",
     editRecipe: "Edit recipe",
     deleteRecipe: "Delete recipe",
+    deleteConfirm:
+      'Delete "{name}"? Its steps and cook history go with it. This can\'t be undone.',
+    deleteConfirmAction: "Delete",
     createRecipe: "Create recipe",
     saveRecipe: "Save recipe",
     minutesShort: "m",

@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import BackButton from "../components/BackButton";
+import ConfirmDialog from "../components/ConfirmDialog";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
@@ -55,6 +56,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   // Remembers which URL failed, so a fixed image URL (after an edit) shows.
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [missingModalOpen, setMissingModalOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const ingredientStatusMap = useIngredientStatusMap(
     pantryEntries,
@@ -78,6 +80,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   };
 
   const handleDeleteRecipe = async () => {
+    setDeleteConfirmOpen(false);
     if (!recipe) return;
     setDeleting(true);
     try {
@@ -338,7 +341,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Text>
             </Pressable>
             <Pressable
-              onPress={handleDeleteRecipe}
+              onPress={() => setDeleteConfirmOpen(true)}
               style={styles.actionButtonDestructive}
               disabled={deleting}
             >
@@ -360,6 +363,15 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         saving={addingMissing}
         onClose={() => setMissingModalOpen(false)}
         onConfirm={handleConfirmAddMissing}
+      />
+
+      <ConfirmDialog
+        visible={deleteConfirmOpen}
+        message={t.recipes.deleteConfirm.replace("{name}", recipe.title)}
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.recipes.deleteConfirmAction}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => void handleDeleteRecipe()}
       />
     </>
   );

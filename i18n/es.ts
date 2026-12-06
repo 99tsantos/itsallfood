@@ -229,6 +229,9 @@ export const es: Dictionary = {
     addMissing: "Añadir faltantes a la lista",
     editRecipe: "Editar receta",
     deleteRecipe: "Eliminar receta",
+    deleteConfirm:
+      '¿Eliminar "{name}"? Sus pasos y su historial de cocina se eliminan con ella. No se puede deshacer.',
+    deleteConfirmAction: "Eliminar",
     createRecipe: "Crear receta",
     saveRecipe: "Guardar receta",
     minutesShort: "m",
