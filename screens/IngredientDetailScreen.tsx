@@ -29,6 +29,7 @@ import { useAppCurrency } from "../hooks/useAppCurrency";
 import type { TranslationDictionary } from "../i18n";
 import { formatRelativeShort } from "../lib/formatTime";
 import { formatMoney } from "../lib/money";
+import { goBackOr } from "../lib/navigation";
 import {
   buildChartSlots,
   buildPriceSeries,
@@ -84,7 +85,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     try {
       await deleteIngredientMutation.mutateAsync(ingredientId);
       showSuccess(t.ingredientHistory.deleted.replace("{name}", name));
-      router.replace("/ingredients");
+      goBackOr(router, "/ingredients");
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         showError(t.ingredientHistory.deleteBlockedByRecipes);

@@ -3,6 +3,7 @@
 
 import { MaterialIcons } from "@expo/vector-icons";
 import {
+  Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +17,7 @@ import {
 // PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
 // import { parsePriceInput } from "../lib/parsePrice";
 import type { PriceCurrency } from "../apis/ingredients";
+import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import type { TranslationDictionary } from "../i18n";
 import { color, fontFamily, size, text } from "../theme/tokens";
 import CategoryCombobox from "./CategoryCombobox";
@@ -106,6 +108,7 @@ export default function IngredientModal({
   priceCapture,
   onOpenFullPage,
 }: IngredientModalProps) {
+  const slideIn = useSheetSlideIn(visible);
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
   // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
   //   null,
@@ -193,7 +196,7 @@ export default function IngredientModal({
 
   return (
     <Modal
-      animationType="slide"
+      animationType="none"
       transparent
       visible={visible}
       onRequestClose={onClose}
@@ -206,7 +209,7 @@ export default function IngredientModal({
           keyboardVerticalOffset={20}
           style={styles.sheetWrapper}
         >
-          <View style={styles.sheet}>
+          <Animated.View style={[styles.sheet, slideIn]}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>{title}</Text>
 
@@ -398,7 +401,7 @@ export default function IngredientModal({
                 <Text style={styles.submitButtonText}>{submitLabel}</Text>
               </Pressable>
             )}
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
       </View>
     </Modal>

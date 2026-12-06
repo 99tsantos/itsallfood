@@ -10,27 +10,26 @@ import {
   Text,
   View,
 } from "react-native";
-import AddMissingToListModal, {
-  type MissingListAmount,
-} from "../components/AddMissingToListModal";
 import BackButton from "../components/BackButton";
+import MissingIngredientsSheet, {
+  type MissingListAmount,
+} from "../components/MissingIngredientsSheet";
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import {
   useDeleteRecipe,
   useLogCook,
   useRecipeQuery,
 } from "../hooks/queries/useRecipes";
-import {
-  useAddShoppingListEntry,
-  useCurrentShoppingListQuery,
-} from "../hooks/queries/useShoppingLists";
+import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
+import { useAddMissingToList } from "../hooks/useAddMissingToList";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatShortDate, formatTotalTime } from "../lib/formatTime";
+import { goBackOr } from "../lib/navigation";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, fontFamily, size, text } from "../theme/tokens";
+import { color, fontFamily, size, space, text } from "../theme/tokens";
 
 const HERO_HEIGHT = 200;
 
@@ -48,13 +47,13 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   );
   const shoppingListId = currentList?.id ?? null;
   const shoppingListEntries = currentList?.entries ?? [];
-  const addEntryMutation = useAddShoppingListEntry();
+  const { addMissing, saving: addingMissing } =
+    useAddMissingToList(shoppingListId);
   const deleteRecipeMutation = useDeleteRecipe();
   const logCookMutation = useLogCook();
   const [deleting, setDeleting] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [missingModalOpen, setMissingModalOpen] = useState(false);
-  const [addingMissing, setAddingMissing] = useState(false);
 
   const ingredientStatusMap = useIngredientStatusMap(
     pantryEntries,
@@ -62,26 +61,9 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   );
 
   const handleConfirmAddMissing = async (amounts: MissingListAmount[]) => {
-    if (!shoppingListId) return;
-
-    setAddingMissing(true);
-    try {
-      // Sequential so a partial failure leaves earlier entries added; the list
-      // refresh then only re-offers what's still missing.
-      for (const amount of amounts) {
-        await addEntryMutation.mutateAsync({
-          shoppingListId,
-          ingredientId: amount.ingredientId,
-          quantity: amount.quantity,
-          unit: amount.unit,
-          note: amount.note,
-        });
-      }
+    if (await addMissing(amounts)) {
       setMissingModalOpen(false);
-    } catch {
-      // Reported by the global mutation toast (lib/queryClient.ts).
-    } finally {
-      setAddingMissing(false);
+      showSuccess(t.shoppingList.addedToast);
     }
   };
 
@@ -99,7 +81,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     setDeleting(true);
     try {
       await deleteRecipeMutation.mutateAsync(recipe.id);
-      router.replace("/recipes");
+      goBackOr(router, "/recipes");
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     } finally {
@@ -142,9 +124,12 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const matchedIngredients = recipe.ingredients.filter(
     (ri) => ingredientStatusMap[ri.ingredientId]?.inPantry,
   ).length;
-  const missingIngredients = recipe.ingredients
-    .filter((ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry)
-    .map((ri) => ri.ingredient?.name ?? t.common.ingredientFallback);
+  const missingRows = recipe.ingredients.filter(
+    (ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry,
+  );
+  const missingIngredients = missingRows.map(
+    (ri) => ri.ingredient?.name ?? t.common.ingredientFallback,
+  );
   const candidates = recipe.ingredients.filter((ri) => {
     const status = ingredientStatusMap[ri.ingredientId];
     return !status?.inPantry && !status?.inShoppingList;
@@ -244,11 +229,25 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
           {/* Ingredients */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>
-                {t.recipes.matchStatus
-                  .replace("{matched}", String(matchedIngredients))
-                  .replace("{total}", String(recipe.ingredients.length))}
-              </Text>
+              <View style={styles.matchRow}>
+                <Text style={styles.sectionTitle}>
+                  {t.recipes.matchStatus
+                    .replace("{matched}", String(matchedIngredients))
+                    .replace("{total}", String(recipe.ingredients.length))}
+                </Text>
+                {missingRows.length > 0 && (
+                  <Pressable
+                    onPress={() => setMissingModalOpen(true)}
+                    accessibilityRole="button"
+                    hitSlop={6}
+                    style={styles.whatsMissingButton}
+                  >
+                    <Text style={styles.whatsMissingText}>
+                      {t.recipes.whatsMissing}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
               {missingIngredients.length > 0 && (
                 <Text style={styles.missingText}>
                   {t.recipes.missingPrefix}
@@ -350,10 +349,13 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         </View>
       </ScrollView>
 
-      <AddMissingToListModal
+      <MissingIngredientsSheet
         visible={missingModalOpen}
         t={t}
-        items={candidates}
+        title={t.recipes.whatsMissing}
+        subtitle={recipe.title}
+        items={missingRows}
+        isOnList={(id) => !!ingredientStatusMap[id]?.inShoppingList}
         saving={addingMissing}
         onClose={() => setMissingModalOpen(false)}
         onConfirm={handleConfirmAddMissing}
@@ -459,6 +461,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: color.ink,
     fontFamily: fontFamily.medium,
+  },
+  matchRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    rowGap: space.xs,
+    columnGap: space.sm,
+  },
+  // A text link, not a button: it lines up with the ingredient count.
+  whatsMissingButton: {
+    alignSelf: "flex-start",
+  },
+  whatsMissingText: {
+    fontSize: 13,
+    color: color.ink,
+    fontFamily: fontFamily.semibold,
+    textDecorationLine: "underline",
   },
   canMakeText: {
     fontSize: 13,

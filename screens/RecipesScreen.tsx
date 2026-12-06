@@ -10,16 +10,21 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import type { Recipe } from "../apis/recipes";
+import type { Recipe, RecipeIngredient } from "../apis/recipes";
 import ErrorState from "../components/ErrorState";
+import MissingIngredientsSheet, {
+  type MissingListAmount,
+} from "../components/MissingIngredientsSheet";
 import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useRecipesQuery } from "../hooks/queries/useRecipes";
 import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
+import { useAddMissingToList } from "../hooks/useAddMissingToList";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatTotalTime } from "../lib/formatTime";
+import { showSuccess } from "../lib/toast";
 import { color, fontFamily, radius, size, space } from "../theme/tokens";
 
 /** Gap between grid cards; the screen gutter is `space.lg`. */
@@ -33,7 +38,7 @@ type RecipeCard = {
   recipe: Recipe;
   total: number;
   matched: number;
-  missing: string[];
+  missing: RecipeIngredient[];
   canMake: boolean;
   totalTime: string;
   missingCount: number;
@@ -58,9 +63,13 @@ export default function RecipesScreen({ t }: Props) {
   const { data: currentList } = useCurrentShoppingListQuery(
     t.shoppingList.defaultName,
   );
+  const shoppingListId = currentList?.id ?? null;
   const shoppingListEntries = currentList?.entries ?? [];
+  const { addMissing, saving: addingMissing } =
+    useAddMissingToList(shoppingListId);
   const loading = isLoading;
   const [activeFilter, setActiveFilter] = useState<RecipeFilter>("all");
+  const [missingSheetId, setMissingSheetId] = useState<string | null>(null);
 
   // Cards fill their column exactly: two on phones, three on wide screens.
   const numColumns = width >= 900 ? 3 : 2;
@@ -81,9 +90,9 @@ export default function RecipesScreen({ t }: Props) {
         const matched = recipeIngredients.filter(
           (ri) => ingredientStatusMap[ri.ingredientId]?.inPantry,
         ).length;
-        const missing = recipeIngredients
-          .filter((ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry)
-          .map((ri) => ri.ingredient?.name ?? t.common.ingredientFallback);
+        const missing = recipeIngredients.filter(
+          (ri) => !ingredientStatusMap[ri.ingredientId]?.inPantry,
+        );
         const canMake = total > 0 && matched === total;
         const totalTime = formatTotalTime(
           recipe.prepTimeMin,
@@ -110,7 +119,20 @@ export default function RecipesScreen({ t }: Props) {
           a.missingCount - b.missingCount ||
           a.recipe.title.localeCompare(b.recipe.title),
       );
-  }, [recipes, ingredientStatusMap, t.common.ingredientFallback]);
+  }, [recipes, ingredientStatusMap]);
+
+  // The sheet reads its card from the live list, so rows added to the
+  // shopping list update in place.
+  const missingSheetCard = missingSheetId
+    ? recipeCards.find((card) => card.recipe.id === missingSheetId)
+    : undefined;
+
+  const handleAddMissing = async (amounts: MissingListAmount[]) => {
+    if (await addMissing(amounts)) {
+      setMissingSheetId(null);
+      showSuccess(t.shoppingList.addedToast);
+    }
+  };
 
   const visibleCards = useMemo(() => {
     switch (activeFilter) {
@@ -227,17 +249,24 @@ export default function RecipesScreen({ t }: Props) {
             {canMake && total > 0 && (
               <Text style={styles.canMakeBadge}>{t.recipes.canMake}</Text>
             )}
+            {/* Sits beside the count when the card is wide enough, else wraps
+                under it. */}
+            {missing.length > 0 && (
+              <Pressable
+                onPress={() => setMissingSheetId(recipe.id)}
+                accessibilityRole="button"
+                hitSlop={6}
+                style={styles.whatsMissingButton}
+              >
+                <Text style={styles.whatsMissingText} numberOfLines={1}>
+                  {t.recipes.whatsMissing}
+                </Text>
+              </Pressable>
+            )}
           </View>
           {canMake && total > 0 && cookCount === 0 && (
             <Text style={styles.neverTriedPill}>
               {t.recipes.filterNeverTried}
-            </Text>
-          )}
-          {missing.length > 0 && (
-            <Text style={styles.missingText} numberOfLines={1}>
-              {t.recipes.missingPrefix}
-              {missing.slice(0, 2).join(", ")}
-              {missing.length > 2 ? "..." : ""}
             </Text>
           )}
         </View>
@@ -380,6 +409,30 @@ export default function RecipesScreen({ t }: Props) {
           </>
         )}
       </View>
+
+      <MissingIngredientsSheet
+        visible={missingSheetCard != null}
+        t={t}
+        title={missingSheetCard?.recipe.title ?? ""}
+        subtitle={
+          missingSheetCard
+            ? t.recipes.missingCount.replace(
+                "{count}",
+                String(missingSheetCard.missing.length),
+              )
+            : null
+        }
+        items={missingSheetCard?.missing ?? []}
+        isOnList={(id) => !!ingredientStatusMap[id]?.inShoppingList}
+        saving={addingMissing}
+        onClose={() => setMissingSheetId(null)}
+        onConfirm={handleAddMissing}
+        onOpenRecipe={() => {
+          const id = missingSheetId;
+          setMissingSheetId(null);
+          if (id) router.push(`/recipes/${id}`);
+        }}
+      />
     </View>
   );
 }
@@ -504,8 +557,11 @@ const styles = StyleSheet.create({
   },
   matchRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
+    rowGap: space.xs,
+    columnGap: space.sm,
   },
   matchText: {
     fontSize: 13,
@@ -517,10 +573,15 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     color: color.success,
   },
-  missingText: {
+  // A text link, not a button: it lines up with the ingredient count.
+  whatsMissingButton: {
+    alignSelf: "flex-start",
+  },
+  whatsMissingText: {
     fontSize: 13,
     color: color.ink,
-    fontFamily: fontFamily.medium,
+    fontFamily: fontFamily.semibold,
+    textDecorationLine: "underline",
   },
   neverTriedPill: {
     alignSelf: "flex-start",

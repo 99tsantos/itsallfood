@@ -34,6 +34,7 @@ import {
 import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
+import { goBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError } from "../lib/toast";
 import { color, fontFamily, size, text } from "../theme/tokens";
@@ -311,7 +312,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
       } else if (recipeId) {
         await updateRecipeMutation.mutateAsync({ id: recipeId, payload });
       }
-      router.replace("/recipes");
+      goBackOr(router, "/recipes");
     } catch {
       // Reported by the global mutation toast (lib/queryClient.ts).
     } finally {
@@ -386,7 +387,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             style={styles.input}
             value={title}
             onChangeText={setTitle}
-            placeholder={t.common.examples.tomato}
+            placeholder={t.recipes.titlePlaceholder}
             placeholderTextColor={color.inkPlaceholder}
             autoCapitalize="words"
             autoCorrect={false}
@@ -398,7 +399,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             style={[styles.input, styles.inputMultiline]}
             value={description}
             onChangeText={setDescription}
-            placeholder="Short description for recipe cards..."
+            placeholder={t.recipes.descriptionPlaceholder}
             placeholderTextColor={color.inkPlaceholder}
             multiline
             numberOfLines={3}
@@ -612,13 +613,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         {/* Submit Buttons */}
         <View style={styles.submitButtons}>
           <Pressable
-            onPress={() => {
-              if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.replace("/recipes");
-              }
-            }}
+            onPress={() => goBackOr(router, "/recipes")}
             style={styles.cancelButton}
           >
             <Text style={styles.cancelButtonText}>{t.common.close}</Text>
@@ -758,6 +753,8 @@ const styles = StyleSheet.create({
   },
   halfInput: {
     flex: 1,
+    // Same label-to-input gap as the rest of the form.
+    gap: 16,
   },
   categoryInput: {
     flexDirection: "row",

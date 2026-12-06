@@ -11,6 +11,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 import {
@@ -148,15 +149,19 @@ export default function RootLayout() {
           userEmail: session?.user.email ?? null,
         }}
       >
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={!!session}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(tabs)" />
-          </Stack.Protected>
-          <Stack.Protected guard={!session}>
-            <Stack.Screen name="sign-in" />
-          </Stack.Protected>
-        </Stack>
+        {/* Keeps every screen clear of the status bar and the system
+            navigation bar (Android draws edge-to-edge). */}
+        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={!!session}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(tabs)" />
+            </Stack.Protected>
+            <Stack.Protected guard={!session}>
+              <Stack.Screen name="sign-in" />
+            </Stack.Protected>
+          </Stack>
+        </SafeAreaView>
         <Toast />
       </AppLanguageContext.Provider>
     </QueryClientProvider>
@@ -164,6 +169,10 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: color.ground,
+  },
   loading: {
     flex: 1,
     alignItems: "center",
