@@ -19,6 +19,7 @@ import {
 } from "../../apis/ingredients";
 import { expenseKeys } from "./useExpenses";
 import { pantryKeys } from "./usePantry";
+import { recipeKeys } from "./useRecipes";
 import { shoppingListKeys } from "./useShoppingLists";
 
 export const ingredientKeys = {
@@ -28,6 +29,9 @@ export const ingredientKeys = {
     ["ingredient-prices", ingredientId] as const,
   current: (ingredientId: string) =>
     ["ingredient-prices-current", ingredientId] as const,
+  // Every ingredient's price caches (rows embed the store name).
+  allPrices: ["ingredient-prices"] as const,
+  allCurrent: ["ingredient-prices-current"] as const,
 };
 
 export function useIngredientsQuery() {
@@ -87,10 +91,11 @@ export function useUpdateIngredient() {
       void queryClient.invalidateQueries({
         queryKey: ingredientKeys.detail(variables.id),
       });
-      // Pantry, list and ledger rows embed the ingredient's name.
+      // Pantry, list, ledger and recipe rows embed the ingredient's name.
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
       void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
       void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      void queryClient.invalidateQueries({ queryKey: recipeKeys.all });
     },
   });
 }

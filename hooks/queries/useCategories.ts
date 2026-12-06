@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   createCategory,
@@ -7,11 +12,25 @@ import {
   updateCategory,
 } from "../../apis/categories";
 import type { Category, CategoryType } from "../../apis/types";
+import { ingredientKeys } from "./useIngredients";
+import { pantryKeys } from "./usePantry";
+import { recipeKeys } from "./useRecipes";
+import { shoppingListKeys } from "./useShoppingLists";
 
 export const categoryKeys = {
   all: ["categories"] as const,
   byType: (type?: CategoryType) => ["categories", type ?? "all"] as const,
 };
+
+// Ingredients, recipes, pantry rows and shopping-list rows embed the
+// category name, so a rename or delete must refresh them too.
+function invalidateCategoryReaders(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+  void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
+  void queryClient.invalidateQueries({ queryKey: recipeKeys.all });
+  void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+  void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
+}
 
 export function useCategoriesQuery(type?: CategoryType) {
   return useQuery({
@@ -53,9 +72,7 @@ export function useUpdateCategory() {
       id: string;
       payload: Parameters<typeof updateCategory>[1];
     }) => updateCategory(id, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
-    },
+    onSuccess: () => invalidateCategoryReaders(queryClient),
   });
 }
 
@@ -64,8 +81,6 @@ export function useDeleteCategory() {
   return useMutation({
     meta: { handlesOwnError: true },
     mutationFn: deleteCategory,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
-    },
+    onSuccess: () => invalidateCategoryReaders(queryClient),
   });
 }
