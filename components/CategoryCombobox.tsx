@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { createCategory, getCategories } from "../apis/categories";
 import type { Category, CategoryType } from "../apis/types";
+import {
+  useCategoriesQuery,
+  useCreateCategory,
+} from "../hooks/queries/useCategories";
+import { getActiveTranslations } from "../i18n";
+import { showApiError } from "../lib/toast";
 import SearchComboboxWithCreate from "./SearchComboboxWithCreate";
 
 type CategoryComboboxProps = {
@@ -23,24 +28,23 @@ export default function CategoryCombobox({
   placeholder,
   createLabel,
 }: CategoryComboboxProps) {
-  const [categories, setCategories] = useState<Category[]>([]);
+  // Shared cache: a category created here shows up in Settings and in the
+  // other pickers without a reload.
+  const { data: categories = [], error } = useCategoriesQuery(type);
+  const createCategoryMutation = useCreateCategory();
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        setCategories(await getCategories(type));
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    void load();
-  }, [type]);
+    if (error) {
+      showApiError(error, getActiveTranslations().common.errors.requestFailed);
+    }
+  }, [error]);
 
+  // Errors are caught and shown by SearchComboboxWithCreate.
   const handleCreate = async (name: string) => {
-    const created = await createCategory({ name: name.trim(), type });
-    setCategories((current) =>
-      [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
-    );
+    const created = await createCategoryMutation.mutateAsync({
+      name: name.trim(),
+      type,
+    });
     onSelect(created);
   };
 

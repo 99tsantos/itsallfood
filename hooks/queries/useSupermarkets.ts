@@ -9,6 +9,7 @@ import {
   createSupermarket,
   deleteSupermarket,
   getSupermarkets,
+  type Supermarket,
   updateSupermarket,
 } from "../../apis/supermarkets";
 import { expenseKeys } from "./useExpenses";
@@ -38,7 +39,13 @@ export function useCreateSupermarket() {
   return useMutation({
     meta: { handlesOwnError: true },
     mutationFn: createSupermarket,
-    onSuccess: () => {
+    onSuccess: (created) => {
+      // Show it in open pickers now; the refetch below confirms the order.
+      queryClient.setQueryData<Supermarket[]>(supermarketKeys.all, (current) =>
+        current
+          ? [...current, created].sort((a, b) => a.name.localeCompare(b.name))
+          : current,
+      );
       void queryClient.invalidateQueries({ queryKey: supermarketKeys.all });
     },
   });

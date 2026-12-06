@@ -6,7 +6,7 @@ import {
   getCategories,
   updateCategory,
 } from "../../apis/categories";
-import type { CategoryType } from "../../apis/types";
+import type { Category, CategoryType } from "../../apis/types";
 
 export const categoryKeys = {
   all: ["categories"] as const,
@@ -25,7 +25,18 @@ export function useCreateCategory() {
   return useMutation({
     meta: { handlesOwnError: true },
     mutationFn: createCategory,
-    onSuccess: () => {
+    onSuccess: (created) => {
+      // Show it in open pickers now; the refetch below confirms the order.
+      for (const key of [
+        categoryKeys.byType(created.type),
+        categoryKeys.byType(),
+      ]) {
+        queryClient.setQueryData<Category[]>(key, (current) =>
+          current
+            ? [...current, created].sort((a, b) => a.name.localeCompare(b.name))
+            : current,
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
     },
   });
