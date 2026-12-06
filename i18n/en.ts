@@ -262,6 +262,12 @@ export const en = {
     importStepsHint: "Add at least one step",
     importFailed: "Could not import that recipe",
     importRateLimited: "Import limit reached — try again later",
+    errorStepsRequired: "Add at least one step",
+    errorIngredientUnlinked:
+      "Pick each ingredient from the list, create it, or remove the row",
+    errorIngredientQuantity:
+      "Quantities must be numbers above 0, and a unit needs a quantity",
+    errorWholeNumbers: "Times and servings must be whole numbers",
   },
   expenses: {
     today: "Today",

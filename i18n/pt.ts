@@ -268,6 +268,12 @@ export const pt: Dictionary = {
     importStepsHint: "Adiciona pelo menos um passo",
     importFailed: "Não foi possível importar essa receita",
     importRateLimited: "Limite de importações atingido — tenta mais tarde",
+    errorStepsRequired: "Adiciona pelo menos um passo",
+    errorIngredientUnlinked:
+      "Escolhe cada ingrediente da lista, cria-o ou remove a linha",
+    errorIngredientQuantity:
+      "As quantidades têm de ser números maiores que 0, e uma unidade precisa de quantidade",
+    errorWholeNumbers: "Os tempos e as porções têm de ser números inteiros",
   },
   expenses: {
     today: "Hoje",

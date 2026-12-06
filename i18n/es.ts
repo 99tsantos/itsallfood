@@ -269,6 +269,12 @@ export const es: Dictionary = {
     importFailed: "No se pudo importar esa receta",
     importRateLimited:
       "Límite de importaciones alcanzado — inténtalo más tarde",
+    errorStepsRequired: "Añade al menos un paso",
+    errorIngredientUnlinked:
+      "Elige cada ingrediente de la lista, créalo o elimina la fila",
+    errorIngredientQuantity:
+      "Las cantidades deben ser números mayores que 0, y una unidad necesita cantidad",
+    errorWholeNumbers: "Los tiempos y las raciones deben ser números enteros",
   },
   expenses: {
     today: "Hoy",

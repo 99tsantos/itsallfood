@@ -36,7 +36,7 @@ import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { goBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
-import { showApiError } from "../lib/toast";
+import { showApiError, showError } from "../lib/toast";
 import { color, fontFamily, size, text } from "../theme/tokens";
 
 type Mode = "create" | "edit";
@@ -271,10 +271,32 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
 
   const handleSubmit = async () => {
     if (!title.trim()) return;
-    if (steps.some((s) => !s.text.trim())) return;
-    if (recipeIngredients.some((row) => !row.ingredientId)) return;
+
+    // Untouched rows (the form starts with one blank ingredient and one
+    // blank step) are dropped, not treated as errors: a steps-only recipe
+    // used to fail silently on the blank ingredient row.
+    const filledSteps = steps
+      .map((step) => step.text.trim())
+      .filter((text) => text.length > 0);
+    const filledIngredients = recipeIngredients.filter(
+      (row) =>
+        row.ingredientId !== null ||
+        row.name.trim() !== "" ||
+        row.quantity.trim() !== "" ||
+        row.note.trim() !== "" ||
+        row.unit !== null,
+    );
+
+    if (filledSteps.length === 0) {
+      showError(t.recipes.errorStepsRequired);
+      return;
+    }
+    if (filledIngredients.some((row) => !row.ingredientId)) {
+      showError(t.recipes.errorIngredientUnlinked);
+      return;
+    }
     if (
-      recipeIngredients.some((row) => {
+      filledIngredients.some((row) => {
         const trimmed = row.quantity.trim();
         if (!trimmed) {
           return row.unit !== null;
@@ -282,8 +304,19 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         const quantity = Number(trimmed.replace(",", "."));
         return !Number.isFinite(quantity) || quantity <= 0;
       })
-    )
+    ) {
+      showError(t.recipes.errorIngredientQuantity);
       return;
+    }
+    if (
+      [prepTimeMin, cookTimeMin, servings].some(
+        (value) => value.trim() !== "" && !/^\d+$/.test(value.trim()),
+      ) ||
+      servings.trim() === "0"
+    ) {
+      showError(t.recipes.errorWholeNumbers);
+      return;
+    }
 
     setSaving(true);
     try {
@@ -297,8 +330,8 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         cookTimeMin: cookTimeMin ? parseInt(cookTimeMin, 10) : null,
         servings: parseInt(servings, 10) || 2,
         categoryId: categoryId || null,
-        steps: steps.map((s) => ({ text: s.text.trim() })),
-        ingredients: recipeIngredients.map((row) => {
+        steps: filledSteps.map((text) => ({ text })),
+        ingredients: filledIngredients.map((row) => {
           const trimmed = row.quantity.trim();
           return {
             ingredientId: row.ingredientId as string,
