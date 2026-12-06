@@ -10,8 +10,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
+import ErrorState from "../components/ErrorState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
@@ -41,7 +43,12 @@ type Props = {
 
 export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const router = useRouter();
-  const { data: recipe, isLoading: loading } = useRecipeQuery(recipeId);
+  const {
+    data: recipe,
+    isLoading: loading,
+    error,
+    refetch,
+  } = useRecipeQuery(recipeId);
   const { data: pantryEntries = [] } = usePantryQuery();
   const { data: currentList } = useCurrentShoppingListQuery(
     t.shoppingList.defaultName,
@@ -112,13 +119,27 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     );
   }
 
+  // Missing id in the URL, or a deleted / someone else's recipe.
+  const notFound =
+    !recipeId || (error instanceof ApiError && error.status === 404);
+
   if (!recipe) {
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
           <BackButton fallbackHref="/recipes" label={t.common.back} />
         </View>
-        <Text style={styles.error}>{t.recipes.noRecipes}</Text>
+        {notFound || !error ? (
+          <Text style={styles.error}>{t.recipes.notFound}</Text>
+        ) : (
+          <View style={styles.errorWrap}>
+            <ErrorState
+              message={t.common.errors.requestFailed}
+              retryLabel={t.common.errors.retry}
+              onRetry={() => void refetch()}
+            />
+          </View>
+        )}
       </View>
     );
   }
@@ -614,5 +635,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 40,
     color: color.inkMuted,
+  },
+  errorWrap: {
+    paddingHorizontal: space.lg,
   },
 });

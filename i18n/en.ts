@@ -208,6 +208,7 @@ export const en = {
     addAllToList: "Add all to shopping list",
     canMake: "Can make!",
     noRecipes: "No recipes yet. Create one to get started!",
+    notFound: "This recipe no longer exists.",
     description: "Description",
     imageUrl: "Image URL",
     prepTime: "Prep time",

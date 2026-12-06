@@ -214,6 +214,7 @@ export const pt: Dictionary = {
     addAllToList: "Adicionar tudo à lista",
     canMake: "Dá para fazer!",
     noRecipes: "Nenhuma receita ainda. Crie uma para começar!",
+    notFound: "Esta receita já não existe.",
     description: "Descrição",
     imageUrl: "URL da imagem",
     prepTime: "Tempo de preparação",
