@@ -176,6 +176,11 @@ export const en = {
     deleteBlockedByRecipes:
       "This ingredient is used in a recipe. Remove it from the recipe first.",
     deleted: '"{name}" deleted',
+    deletePrice: "Delete price",
+    deletePriceConfirm:
+      "Delete the {price} price from {store}? This can't be undone.",
+    deletePriceConfirmAction: "Delete",
+    priceDeleted: "Price deleted",
   },
   pantry: {
     sectionTitle: "In my pantry",

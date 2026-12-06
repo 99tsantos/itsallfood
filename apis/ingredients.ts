@@ -78,6 +78,16 @@ export const logPrice = async (
     body: JSON.stringify(observation),
   });
 
+// Deletes one mistyped observation; the previous one for the same
+// store/pack/brand becomes the current price again.
+export const deletePrice = async (
+  ingredientId: string,
+  priceId: string,
+): Promise<void> =>
+  request<void>(`/ingredients/${ingredientId}/prices/${priceId}`, {
+    method: "DELETE",
+  });
+
 export const createIngredient = async (
   payload: IngredientInput,
 ): Promise<Ingredient> =>

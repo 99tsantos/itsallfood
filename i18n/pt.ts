@@ -182,6 +182,11 @@ export const pt: Dictionary = {
     deleteBlockedByRecipes:
       "Este ingrediente é usado numa receita. Retira-o primeiro da receita.",
     deleted: '"{name}" eliminado',
+    deletePrice: "Eliminar preço",
+    deletePriceConfirm:
+      "Eliminar o preço de {price} em {store}? Não pode ser desfeito.",
+    deletePriceConfirmAction: "Eliminar",
+    priceDeleted: "Preço eliminado",
   },
   pantry: {
     sectionTitle: "Na minha dispensa",

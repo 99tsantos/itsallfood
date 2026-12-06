@@ -1,8 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import {
   createIngredient,
   deleteIngredient,
+  deletePrice,
   getIngredientById,
   getIngredientPrices,
   getIngredientPricesCurrent,
@@ -115,6 +121,26 @@ export function useDeleteIngredient() {
   });
 }
 
+// Only this ingredient's caches: the catalog list carries no prices, and a
+// prefix invalidation would refetch every cached detail too.
+function invalidatePriceReaders(
+  queryClient: QueryClient,
+  ingredientId: string,
+) {
+  void queryClient.invalidateQueries({
+    queryKey: ingredientKeys.detail(ingredientId),
+    exact: true,
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ingredientKeys.prices(ingredientId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: ingredientKeys.current(ingredientId),
+  });
+  // Shopping-list estimates derive from these observations.
+  void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
+}
+
 export function useLogPrice() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -125,21 +151,22 @@ export function useLogPrice() {
       ingredientId: string;
       observation: PriceObservationInput;
     }) => logPrice(ingredientId, observation),
-    onSuccess: (_data, variables) => {
-      // Only this ingredient's caches: the catalog list carries no prices,
-      // and a prefix invalidation would refetch every cached detail too.
-      void queryClient.invalidateQueries({
-        queryKey: ingredientKeys.detail(variables.ingredientId),
-        exact: true,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ingredientKeys.prices(variables.ingredientId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ingredientKeys.current(variables.ingredientId),
-      });
-      // Shopping-list estimates derive from these observations.
-      void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
-    },
+    onSuccess: (_data, variables) =>
+      invalidatePriceReaders(queryClient, variables.ingredientId),
+  });
+}
+
+export function useDeletePrice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      ingredientId,
+      priceId,
+    }: {
+      ingredientId: string;
+      priceId: string;
+    }) => deletePrice(ingredientId, priceId),
+    onSuccess: (_data, variables) =>
+      invalidatePriceReaders(queryClient, variables.ingredientId),
   });
 }
