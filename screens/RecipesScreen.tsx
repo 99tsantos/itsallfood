@@ -16,6 +16,7 @@ import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
 import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
+import TintPill from "../components/TintPill";
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import { useRecipesQuery } from "../hooks/queries/useRecipes";
 import { useCurrentShoppingListQuery } from "../hooks/queries/useShoppingLists";
@@ -198,9 +199,7 @@ export default function RecipesScreen({ t }: Props) {
           </View>
         )}
         {recipe.category && (
-          <View style={styles.categoryBadge}>
-            <Text style={styles.categoryBadgeText}>{recipe.category.name}</Text>
-          </View>
+          <TintPill label={recipe.category.name} style={styles.categoryBadge} />
         )}
       </View>
 
@@ -509,17 +508,9 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     position: "absolute",
-    top: 8,
-    left: 8,
-    backgroundColor: color.ink,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  categoryBadgeText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
-    color: color.onAccent,
+    top: space.sm,
+    left: space.sm,
+    maxWidth: "80%",
   },
   cardContent: {
     padding: 10,

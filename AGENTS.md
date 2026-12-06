@@ -51,7 +51,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 ## Frontend conventions
 
 - HTTP and data-fetch logic lives in the matching file under apis/, exposed to screens through a hook in hooks/queries/. No ad hoc `fetch` in screens or components, and no duplicated request logic.
-- Colors, text styles, spacing and radii come from theme/tokens.ts. If a new value is needed, add a token there instead of a literal. Beet (`color.accent`) is for the one main action per screen, price drops and errors.
+- Colors, text styles, spacing and radii come from theme/tokens.ts. If a new value is needed, add a token there instead of a literal. Beet comes in two strengths: solid (`color.accent`) only for the one main action per screen, price drops and errors; pale (`color.accentTint` fill with `accent` text, `components/TintPill.tsx`) for decoration such as counts, category pills and markers, never for something you press.
 - Reuse the spacing, sizing and typography already used nearby rather than inventing new values.
 - Every UI string goes into all three of i18n/en.ts, es.ts and pt.ts; never hardcode copy in a component.
 - Mutation failures must reach the user (toast via lib/toast.ts or inline error), not only `console.error`.

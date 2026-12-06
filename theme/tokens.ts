@@ -9,6 +9,12 @@ import type { TextStyle } from "react-native";
  * display size for money on the herb band, 2px ink borders on controls,
  * squarer corners and one tilted price-drop sticker per screen.
  *
+ * Two strengths of beet. Solid beet (`accent`) is loud and rare: the one
+ * main action per screen, price drops and errors. Pale beet (`accentTint` fill
+ * with `accent` text, see components/TintPill.tsx) is decoration: counts,
+ * category pills and markers, so calm screens still carry the brand. Tint is
+ * never used for something you press.
+ *
  * Every screen and component takes its values from here. The herb band at
  * the top of a screen is `components/ScreenHeader.tsx`.
  *
@@ -47,13 +53,13 @@ export const color = {
    */
   controlBorder: herb,
 
-  /** The striking colour: the one main action per screen, and price drops. */
+  /** Solid beet: the one main action per screen, price drops and errors. */
   accent: beet,
   /** Text and icons on accent. */
   onAccent: white,
   /** Pressed state of the main action. */
   accentPressed: "#981043",
-  /** Pale beet fill. Beet 8%. */
+  /** Pale beet fill for decoration (pills, counts, markers), with accent text. Beet 8%. */
   accentTint: "#f9ecf1",
 
   /** Text on the herb header band. */
