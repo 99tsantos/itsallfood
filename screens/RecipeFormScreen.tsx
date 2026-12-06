@@ -466,7 +466,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           {/* Times & Servings */}
           <View style={styles.row}>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.prepTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.prepTime}</Text>
               <TextInput
                 style={styles.input}
                 value={prepTimeMin}
@@ -477,7 +477,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               />
             </View>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.cookTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.cookTime}</Text>
               <TextInput
                 style={styles.input}
                 value={cookTimeMin}
