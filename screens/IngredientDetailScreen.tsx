@@ -204,7 +204,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     currency: string,
   ): string =>
     t.ingredientHistory.unitPriceFormat
-      .replace("{value}", formatMoney(unitPrice.value, currency))
+      .replace("{value}", formatMoney(unitPrice.value, currency, t.locale))
       .replace("{unit}", FAMILY_BASE_UNIT[unitPrice.family]);
 
   const packagingText = (price: IngredientPrice): string =>
@@ -353,7 +353,11 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                 <Text style={styles.storeValue}>
                   {row.unitPrice
                     ? unitPriceText(row.unitPrice, row.price.currency)
-                    : formatMoney(row.price.priceMinor, row.price.currency)}
+                    : formatMoney(
+                        row.price.priceMinor,
+                        row.price.currency,
+                        t.locale,
+                      )}
                 </Text>
               </View>
             );
@@ -394,7 +398,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                   </Text>
                 </View>
                 <Text style={[styles.storeValue, promo && styles.promoValue]}>
-                  {formatMoney(price.priceMinor, price.currency)}
+                  {formatMoney(price.priceMinor, price.currency, t.locale)}
                 </Text>
                 <Pressable
                   onPress={() => setPriceToDelete(price)}
@@ -464,7 +468,11 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
             ? t.ingredientHistory.deletePriceConfirm
                 .replace(
                   "{price}",
-                  formatMoney(priceToDelete.priceMinor, priceToDelete.currency),
+                  formatMoney(
+                    priceToDelete.priceMinor,
+                    priceToDelete.currency,
+                    t.locale,
+                  ),
                 )
                 .replace("{store}", priceToDelete.supermarket?.name ?? "—")
             : ""
