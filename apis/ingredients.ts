@@ -26,6 +26,14 @@ export type Ingredient = BaseIngredient & {
   prices?: IngredientPrice[];
 };
 
+/** Purchase stats from finished trips; never-bought ingredients are absent. */
+export type IngredientStats = {
+  ingredientId: string;
+  /** Distinct finished trips that included the ingredient. */
+  boughtCount: number;
+  lastBoughtAt: string;
+};
+
 export type PriceObservationInput = {
   supermarketId: string;
   /** Integer minor units (e.g. cents) — see lib/money.ts. */
@@ -48,6 +56,9 @@ export type IngredientInput = {
 
 export const getIngredients = async (): Promise<Ingredient[]> =>
   request<Ingredient[]>("/ingredients");
+
+export const getIngredientStats = async (): Promise<IngredientStats[]> =>
+  request<IngredientStats[]>("/ingredients/stats");
 
 export const getIngredientById = async (id: string): Promise<Ingredient> =>
   request<Ingredient>(`/ingredients/${id}`);

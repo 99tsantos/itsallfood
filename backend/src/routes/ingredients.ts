@@ -110,6 +110,47 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     }),
   );
 
+  // Purchase stats per ingredient for the Products sorts: how many finished
+  // trips included it and when it was last bought. "Bought" means checked on
+  // a completed list — unchecked rows can still sit on a completed list that
+  // wasn't the current one. Never-bought ingredients are omitted.
+  server.get("/ingredients/stats", async (request) => {
+    const bought = await prisma.shoppingListEntry.findMany({
+      where: {
+        checked: true,
+        shoppingList: { userId: request.userId, completedAt: { not: null } },
+      },
+      select: {
+        ingredientId: true,
+        shoppingListId: true,
+        shoppingList: { select: { completedAt: true } },
+      },
+    });
+
+    const byIngredient = new Map<string, { trips: Set<string>; last: Date }>();
+    for (const row of bought) {
+      const completedAt = row.shoppingList.completedAt;
+      if (!completedAt) continue;
+      const stats = byIngredient.get(row.ingredientId);
+      if (!stats) {
+        byIngredient.set(row.ingredientId, {
+          trips: new Set([row.shoppingListId]),
+          last: completedAt,
+        });
+        continue;
+      }
+      // Distinct trips: nothing stops the same item appearing twice on a list.
+      stats.trips.add(row.shoppingListId);
+      if (completedAt > stats.last) stats.last = completedAt;
+    }
+
+    return [...byIngredient].map(([ingredientId, stats]) => ({
+      ingredientId,
+      boughtCount: stats.trips.size,
+      lastBoughtAt: stats.last.toISOString(),
+    }));
+  });
+
   server.get("/ingredients/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 

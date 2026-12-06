@@ -12,6 +12,7 @@ import {
   updateIngredient,
 } from "../../apis/ingredients";
 import { expenseKeys } from "./useExpenses";
+import { ingredientStatsKeys } from "./useIngredientStats";
 import { pantryKeys } from "./usePantry";
 import { shoppingListKeys } from "./useShoppingLists";
 
@@ -111,6 +112,7 @@ export function useDeleteIngredient() {
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
       void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
       void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ingredientStatsKeys.all });
     },
   });
 }
