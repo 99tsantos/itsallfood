@@ -25,6 +25,9 @@ export const en = {
     sortRecent: "Recently added",
     sortLastBought: "Last bought",
     groupToggle: "Show or hide {name}",
+    addToList: "Add to list",
+    addToPantry: "Add to pantry",
+    addedToPantry: "Added to pantry",
   },
   settings: {
     title: "Settings",
@@ -99,6 +102,7 @@ export const en = {
     ingredientDetails: "Product details",
     editIngredient: "Edit product",
     close: "Close",
+    edit: "Edit",
     cancel: "Cancel",
     name: "Name",
     category: "Category",

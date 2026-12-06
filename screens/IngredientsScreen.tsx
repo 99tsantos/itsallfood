@@ -29,6 +29,7 @@ import {
   useUpdateIngredient,
 } from "../hooks/queries/useIngredients";
 import { useAppCurrency } from "../hooks/useAppCurrency";
+import { useProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
 import {
   emptyIngredientForm,
@@ -91,6 +92,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   >(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
+  const stockActions = useProductStockActions(selectedIngredientId, t);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<ProductSort>("az");
   const [sortSheetOpen, setSortSheetOpen] = useState(false);
@@ -352,6 +354,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
             : undefined
         }
         onOpenFullPage={handleOpenFullPage}
+        onEdit={() => setSheetMode("edit")}
+        stockActions={stockActions}
       />
 
       <EntrySheet

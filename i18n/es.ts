@@ -27,6 +27,9 @@ export const es: Dictionary = {
     sortRecent: "Añadidos recientemente",
     sortLastBought: "Última compra",
     groupToggle: "Mostrar u ocultar {name}",
+    addToList: "Añadir a la lista",
+    addToPantry: "Añadir a la despensa",
+    addedToPantry: "Añadido a la despensa",
   },
   settings: {
     title: "Configuración",
@@ -103,6 +106,7 @@ export const es: Dictionary = {
     ingredientDetails: "Detalles del producto",
     editIngredient: "Editar producto",
     close: "Cerrar",
+    edit: "Editar",
     cancel: "Cancelar",
     name: "Nombre",
     category: "Categoría",

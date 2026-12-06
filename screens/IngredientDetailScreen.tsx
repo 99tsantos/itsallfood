@@ -18,6 +18,7 @@ import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
 import PriceHistoryChart from "../components/PriceHistoryChart";
+import ProductStockButtons from "../components/ProductStockButtons";
 import {
   useCurrentIngredientPricesQuery,
   useDeleteIngredient,
@@ -26,6 +27,7 @@ import {
   useLogPrice,
 } from "../hooks/queries/useIngredients";
 import { useAppCurrency } from "../hooks/useAppCurrency";
+import { useProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
 import { formatRelativeShort } from "../lib/formatTime";
 import { formatMoney } from "../lib/money";
@@ -74,6 +76,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const deleteIngredientMutation = useDeleteIngredient();
   const { currency } = useAppCurrency();
   const router = useRouter();
+  const stockActions = useProductStockActions(ingredientId || null, t);
 
   const [range, setRange] = useState<PriceRange>(DEFAULT_PRICE_RANGE);
   const [unitMode, setUnitMode] = useState(false);
@@ -248,6 +251,8 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
           </Text>
         </View>
       </View>
+
+      <ProductStockButtons actions={stockActions} t={t} />
 
       {priceCount === 0 ? (
         <Text style={styles.emptyText}>{t.ingredientHistory.emptyAll}</Text>
