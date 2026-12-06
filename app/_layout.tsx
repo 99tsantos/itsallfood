@@ -9,6 +9,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -149,18 +150,24 @@ export default function RootLayout() {
           userEmail: session?.user.email ?? null,
         }}
       >
+        {/* Light status-bar icons, because the strip behind them is herb. */}
+        <StatusBar style="light" />
         {/* Keeps every screen clear of the status bar and the system
-            navigation bar (Android draws edge-to-edge). */}
-        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Protected guard={!!session}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(tabs)" />
-            </Stack.Protected>
-            <Stack.Protected guard={!session}>
-              <Stack.Screen name="sign-in" />
-            </Stack.Protected>
-          </Stack>
+            navigation bar (Android draws edge-to-edge). The top inset is
+            herb so it reads as part of the header band; the bottom inset
+            stays on the screen ground. */}
+        <SafeAreaView style={styles.topInset} edges={["top"]}>
+          <SafeAreaView style={styles.safeArea} edges={["bottom"]}>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Protected guard={!!session}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(tabs)" />
+              </Stack.Protected>
+              <Stack.Protected guard={!session}>
+                <Stack.Screen name="sign-in" />
+              </Stack.Protected>
+            </Stack>
+          </SafeAreaView>
         </SafeAreaView>
         <Toast />
       </AppLanguageContext.Provider>
@@ -169,6 +176,10 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
+  topInset: {
+    flex: 1,
+    backgroundColor: color.ink,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: color.ground,
