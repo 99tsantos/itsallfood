@@ -82,6 +82,11 @@ export const en = {
     cancelButton: "Cancel",
     empty: "No categories yet.",
     duplicate: "A category with that name already exists",
+    nonFoodToggle: "Not food",
+    nonFoodHint: 'What does "Not food" do?',
+    nonFoodTitle: "Not-food categories",
+    nonFoodExplanation:
+      "Products in a not-food category (bin bags, detergent…) still show up in your list, pantry, prices and expenses. They only stay out of recipe ingredient search.",
   },
   manageSupermarkets: {
     title: "Manage supermarkets",

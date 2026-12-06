@@ -86,6 +86,11 @@ export const pt: Dictionary = {
     cancelButton: "Cancelar",
     empty: "Ainda não há categorias.",
     duplicate: "Já existe uma categoria com esse nome",
+    nonFoodToggle: "Não alimentar",
+    nonFoodHint: 'O que faz "Não alimentar"?',
+    nonFoodTitle: "Categorias não alimentares",
+    nonFoodExplanation:
+      "Os produtos de uma categoria não alimentar (sacos do lixo, detergente…) continuam na sua lista, dispensa, preços e despesas. Só ficam fora da pesquisa de ingredientes das receitas.",
   },
   manageSupermarkets: {
     title: "Gerir supermercados",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -31,8 +31,8 @@ type ManageNamedListLabels = {
   requestFailed: string;
 };
 
-type ManageNamedListProps = {
-  items: NamedListItem[];
+type ManageNamedListProps<T extends NamedListItem> = {
+  items: T[];
   loading?: boolean;
   submitting?: boolean;
   error?: string | null;
@@ -40,6 +40,8 @@ type ManageNamedListProps = {
   onCreate: (name: string) => Promise<void>;
   onRename: (id: string, name: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  /** Extra control under an item's name (e.g. the category "Not food" chip). */
+  renderItemExtra?: (item: T) => ReactNode;
 };
 
 /**
@@ -48,7 +50,7 @@ type ManageNamedListProps = {
  * Deliberately dumb: it owns no fetching and knows nothing about categories or
  * supermarkets — the caller passes plain items and async callbacks.
  */
-export default function ManageNamedList({
+export default function ManageNamedList<T extends NamedListItem>({
   items,
   loading = false,
   submitting = false,
@@ -57,7 +59,8 @@ export default function ManageNamedList({
   onCreate,
   onRename,
   onDelete,
-}: ManageNamedListProps) {
+  renderItemExtra,
+}: ManageNamedListProps<T>) {
   const [newName, setNewName] = useState("");
   const [renameTarget, setRenameTarget] = useState<NamedListItem | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -188,9 +191,12 @@ export default function ManageNamedList({
 
             return (
               <View key={item.id} style={styles.row}>
-                <Text style={styles.itemName} numberOfLines={1}>
-                  {item.name}
-                </Text>
+                <View style={styles.rowBody}>
+                  <Text style={styles.itemName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  {renderItemExtra?.(item)}
+                </View>
                 <View style={styles.rowActions}>
                   <Pressable
                     style={styles.ghostButton}
@@ -271,7 +277,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   itemName: {
-    flex: 1,
     fontSize: 15,
     fontFamily: fontFamily.semibold,
     color: color.ink,

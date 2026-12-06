@@ -129,6 +129,7 @@ export default function RecipeImportScreen({ t }: Props) {
       parsed.ingredients.map((ingredient, index) => {
         const match = ingredientCatalog.find(
           (entry) =>
+            !entry.categoryRef?.isNonFood &&
             normalizeName(entry.name) === normalizeName(ingredient.rawName),
         );
         return {

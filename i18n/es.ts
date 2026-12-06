@@ -85,6 +85,11 @@ export const es: Dictionary = {
     cancelButton: "Cancelar",
     empty: "Aún no hay categorías.",
     duplicate: "Ya existe una categoría con ese nombre",
+    nonFoodToggle: "No comestible",
+    nonFoodHint: '¿Qué hace "No comestible"?',
+    nonFoodTitle: "Categorías no comestibles",
+    nonFoodExplanation:
+      "Los productos de una categoría no comestible (bolsas de basura, detergente…) siguen en tu lista, despensa, precios y gastos. Solo quedan fuera de la búsqueda de ingredientes de recetas.",
   },
   manageSupermarkets: {
     title: "Gestionar supermercados",
