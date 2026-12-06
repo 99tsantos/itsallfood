@@ -77,6 +77,10 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - If there is uncertainty about a project behavior, verify it against the actual app structure before proposing a fix.
 - When implementing an item from TODO.md, check it off there with a one-line note of what shipped.
 
+## Git
+
+- Never add a `Co-Authored-By: Claude …` (or any other AI co-author/attribution) trailer to commit messages. Commits are authored by the user alone.
+
 ## Useful references
 
 - [README.md](README.md)
