@@ -49,6 +49,11 @@ const recipeIngredientInputSchema = z
     path: ["unit"],
   });
 
+// Caps keep a typo (or a script) from storing absurd values; the int column
+// would otherwise take anything up to 2^31.
+const MAX_MINUTES = 7 * 24 * 60; // a week, enough for long ferments
+const MAX_SERVINGS = 100;
+
 const createRecipeSchema = z.object({
   title: z.string().trim().min(1).max(150),
   description: z.string().trim().max(1000).nullish(),
@@ -56,9 +61,9 @@ const createRecipeSchema = z.object({
   // Import provenance: written by the import confirm flow, kept nullable
   // everywhere else ("adapted from" UI is later work).
   sourceUrl: z.string().trim().url().max(2000).nullish(),
-  prepTimeMin: z.number().int().positive().nullish(),
-  cookTimeMin: z.number().int().positive().nullish(),
-  servings: z.number().int().positive().default(2),
+  prepTimeMin: z.number().int().positive().max(MAX_MINUTES).nullish(),
+  cookTimeMin: z.number().int().positive().max(MAX_MINUTES).nullish(),
+  servings: z.number().int().positive().max(MAX_SERVINGS).default(2),
   categoryId: z.string().min(1).nullish(),
   steps: z.array(stepInputSchema).min(1).max(50),
   ingredients: z.array(recipeIngredientInputSchema).max(50).optional(),
@@ -67,7 +72,7 @@ const createRecipeSchema = z.object({
 const updateRecipeSchema = createRecipeSchema.partial().extend({
   // No default here: `.partial()` keeps create's `.default(2)`, so a PATCH
   // without servings would silently reset it to 2.
-  servings: z.number().int().positive().optional(),
+  servings: z.number().int().positive().max(MAX_SERVINGS).optional(),
   steps: z
     .array(stepInputSchema.extend({ id: z.string().optional() }))
     .min(1)

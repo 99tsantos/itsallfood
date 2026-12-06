@@ -176,6 +176,11 @@ export const en = {
     deleteBlockedByRecipes:
       "This ingredient is used in a recipe. Remove it from the recipe first.",
     deleted: '"{name}" deleted',
+    deletePrice: "Delete price",
+    deletePriceConfirm:
+      "Delete the {price} price from {store}? This can't be undone.",
+    deletePriceConfirmAction: "Delete",
+    priceDeleted: "Price deleted",
   },
   pantry: {
     sectionTitle: "In my pantry",
@@ -203,12 +208,14 @@ export const en = {
     addAllToList: "Add all to shopping list",
     canMake: "Can make!",
     noRecipes: "No recipes yet. Create one to get started!",
+    notFound: "This recipe no longer exists.",
     description: "Description",
     imageUrl: "Image URL",
-    prepTime: "Prep time",
-    cookTime: "Cook time",
+    prepTime: "Prep time (min)",
+    cookTime: "Cook time (min)",
     totalTime: "Total time",
     category: "Category",
+    newCategoryPlaceholder: "New category name...",
     steps: "Steps",
     addStep: "Add step",
     stepPlaceholder: "Step instructions...",
@@ -222,6 +229,9 @@ export const en = {
     addMissing: "Add missing to shopping list",
     editRecipe: "Edit recipe",
     deleteRecipe: "Delete recipe",
+    deleteConfirm:
+      'Delete "{name}"? Its steps and cook history go with it. This can\'t be undone.',
+    deleteConfirmAction: "Delete",
     createRecipe: "Create recipe",
     saveRecipe: "Save recipe",
     minutesShort: "m",
@@ -253,6 +263,12 @@ export const en = {
     importStepsHint: "Add at least one step",
     importFailed: "Could not import that recipe",
     importRateLimited: "Import limit reached — try again later",
+    errorStepsRequired: "Add at least one step",
+    errorIngredientUnlinked:
+      "Pick each ingredient from the list, create it, or remove the row",
+    errorIngredientQuantity:
+      "Quantities must be numbers above 0, and a unit needs a quantity",
+    errorWholeNumbers: "Times and servings must be whole numbers",
   },
   expenses: {
     today: "Today",

@@ -99,7 +99,7 @@ export default function ExpenseLedgerScreen({
   const nextMonthDisabled = month >= currentMonth;
 
   const totalsLabel = (data?.totals ?? [])
-    .map((total) => formatMoney(total.totalMinor, total.currency))
+    .map((total) => formatMoney(total.totalMinor, total.currency, t.locale))
     .join(" · ");
 
   const sections = useMemo(() => {
@@ -205,7 +205,7 @@ export default function ExpenseLedgerScreen({
           </View>
         </View>
         <Text style={styles.rowAmount}>
-          {formatMoney(item.amountMinor, item.currency)}
+          {formatMoney(item.amountMinor, item.currency, t.locale)}
         </Text>
         {!isLocked && (
           <Pressable
@@ -292,7 +292,7 @@ export default function ExpenseLedgerScreen({
               ) : (
                 <>
                   <Text style={styles.totalValue}>
-                    {totalsLabel || formatMoney(0, currency ?? "EUR")}
+                    {totalsLabel || formatMoney(0, currency ?? "EUR", t.locale)}
                   </Text>
                   <Text style={styles.totalCaption}>
                     {t.expenses.monthCaption.replace(

@@ -10,7 +10,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
+import ConfirmDialog from "../components/ConfirmDialog";
+import ErrorState from "../components/ErrorState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
@@ -40,7 +43,12 @@ type Props = {
 
 export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const router = useRouter();
-  const { data: recipe, isLoading: loading } = useRecipeQuery(recipeId);
+  const {
+    data: recipe,
+    isLoading: loading,
+    error,
+    refetch,
+  } = useRecipeQuery(recipeId);
   const { data: pantryEntries = [] } = usePantryQuery();
   const { data: currentList } = useCurrentShoppingListQuery(
     t.shoppingList.defaultName,
@@ -52,8 +60,10 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   const deleteRecipeMutation = useDeleteRecipe();
   const logCookMutation = useLogCook();
   const [deleting, setDeleting] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  // Remembers which URL failed, so a fixed image URL (after an edit) shows.
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const [missingModalOpen, setMissingModalOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const ingredientStatusMap = useIngredientStatusMap(
     pantryEntries,
@@ -77,6 +87,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   };
 
   const handleDeleteRecipe = async () => {
+    setDeleteConfirmOpen(false);
     if (!recipe) return;
     setDeleting(true);
     try {
@@ -108,13 +119,27 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
     );
   }
 
+  // Missing id in the URL, or a deleted / someone else's recipe.
+  const notFound =
+    !recipeId || (error instanceof ApiError && error.status === 404);
+
   if (!recipe) {
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
           <BackButton fallbackHref="/recipes" label={t.common.back} />
         </View>
-        <Text style={styles.error}>{t.recipes.noRecipes}</Text>
+        {notFound || !error ? (
+          <Text style={styles.error}>{t.recipes.notFound}</Text>
+        ) : (
+          <View style={styles.errorWrap}>
+            <ErrorState
+              message={t.common.errors.requestFailed}
+              retryLabel={t.common.errors.retry}
+              onRetry={() => void refetch()}
+            />
+          </View>
+        )}
       </View>
     );
   }
@@ -146,11 +171,11 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         </View>
         {/* Hero Image */}
         <View style={styles.hero}>
-          {recipe.imageUrl && !imageError ? (
+          {recipe.imageUrl && recipe.imageUrl !== failedImageUrl ? (
             <Image
               source={{ uri: recipe.imageUrl }}
               style={styles.heroImage}
-              onError={() => setImageError(true)}
+              onError={() => setFailedImageUrl(recipe.imageUrl ?? null)}
               resizeMode="cover"
             />
           ) : (
@@ -337,7 +362,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Text>
             </Pressable>
             <Pressable
-              onPress={handleDeleteRecipe}
+              onPress={() => setDeleteConfirmOpen(true)}
               style={styles.actionButtonDestructive}
               disabled={deleting}
             >
@@ -359,6 +384,15 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         saving={addingMissing}
         onClose={() => setMissingModalOpen(false)}
         onConfirm={handleConfirmAddMissing}
+      />
+
+      <ConfirmDialog
+        visible={deleteConfirmOpen}
+        message={t.recipes.deleteConfirm.replace("{name}", recipe.title)}
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.recipes.deleteConfirmAction}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => void handleDeleteRecipe()}
       />
     </>
   );
@@ -601,5 +635,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 40,
     color: color.inkMuted,
+  },
+  errorWrap: {
+    paddingHorizontal: space.lg,
   },
 });

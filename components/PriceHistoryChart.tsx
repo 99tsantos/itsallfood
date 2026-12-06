@@ -106,7 +106,7 @@ export default function PriceHistoryChart({
         yAxisTextStyle={styles.yAxisText}
         rulesColor={color.line}
         formatYLabel={(label) =>
-          formatMoney(Math.round(Number(label)), currency)
+          formatMoney(Math.round(Number(label)), currency, locale)
         }
         xAxisThickness={0}
         xAxisLabelTexts={xAxisLabelTexts}

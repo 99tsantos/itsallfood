@@ -277,7 +277,7 @@ export default function ShoppingListScreen({
         // recorded total (in the estimate's currency), not the on-screen one.
         const recordedTotal =
           completed.estimatedTotalMinor != null && estimate?.currency
-            ? `~${formatMoney(completed.estimatedTotalMinor, estimate.currency)}`
+            ? `~${formatMoney(completed.estimatedTotalMinor, estimate.currency, t.locale)}`
             : null;
         showSuccess(
           recordedTotal
@@ -310,7 +310,7 @@ export default function ShoppingListScreen({
 
   const totalLabel =
     estimate?.currency && estimate.totalMinor != null
-      ? `~${formatMoney(estimate.totalMinor, estimate.currency)}`
+      ? `~${formatMoney(estimate.totalMinor, estimate.currency, t.locale)}`
       : null;
 
   return (
@@ -462,7 +462,7 @@ export default function ShoppingListScreen({
             // "2 × €1.20" when the entry needs more than one pack.
             const packText =
               candidate && candidate.packCount > 1
-                ? `${candidate.packCount} × ${formatMoney(candidate.priceMinor, candidate.currency)}`
+                ? `${candidate.packCount} × ${formatMoney(candidate.priceMinor, candidate.currency, t.locale)}`
                 : null;
             const meta = [candidate?.supermarketName, packText, entry.note]
               .filter(Boolean)
@@ -517,13 +517,14 @@ export default function ShoppingListScreen({
                           setSheet({ entryId: entry.id, mode: "price" })
                         }
                         accessibilityRole="button"
-                        accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency)}`}
+                        accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency, t.locale)}`}
                         hitSlop={6}
                       >
                         <Text style={styles.priceText}>
                           {formatMoney(
                             candidate.lineTotalMinor,
                             candidate.currency,
+                            t.locale,
                           )}
                         </Text>
                       </Pressable>
