@@ -143,7 +143,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     const id = selectedIngredientId;
     if (!id) return;
     resetSheet();
-    router.push(`/ingredients/${id}`);
+    router.push(`/products/${id}`);
   };
 
   const handleLogPrice = async (input: PriceCaptureInput) => {
@@ -168,7 +168,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.screenTitles.ingredients} />
+      <ScreenHeader title={t.screenTitles.products} />
 
       {isError && !loading ? (
         <ErrorState

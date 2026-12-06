@@ -32,10 +32,3 @@ export type IngredientStatus = {
   inPantry: boolean;
   inShoppingList: boolean;
 };
-
-export type TabId =
-  | "ingredients"
-  | "shopping-list"
-  | "pantry"
-  | "recipes"
-  | "settings";

@@ -85,7 +85,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     try {
       await deleteIngredientMutation.mutateAsync(ingredientId);
       showSuccess(t.ingredientHistory.deleted.replace("{name}", name));
-      goBackOr(router, "/ingredients");
+      goBackOr(router, "/products");
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         showError(t.ingredientHistory.deleteBlockedByRecipes);
@@ -198,7 +198,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
-          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+          <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
         <Text style={styles.emptyText}>{t.ingredientHistory.notFound}</Text>
       </View>
@@ -209,7 +209,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     return (
       <View style={styles.loadingContainer}>
         <View style={styles.backRow}>
-          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+          <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
         <ActivityIndicator size="large" color={color.ink} />
       </View>
@@ -220,7 +220,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
-          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+          <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
         <ErrorState
           message={t.common.errors.requestFailed}
@@ -236,7 +236,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <BackButton fallbackHref="/ingredients" label={t.common.back} />
+        <BackButton fallbackHref="/products" label={t.common.back} />
         <View style={styles.titleBlock}>
           <Text style={styles.title}>
             {ingredient?.name ?? t.common.ingredientFallback}

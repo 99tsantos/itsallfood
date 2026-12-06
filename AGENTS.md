@@ -61,6 +61,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 
 - The backend is a JSON API built with Fastify. Errors are `{ error: string }` (Zod failures add `issues`).
 - Prisma is the source of truth for database entities and relationships.
+- The `Ingredient` model is called a **Product** in the UI (tab, route `/products`, copy). Prisma, API routes, `apis/`, `hooks/`, screens and components keep `ingredient` names.
 - Models in schema.prisma: Ingredient (the hub), IngredientPrice (append-only price observations), Supermarket, Category, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, RecipeStep, RecipeIngredient, CookLog, Expense.
 - Every query is scoped by `request.userId`, and any id the client sends (ingredient, supermarket, category, list) is checked for ownership before it is written.
 - Money is integer minor units with a per-row currency; units come from `UNIT_LIST`. "Current price" is defined once in backend/src/lib/prices.ts.

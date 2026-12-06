@@ -1,6 +1,6 @@
 export const en = {
   nav: {
-    ingredients: "Ingredients",
+    products: "Products",
     shoppingList: "Shopping list",
     pantry: "Pantry",
     recipes: "Recipes",
@@ -8,7 +8,7 @@ export const en = {
     settings: "Settings",
   },
   screenTitles: {
-    ingredients: "Ingredients",
+    products: "Products",
     shoppingList: "Shopping list",
     pantry: "Pantry",
     recipes: "Recipes",
@@ -84,9 +84,9 @@ export const en = {
   },
   common: {
     back: "Back",
-    addIngredient: "Add ingredient",
-    ingredientDetails: "Ingredient details",
-    editIngredient: "Edit ingredient",
+    addIngredient: "Add product",
+    ingredientDetails: "Product details",
+    editIngredient: "Edit product",
     close: "Close",
     cancel: "Cancel",
     name: "Name",
@@ -116,7 +116,7 @@ export const en = {
       invalidPrice: "Prices only take numbers (e.g. 2.49)",
       requestFailed: "Something went wrong",
       network: "Can't reach the server. Check your connection.",
-      ingredientExists: "An ingredient with that name already exists",
+      ingredientExists: "A product with that name already exists",
       tooManyRequests: "Too many requests. Try again in a moment.",
       retry: "Retry",
     },
@@ -162,19 +162,19 @@ export const en = {
     rangeAll: "All",
     emptyInRange: "No prices in this range",
     emptyAll: "No prices logged yet",
-    notFound: "This ingredient no longer exists.",
+    notFound: "This product no longer exists.",
     otherCurrencies: "{count} in {currency} excluded",
     seenSuffix: "seen {when}",
     lastSeen: "Last seen {when}",
     promoTag: "Promo",
     unitPriceFormat: "{value}/{unit}",
     openFullPage: "Open full page",
-    deleteIngredient: "Delete ingredient",
+    deleteIngredient: "Delete product",
     deleteConfirm:
       'Delete "{name}"? Its price history and its pantry and shopping list rows go with it. This can\'t be undone.',
     deleteConfirmAction: "Delete",
     deleteBlockedByRecipes:
-      "This ingredient is used in a recipe. Remove it from the recipe first.",
+      "This product is used in a recipe. Remove it from the recipe first.",
     deleted: '"{name}" deleted',
   },
   pantry: {

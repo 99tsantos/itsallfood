@@ -8,7 +8,7 @@ import { useAppLanguage } from "../_layout";
 export { useAppLanguage } from "../_layout";
 
 const tabItems = [
-  { id: "ingredients", icon: "chef-hat", labelKey: "ingredients" },
+  { id: "products", icon: "basket-outline", labelKey: "products" },
   { id: "shopping-list", icon: "cart-outline", labelKey: "shoppingList" },
   { id: "pantry", icon: "silverware-fork-knife", labelKey: "pantry" },
   { id: "recipes", icon: "notebook-edit-outline", labelKey: "recipes" },
@@ -31,7 +31,7 @@ export default function TabLayout() {
           ? "recipes"
           : pathname.startsWith("/expenses")
             ? "expenses"
-            : "ingredients";
+            : "products";
 
   return (
     <View style={styles.container}>
@@ -48,8 +48,8 @@ export default function TabLayout() {
               undeclared screen back to the first tab, so every route is
               declared plainly. The bar itself is hidden; the custom nav
               below only links the six top-level tabs. */}
-          <Tabs.Screen name="ingredients" />
-          <Tabs.Screen name="ingredients/[id]" />
+          <Tabs.Screen name="products" />
+          <Tabs.Screen name="products/[id]" />
           <Tabs.Screen name="shopping-list" />
           <Tabs.Screen name="pantry" />
           <Tabs.Screen name="recipes" />
