@@ -15,6 +15,17 @@ export const en = {
     expenses: "Expenses",
     settings: "Settings",
   },
+  products: {
+    searchPlaceholder: "Search products...",
+    createNamed: 'Create "{name}"',
+    empty: "No products yet. Search to create one.",
+    sortTitle: "Sort products",
+    sortAz: "A–Z",
+    sortMostBought: "Most bought",
+    sortRecent: "Recently added",
+    sortLastBought: "Last bought",
+    groupToggle: "Show or hide {name}",
+  },
   settings: {
     title: "Settings",
     languageLabel: "Language",

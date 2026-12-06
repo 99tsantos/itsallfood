@@ -90,7 +90,7 @@ export const fontFamily = {
 } as const;
 
 /**
- * Eight text styles on seven sizes, plus two compact card variants.
+ * Eight text styles on seven sizes.
  * Nothing is smaller than 13px.
  */
 export const text = {
@@ -125,13 +125,6 @@ export const text = {
   caption: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
   /** Button labels. */
   button: { fontFamily: fontFamily.bold, fontSize: 15, lineHeight: 20 },
-  /**
-   * Compact leading for fixed-height grid cards (ingredient grid): a 2-line
-   * name plus its meta line must fit the card, so these are tighter than
-   * bodyStrong / caption. Use nowhere else.
-   */
-  cardTitle: { fontFamily: fontFamily.semibold, fontSize: 16, lineHeight: 19 },
-  cardMeta: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 16 },
 } as const satisfies Record<string, TextStyle>;
 
 /** Spacing steps. Screen gutter is `lg`; gaps between rows and chips are `sm`. */

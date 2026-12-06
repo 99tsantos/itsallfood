@@ -17,6 +17,17 @@ export const es: Dictionary = {
     expenses: "Gastos",
     settings: "Configuración",
   },
+  products: {
+    searchPlaceholder: "Buscar productos...",
+    createNamed: 'Crear "{name}"',
+    empty: "Aún no hay productos. Busca para crear uno.",
+    sortTitle: "Ordenar productos",
+    sortAz: "A–Z",
+    sortMostBought: "Más comprados",
+    sortRecent: "Añadidos recientemente",
+    sortLastBought: "Última compra",
+    groupToggle: "Mostrar u ocultar {name}",
+  },
   settings: {
     title: "Configuración",
     languageLabel: "Idioma",

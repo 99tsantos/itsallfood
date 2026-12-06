@@ -1,16 +1,27 @@
+import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  SectionList,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
-import AddIngredientCard from "../components/AddIngredientCard";
+import EntrySheet from "../components/EntrySheet";
 import ErrorState from "../components/ErrorState";
-import IngredientCard from "../components/IngredientCard";
 import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
+import InventoryEntryRow from "../components/InventoryEntryRow";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import ScreenHeader from "../components/ScreenHeader";
+import TintPill from "../components/TintPill";
+import { useIngredientStatsQuery } from "../hooks/queries/useIngredientStats";
 import {
   useCreateIngredient,
   useIngredientsQuery,
@@ -26,8 +37,14 @@ import {
   normalizeIngredientPayload,
 } from "../lib/ingredientForm";
 import { majorFromMinor } from "../lib/money";
+import {
+  canCreateProduct,
+  groupProducts,
+  PRODUCT_SORTS,
+  type ProductSort,
+} from "../lib/productGroups";
 import { showApiError, showError, showSuccess } from "../lib/toast";
-import { color, space } from "../theme/tokens";
+import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
 
 type IngredientSheetMode = "create" | "edit" | "details";
 
@@ -46,6 +63,14 @@ const toFormState = (ingredient?: Partial<Ingredient> | null) => ({
     })) ?? [],
 });
 
+const sortLabel = (t: TranslationDictionary, sort: ProductSort) =>
+  ({
+    az: t.products.sortAz,
+    mostBought: t.products.sortMostBought,
+    recent: t.products.sortRecent,
+    lastBought: t.products.sortLastBought,
+  })[sort];
+
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   const router = useRouter();
   const {
@@ -54,6 +79,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     isError,
     refetch,
   } = useIngredientsQuery();
+  const { data: stats = [] } = useIngredientStatsQuery();
   const createIngredientMutation = useCreateIngredient();
   const updateIngredientMutation = useUpdateIngredient();
   const logPriceMutation = useLogPrice();
@@ -65,6 +91,11 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   >(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<IngredientFormState>(emptyForm);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<ProductSort>("az");
+  const [sortSheetOpen, setSortSheetOpen] = useState(false);
+  // Collapsed groups live only while the screen is mounted (by decision).
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
 
   const resetSheet = () => {
     setSheetOpen(false);
@@ -98,6 +129,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         });
       } else {
         await createIngredientMutation.mutateAsync(payload);
+        setQuery("");
       }
 
       resetSheet();
@@ -116,8 +148,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     }
   };
 
-  const handleOpenCreateSheet = () => {
-    setForm(emptyForm);
+  const handleOpenCreateSheet = (name: string) => {
+    setForm({ ...emptyForm, name });
     setSelectedIngredientId(null);
     setSheetMode("create");
     setSheetOpen(true);
@@ -127,13 +159,6 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     setSelectedIngredientId(ingredient.id);
     setForm(toFormState(ingredient));
     setSheetMode("details");
-    setSheetOpen(true);
-  };
-
-  const handleOpenIngredientEdit = (ingredient: Ingredient) => {
-    setSelectedIngredientId(ingredient.id);
-    setForm(toFormState(ingredient));
-    setSheetMode("edit");
     setSheetOpen(true);
   };
 
@@ -162,9 +187,36 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
     }
   };
 
-  const lists = useMemo(() => {
-    return [{ id: "add-ingredient" } as Ingredient, ...ingredients];
-  }, [ingredients]);
+  const toggleGroup = (key: string) =>
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const searching = query.trim().length > 0;
+  const groups = useMemo(
+    () =>
+      groupProducts(ingredients, {
+        query,
+        sort,
+        stats,
+        locale: t.locale,
+        uncategorisedLabel: t.common.uncategorized,
+      }),
+    [ingredients, query, sort, stats, t],
+  );
+  // A search opens every group with a hit without touching `collapsed`, so
+  // clearing the search restores what the user had collapsed.
+  const sections = groups.map((group) => ({
+    key: group.key,
+    title: group.title,
+    count: group.products.length,
+    open: searching || !collapsed.has(group.key),
+    data: searching || !collapsed.has(group.key) ? group.products : [],
+  }));
+  const showCreateRow = canCreateProduct(ingredients, query);
 
   return (
     <View style={styles.container}>
@@ -183,32 +235,100 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
           <ActivityIndicator size="large" color={color.ink} />
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={styles.list}
+        <SectionList
+          sections={sections}
+          keyExtractor={(item) => item.id}
+          keyboardShouldPersistTaps="handled"
+          stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
-        >
-          {lists.map((ingredient) => {
-            if (ingredient.id === "add-ingredient") {
-              return (
-                <AddIngredientCard
-                  key="add-ingredient"
-                  onPress={handleOpenCreateSheet}
-                  label={t.common.addIngredient}
+          contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            <View style={styles.controls}>
+              <View style={styles.searchRow}>
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={t.products.searchPlaceholder}
+                  placeholderTextColor={color.inkPlaceholder}
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  style={styles.searchInput}
                 />
-              );
-            }
-
-            return (
-              <IngredientCard
-                key={ingredient.id}
-                ingredient={ingredient}
-                t={t}
-                onPress={() => handleOpenIngredientDetails(ingredient)}
-                onEditPress={() => handleOpenIngredientEdit(ingredient)}
+                <Pressable
+                  onPress={() => setSortSheetOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.products.sortTitle}
+                  style={styles.sortButton}
+                >
+                  <MaterialIcons
+                    name="sort"
+                    size={size.icon}
+                    color={color.ink}
+                  />
+                  <Text style={styles.sortText}>{sortLabel(t, sort)}</Text>
+                </Pressable>
+              </View>
+              {showCreateRow ? (
+                <Pressable
+                  onPress={() => handleOpenCreateSheet(query.trim())}
+                  accessibilityRole="button"
+                  style={styles.createRow}
+                >
+                  <MaterialIcons
+                    name="add"
+                    size={size.icon}
+                    color={color.ink}
+                  />
+                  <Text style={styles.createText} numberOfLines={1}>
+                    {t.products.createNamed.replace("{name}", query.trim())}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          }
+          ListEmptyComponent={
+            searching ? undefined : (
+              <Text style={styles.emptyText}>{t.products.empty}</Text>
+            )
+          }
+          renderSectionHeader={({ section }) => (
+            <Pressable
+              onPress={() => toggleGroup(section.key)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: section.open }}
+              accessibilityLabel={t.products.groupToggle.replace(
+                "{name}",
+                section.title,
+              )}
+              style={styles.groupHeader}
+            >
+              <Text style={styles.groupTitle} numberOfLines={1}>
+                {section.title}
+              </Text>
+              <TintPill
+                label={String(section.count)}
+                style={styles.countPill}
               />
-            );
-          })}
-        </ScrollView>
+              <View style={styles.spacer} />
+              <MaterialIcons
+                name={
+                  section.open ? "keyboard-arrow-up" : "keyboard-arrow-down"
+                }
+                size={24}
+                color={color.ink}
+              />
+            </Pressable>
+          )}
+          renderItem={({ item }) => (
+            <View style={styles.row}>
+              <InventoryEntryRow
+                name={item.name}
+                onPress={() => handleOpenIngredientDetails(item)}
+                actionsLabel={item.name}
+              />
+            </View>
+          )}
+        />
       )}
 
       <IngredientModal
@@ -233,6 +353,22 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
         }
         onOpenFullPage={handleOpenFullPage}
       />
+
+      <EntrySheet
+        visible={sortSheetOpen}
+        title={t.products.sortTitle}
+        onClose={() => setSortSheetOpen(false)}
+        closeLabel={t.common.close}
+        actions={PRODUCT_SORTS.map((option) => ({
+          key: option,
+          label: sortLabel(t, option),
+          icon: option === sort ? "check" : "sort",
+          onPress: () => {
+            setSort(option);
+            setSortSheetOpen(false);
+          },
+        }))}
+      />
     </View>
   );
 }
@@ -248,11 +384,88 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   list: {
+    paddingHorizontal: space.lg,
+    paddingBottom: space.xl,
+  },
+  controls: {
+    paddingTop: space.lg,
+    paddingBottom: space.sm,
+    gap: space.sm,
+  },
+  searchRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "flex-start",
-    alignItems: "flex-start",
-    padding: space.md,
-    paddingBottom: space.lg,
+    gap: space.sm,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: size.touch,
+    backgroundColor: color.ground,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    ...text.body,
+    fontFamily: fontFamily.regular,
+    color: color.ink,
+  },
+  sortButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+    minHeight: size.touch,
+    paddingHorizontal: space.md,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    borderRadius: radius.md,
+  },
+  sortText: {
+    ...text.label,
+    color: color.ink,
+  },
+  createRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    minHeight: size.touch,
+    paddingHorizontal: space.md,
+    borderWidth: size.border,
+    borderColor: color.ink,
+    borderRadius: radius.md,
+    backgroundColor: color.tint,
+  },
+  createText: {
+    ...text.bodyStrong,
+    color: color.ink,
+    flex: 1,
+  },
+  groupHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    minHeight: size.touch,
+    marginTop: space.md,
+    borderBottomWidth: size.border,
+    borderBottomColor: color.ink,
+  },
+  countPill: {
+    alignSelf: "center",
+  },
+  spacer: {
+    flex: 1,
+  },
+  groupTitle: {
+    ...text.heading,
+    color: color.ink,
+    flexShrink: 1,
+  },
+  row: {
+    borderBottomWidth: size.hairline,
+    borderBottomColor: color.line,
+  },
+  emptyText: {
+    ...text.body,
+    color: color.inkMuted,
+    textAlign: "center",
+    paddingVertical: space.xl,
   },
 });
