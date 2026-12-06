@@ -184,6 +184,9 @@ model Category {
   type      CategoryType
   name      String
   nameKey   String
+  // INGREDIENT categories only: products in one are hidden from recipe
+  // ingredient search. List, pantry, prices and expenses ignore it.
+  isNonFood Boolean      @default(false)
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 

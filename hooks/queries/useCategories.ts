@@ -7,6 +7,7 @@ import {
   updateCategory,
 } from "../../apis/categories";
 import type { CategoryType } from "../../apis/types";
+import { ingredientKeys } from "./useIngredients";
 
 export const categoryKeys = {
   all: ["categories"] as const,
@@ -44,6 +45,8 @@ export function useUpdateCategory() {
     }) => updateCategory(id, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+      // Products embed their category (name, isNonFood).
+      void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
     },
   });
 }
@@ -55,6 +58,8 @@ export function useDeleteCategory() {
     mutationFn: deleteCategory,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: categoryKeys.all });
+      // Its products fall back to "Uncategorised".
+      void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
     },
   });
 }
