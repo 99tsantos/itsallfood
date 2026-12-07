@@ -37,7 +37,8 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - backend/src/lib/: shared backend logic (prices, units, validation, recipe import)
 - backend/prisma/schema.prisma: database schema and model definitions
 - scripts/start-all.js: starts backend + Expo app together after DB init
-- TODO.md: roadmap and recorded decisions; check it before inventing a new approach
+- docs/TODO.md: open work, grouped by kind (features, bugs, refactors, tooling, device test pass, parked)
+- docs/DECISIONS.md: settled rules and why; check it before inventing a new approach
 
 ## Working conventions for AI agents
 
@@ -77,7 +78,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 - For frontend work, prefer existing React Native patterns and keep screen logic easy to reason about.
 - For backend work, keep request validation, Prisma queries, and response payloads obvious. Do not hide business logic in deeply nested callbacks.
 - If there is uncertainty about a project behavior, verify it against the actual app structure before proposing a fix.
-- When implementing an item from TODO.md, check it off there with a one-line note of what shipped.
+- When an item from docs/TODO.md ships, delete it (rewrite it to what is left if only part shipped). If it settled a rule worth keeping, add a dated line to docs/DECISIONS.md.
 
 ## Git
 
@@ -87,7 +88,8 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 ## Useful references
 
 - [README.md](README.md)
-- [TODO.md](TODO.md)
+- [docs/TODO.md](docs/TODO.md)
+- [docs/DECISIONS.md](docs/DECISIONS.md)
 - [backend/prisma/schema.prisma](backend/prisma/schema.prisma)
 - [backend/src/server.ts](backend/src/server.ts)
 - [app/](app/)
