@@ -125,6 +125,7 @@ export default function ManageNamedList<T extends NamedListItem>({
           placeholder={labels.addPlaceholder}
         />
         <Pressable
+          accessibilityRole="button"
           style={[styles.primaryButton, submitting && styles.buttonDisabled]}
           onPress={handleCreate}
           disabled={submitting || !newName.trim()}
@@ -162,6 +163,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                   </View>
                   <View style={styles.rowActions}>
                     <Pressable
+                      accessibilityRole="button"
                       style={styles.smallButton}
                       onPress={handleRename}
                       disabled={submitting || !renameValue.trim()}
@@ -171,6 +173,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                       </Text>
                     </Pressable>
                     <Pressable
+                      accessibilityRole="button"
                       style={styles.ghostButton}
                       onPress={() => {
                         setRenameTarget(null);
@@ -196,6 +199,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                 </View>
                 <View style={styles.rowActions}>
                   <Pressable
+                    accessibilityRole="button"
                     style={styles.ghostButton}
                     onPress={() => {
                       setRenameTarget(item);
@@ -207,6 +211,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                     </Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
                     style={styles.ghostButton}
                     onPress={() => handleDelete(item.id)}
                   >

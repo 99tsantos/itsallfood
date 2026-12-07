@@ -183,11 +183,16 @@ export default function PriceCaptureEditor({
 
       <View style={styles.actions}>
         {onCancel ? (
-          <Pressable onPress={onCancel} style={styles.cancelButton}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onCancel}
+            style={styles.cancelButton}
+          >
             <Text style={styles.cancelText}>{t.common.cancel}</Text>
           </Pressable>
         ) : null}
         <Pressable
+          accessibilityRole="button"
           onPress={handleSave}
           disabled={!canSave}
           style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}

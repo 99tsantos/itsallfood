@@ -33,16 +33,29 @@ export default function ConfirmDialog({
       onRequestClose={onCancel}
     >
       <View style={styles.container}>
-        <Pressable style={styles.backdrop} onPress={onCancel} />
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          style={styles.backdrop}
+          onPress={onCancel}
+        />
 
         <View style={styles.card}>
           <Text style={styles.message}>{message}</Text>
 
           <View style={styles.actions}>
-            <Pressable onPress={onCancel} style={styles.cancelButton}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onCancel}
+              style={styles.cancelButton}
+            >
               <Text style={styles.cancelText}>{cancelLabel}</Text>
             </Pressable>
-            <Pressable onPress={onConfirm} style={styles.confirmButton}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onConfirm}
+              style={styles.confirmButton}
+            >
               <Text style={styles.confirmText}>{confirmLabel}</Text>
             </Pressable>
           </View>

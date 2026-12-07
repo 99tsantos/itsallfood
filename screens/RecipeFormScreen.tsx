@@ -503,6 +503,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           {/* Category */}
           <Text style={styles.label}>{t.recipes.category}</Text>
           <Pressable
+            accessibilityRole="button"
             style={styles.categoryInput}
             onPress={() => setShowCategoryModal(true)}
           >
@@ -529,6 +530,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.ingredients}</Text>
               <Pressable
+                accessibilityRole="button"
                 onPress={handleAddIngredientRow}
                 style={styles.addStepButton}
               >
@@ -593,6 +595,8 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                           placeholderTextColor={color.inkPlaceholder}
                         />
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t.common.remove}
                           onPress={() => handleRemoveIngredientRow(row.key)}
                           style={styles.removeStep}
                         >
@@ -623,7 +627,11 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           <View style={styles.stepsSection}>
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
-              <Pressable onPress={handleAddStep} style={styles.addStepButton}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleAddStep}
+                style={styles.addStepButton}
+              >
                 <MaterialCommunityIcons
                   name="plus"
                   size={20}
@@ -649,6 +657,8 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                   />
                   {steps.length > 1 && (
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.common.remove}
                       onPress={() => handleRemoveStep(index)}
                       style={styles.removeStep}
                     >
@@ -668,12 +678,14 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         {/* Submit Buttons */}
         <View style={styles.submitButtons}>
           <Pressable
+            accessibilityRole="button"
             onPress={() => goBackOr(router, "/recipes")}
             style={styles.cancelButton}
           >
             <Text style={styles.cancelButtonText}>{t.common.close}</Text>
           </Pressable>
           <Pressable
+            accessibilityRole="button"
             onPress={handleSubmit}
             style={styles.submitButton}
             disabled={saving || !title.trim()}
@@ -738,12 +750,14 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             />
             <View style={styles.modalButtons}>
               <Pressable
+                accessibilityRole="button"
                 onPress={() => setShowCategoryModal(false)}
                 style={styles.cancelButton}
               >
                 <Text style={styles.cancelButtonText}>{t.common.close}</Text>
               </Pressable>
               <Pressable
+                accessibilityRole="button"
                 onPress={handleCreateCategory}
                 style={styles.submitButton}
                 disabled={!newCategoryName.trim()}

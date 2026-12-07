@@ -159,6 +159,7 @@ export default function IngredientTypeahead({
 
                 return (
                   <Pressable
+                    accessibilityRole="button"
                     key={ingredient.id}
                     onPress={() => {
                       if (alreadyAdded || disabled) {
@@ -191,6 +192,7 @@ export default function IngredientTypeahead({
 
           {shouldShowCreateOption ? (
             <Pressable
+              accessibilityRole="button"
               onPress={handleCreate}
               disabled={disabled || creatingName === value.trim()}
               style={[styles.searchRow, styles.createRow]}

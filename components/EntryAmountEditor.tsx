@@ -64,6 +64,8 @@ export default function EntryAmountEditor({
     <View style={styles.container}>
       <View style={styles.toggleRow}>
         <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: !tracked }}
           onPress={() => setTracked(false)}
           style={[styles.toggle, !tracked && styles.toggleSelected]}
         >
@@ -74,6 +76,8 @@ export default function EntryAmountEditor({
           </Text>
         </Pressable>
         <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: tracked }}
           onPress={() => setTracked(true)}
           style={[styles.toggle, tracked && styles.toggleSelected]}
         >
@@ -108,10 +112,15 @@ export default function EntryAmountEditor({
       />
 
       <View style={styles.actions}>
-        <Pressable onPress={onCancel} style={styles.cancelButton}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCancel}
+          style={styles.cancelButton}
+        >
           <Text style={styles.cancelText}>{t.common.close}</Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           onPress={handleSave}
           disabled={!canSave}
           style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}

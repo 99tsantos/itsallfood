@@ -503,6 +503,8 @@ function Chip({ label, active, onPress }: ChipProps) {
   const styles = useStyles();
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       onPress={onPress}
       style={[styles.chip, active && styles.chipActive]}
     >

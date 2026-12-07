@@ -336,6 +336,7 @@ export default function RecipeImportScreen({ t }: Props) {
               keyboardType="url"
             />
             <Pressable
+              accessibilityRole="button"
               onPress={() => void handleFetchUrl()}
               style={[
                 styles.secondaryAction,
@@ -352,12 +353,14 @@ export default function RecipeImportScreen({ t }: Props) {
 
           <View style={styles.inputButtons}>
             <Pressable
+              accessibilityRole="button"
               onPress={() => goBackOr(router, "/recipes")}
               style={[styles.inputButton, styles.cancelButton]}
             >
               <Text style={styles.cancelButtonText}>{t.common.close}</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={() => void handleParse()}
               style={[styles.inputButton, styles.submitButton]}
               disabled={importing || !pasteText.trim()}
@@ -569,7 +572,11 @@ export default function RecipeImportScreen({ t }: Props) {
           <View style={styles.stepsSection}>
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
-              <Pressable onPress={handleAddStep} style={styles.addStepButton}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleAddStep}
+                style={styles.addStepButton}
+              >
                 <MaterialCommunityIcons
                   name="plus"
                   size={20}
@@ -597,6 +604,8 @@ export default function RecipeImportScreen({ t }: Props) {
                   />
                   {steps.length > 1 && (
                     <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.common.remove}
                       onPress={() => handleRemoveStep(step.key)}
                       style={styles.removeStep}
                     >
@@ -616,12 +625,14 @@ export default function RecipeImportScreen({ t }: Props) {
         {/* Confirm */}
         <View style={styles.confirmButtons}>
           <Pressable
+            accessibilityRole="button"
             onPress={() => setStage("input")}
             style={styles.cancelButton}
           >
             <Text style={styles.cancelButtonText}>{t.common.close}</Text>
           </Pressable>
           <Pressable
+            accessibilityRole="button"
             onPress={() => void handleConfirm()}
             style={styles.submitButton}
             disabled={!canConfirm || createRecipeMutation.isPending}

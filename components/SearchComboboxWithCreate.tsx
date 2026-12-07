@@ -143,6 +143,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
 
           return (
             <Pressable
+              accessibilityRole="button"
               key={item.id}
               onPress={() => {
                 if (alreadyAdded || disabled) {
@@ -169,6 +170,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
 
         {shouldShowCreateOption ? (
           <Pressable
+            accessibilityRole="button"
             onPress={handleCreate}
             disabled={disabled || creating}
             style={[styles.searchRow, styles.createRow]}

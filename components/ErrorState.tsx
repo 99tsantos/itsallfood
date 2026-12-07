@@ -22,7 +22,11 @@ export default function ErrorState({
   return (
     <View style={styles.errorBox}>
       <Text style={styles.errorText}>{message}</Text>
-      <Pressable onPress={onRetry} style={styles.retryButton}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRetry}
+        style={styles.retryButton}
+      >
         <Text style={styles.retryButtonText}>{retryLabel}</Text>
       </Pressable>
     </View>

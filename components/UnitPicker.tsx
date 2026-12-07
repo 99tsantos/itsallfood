@@ -15,6 +15,8 @@ export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
   return (
     <View style={styles.container}>
       <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: value === null }}
         onPress={() => onSelect(null)}
         style={[styles.chip, value === null && styles.chipSelected]}
       >
@@ -29,6 +31,8 @@ export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
         const label = t.units[unit];
         return (
           <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
             key={unit}
             onPress={() => onSelect(unit)}
             style={[styles.chip, selected && styles.chipSelected]}

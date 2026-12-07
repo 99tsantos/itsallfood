@@ -336,6 +336,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
           <View style={styles.actions}>
             {candidates.length > 0 && (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => setMissingModalOpen(true)}
                 style={styles.actionButton}
               >
@@ -345,6 +346,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Pressable>
             )}
             <Pressable
+              accessibilityRole="button"
               onPress={handleLogCook}
               style={styles.actionButtonSecondary}
               disabled={logCookMutation.isPending}
@@ -356,6 +358,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={handleEditPress}
               style={styles.actionButtonSecondary}
             >
@@ -364,6 +367,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={() => setDeleteConfirmOpen(true)}
               style={styles.actionButtonDestructive}
               disabled={deleting}

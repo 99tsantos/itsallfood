@@ -116,6 +116,8 @@ export default function SettingsScreen({
 
             return (
               <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
                 key={option.value}
                 style={styles.optionRow}
                 onPress={() => onLanguageChange(option.value)}
@@ -144,6 +146,8 @@ export default function SettingsScreen({
 
             return (
               <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
                 key={option}
                 style={styles.optionRow}
                 onPress={() => onCurrencyChange(option)}

@@ -58,6 +58,8 @@ export default function StapleEditor({
   return (
     <View style={styles.container}>
       <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: isStaple }}
         onPress={() => setIsStaple((current) => !current)}
         style={[styles.toggle, isStaple && styles.toggleSelected]}
       >
@@ -84,10 +86,15 @@ export default function StapleEditor({
       ) : null}
 
       <View style={styles.actions}>
-        <Pressable onPress={onCancel} style={styles.cancelButton}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCancel}
+          style={styles.cancelButton}
+        >
           <Text style={styles.cancelText}>{t.common.close}</Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           onPress={handleSave}
           disabled={!canSave}
           style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}

@@ -312,6 +312,7 @@ export default function ExpenseLedgerScreen({
                   keyboardType="decimal-pad"
                 />
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => void handleAdd()}
                   disabled={!currency || isSubmitting}
                   style={[

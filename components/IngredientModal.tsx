@@ -212,7 +212,12 @@ export default function IngredientModal({
       onRequestClose={onClose}
     >
       <View style={styles.modalContainer}>
-        <Pressable style={styles.modalBackdrop} onPress={onClose} />
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          style={styles.modalBackdrop}
+          onPress={onClose}
+        />
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -250,6 +255,7 @@ export default function IngredientModal({
 
                   {onOpenFullPage ? (
                     <Pressable
+                      accessibilityRole="button"
                       onPress={onOpenFullPage}
                       style={styles.fullPageLink}
                     >
@@ -347,7 +353,7 @@ export default function IngredientModal({
                             <Text style={styles.priceEntryText}>
                               {entry.supermarket}: €{entry.price}
                             </Text>
-                            <Pressable
+                            <Pressable accessibilityRole="button" accessibilityLabel={t.common.remove}
                               onPress={() =>
                                 handleRemovePriceEntry(entry.supermarket)
                               }
@@ -431,6 +437,7 @@ export default function IngredientModal({
               </View>
             ) : (
               <Pressable
+                accessibilityRole="button"
                 style={[
                   styles.submitButton,
                   submitting && styles.submitButtonDisabled,
