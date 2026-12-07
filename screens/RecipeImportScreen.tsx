@@ -7,7 +7,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -36,7 +35,8 @@ import { goBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError, showError } from "../lib/toast";
 import { isKnownUnit } from "../lib/units";
-import { color, fontFamily, size, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 // Recipe import (Phase 3): paste text or fetch a page URL on the backend, then
 // review a mandatory draft. Ingredient rows arrive as raw names — linking them
@@ -63,6 +63,8 @@ type Props = {
 };
 
 export default function RecipeImportScreen({ t }: Props) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: ingredientCatalog = [] } = useIngredientsQuery();
@@ -645,49 +647,44 @@ export default function RecipeImportScreen({ t }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: space.xxl,
   },
   form: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    gap: 16,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    gap: space.lg,
   },
   title: {
     ...text.title,
     color: color.ink,
   },
   hint: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    lineHeight: 18,
-    fontFamily: fontFamily.regular,
   },
   warningLine: {
-    fontSize: 13,
+    ...text.caption,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   label: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   input: {
+    ...text.body,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   inputMultiline: {
     minHeight: 120,
@@ -695,32 +692,29 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    gap: 12,
+    gap: space.md,
   },
   halfInput: {
     flex: 1,
   },
   sourceBox: {
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    padding: 10,
-    gap: 4,
+    borderRadius: radius.md,
+    padding: space.sm,
+    gap: space.xs,
   },
   sourceBoxLabel: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.inkMuted,
   },
   sourceBoxText: {
-    fontSize: 13,
+    ...text.caption,
     color: color.ink,
-    lineHeight: 17,
-    fontFamily: fontFamily.regular,
   },
   stepsSection: {
-    gap: 12,
+    gap: space.md,
   },
   stepsHeader: {
     flexDirection: "row",
@@ -728,128 +722,119 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   sectionTitle: {
-    fontSize: 16,
-    fontFamily: fontFamily.bold,
+    ...text.heading,
     color: color.ink,
   },
   linkHint: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   blockHint: {
-    fontSize: 13,
+    ...text.caption,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   addStepButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 6,
+    gap: space.xs,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.sm,
     backgroundColor: color.tint,
   },
   addStepButtonText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   stepsList: {
-    gap: 8,
+    gap: space.sm,
   },
   stepItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: radius.md,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   stepInput: {
+    ...text.body,
     flex: 1,
-    fontSize: 16,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   removeStep: {
-    padding: 4,
+    padding: space.xs,
   },
   ingredientItem: {
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 8,
+    borderRadius: radius.md,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
+    gap: space.sm,
   },
   rawNameText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.inkMuted,
   },
   ingredientRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
   },
   quantityInput: {
+    ...text.body,
     width: 90,
-    fontSize: 16,
     color: color.ink,
     textAlign: "center",
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    fontFamily: fontFamily.regular,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   noteInput: {
+    ...text.body,
     flex: 1,
-    fontSize: 16,
     color: color.ink,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    fontFamily: fontFamily.regular,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   unitPickerWrap: {
     // UnitPicker renders full-width; no extra styling needed.
   },
   emptyText: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
     fontStyle: "italic",
     textAlign: "center",
-    paddingVertical: 8,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.sm,
   },
   inputButtons: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 12,
+    gap: space.md,
   },
   inputButton: {
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
   },
   secondaryAction: {
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingVertical: 10,
+    borderRadius: radius.md,
+    paddingVertical: space.sm,
     alignItems: "center",
     backgroundColor: color.ground,
   },
@@ -857,8 +842,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   secondaryActionText: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   confirmButtons: {
@@ -866,32 +850,30 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 12,
+    gap: space.md,
     backgroundColor: color.ground,
-    borderTopWidth: 1,
+    borderTopWidth: size.hairline,
     borderTopColor: color.line,
   },
   cancelButton: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space.lg,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   cancelButtonText: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   submitButton: {
-    paddingHorizontal: 20,
+    paddingHorizontal: space.lg,
     backgroundColor: color.accent,
   },
   submitButtonText: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.onAccent,
   },
-});
+}));
