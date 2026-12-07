@@ -8,7 +8,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -37,7 +36,8 @@ import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { goBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
 import { showApiError } from "../lib/toast";
-import { color, fontFamily, size, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type Mode = "create" | "edit";
 
@@ -62,6 +62,8 @@ type IngredientRow = {
 };
 
 export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: categories = [] } = useCategoriesQuery("RECIPE");
@@ -689,31 +691,31 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
   },
   loading: {
     textAlign: "center",
-    marginTop: 40,
+    marginTop: space.xxl,
     color: color.inkMuted,
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: space.xxl,
   },
   backRow: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
   },
   form: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    gap: 16,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    gap: space.lg,
   },
   imagePreview: {
     height: 160,
-    borderRadius: 10,
+    borderRadius: radius.md,
     overflow: "hidden",
     backgroundColor: color.tint,
   },
@@ -728,20 +730,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   input: {
+    ...text.body,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   inputMultiline: {
     minHeight: 80,
@@ -749,12 +749,12 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    gap: 12,
+    gap: space.md,
   },
   halfInput: {
     flex: 1,
     // Same label-to-input gap as the rest of the form.
-    gap: 16,
+    gap: space.lg,
   },
   categoryInput: {
     flexDirection: "row",
@@ -763,22 +763,20 @@ const styles = StyleSheet.create({
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
   categoryInputText: {
-    fontSize: 16,
+    ...text.body,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   categoryInputPlaceholder: {
-    fontSize: 16,
+    ...text.body,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   stepsSection: {
-    gap: 12,
+    gap: space.md,
   },
   stepsHeader: {
     flexDirection: "row",
@@ -786,107 +784,101 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   sectionTitle: {
-    fontSize: 16,
-    fontFamily: fontFamily.bold,
+    ...text.heading,
     color: color.ink,
   },
   addStepButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 6,
+    gap: space.xs,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.sm,
     backgroundColor: color.tint,
   },
   addStepButtonText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   stepsList: {
-    gap: 8,
+    gap: space.sm,
   },
   stepItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: radius.md,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   stepInput: {
+    ...text.body,
     flex: 1,
-    fontSize: 16,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   removeStep: {
-    padding: 4,
+    padding: space.xs,
   },
   ingredientItem: {
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: radius.md,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   ingredientRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
   },
   ingredientInput: {
+    ...text.body,
     flex: 1,
-    fontSize: 16,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   quantityInput: {
+    ...text.body,
     width: 110,
-    fontSize: 16,
     color: color.ink,
     textAlign: "center",
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    fontFamily: fontFamily.regular,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   noteInput: {
+    ...text.body,
     flex: 1,
-    fontSize: 16,
     color: color.ink,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    fontFamily: fontFamily.regular,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
   },
   unitPickerWrap: {
-    marginTop: 8,
+    marginTop: space.sm,
   },
   suggestions: {
-    marginTop: 8,
-    gap: 6,
+    marginTop: space.sm,
+    gap: space.sm,
   },
   suggestionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.sm,
     backgroundColor: color.ground,
   },
   createRow: {
@@ -894,59 +886,54 @@ const styles = StyleSheet.create({
     backgroundColor: color.tint,
   },
   suggestionName: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
     flex: 1,
   },
   suggestionMeta: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   emptyIngredients: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
     fontStyle: "italic",
     textAlign: "center",
-    paddingVertical: 8,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.sm,
   },
   submitButtons: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.lg,
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 12,
+    gap: space.md,
     backgroundColor: color.ground,
-    borderTopWidth: 1,
+    borderTopWidth: size.hairline,
     borderTopColor: color.line,
   },
   cancelButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   cancelButtonText: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   submitButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     backgroundColor: color.accent,
   },
   submitButtonText: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.onAccent,
   },
   modalOverlay: {
@@ -957,24 +944,24 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: color.scrim,
     justifyContent: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: space.lg,
     zIndex: 10,
   },
   modal: {
     backgroundColor: color.ground,
-    borderRadius: 16,
-    padding: 20,
-    gap: 12,
+    borderRadius: radius.lg,
+    padding: space.lg,
+    gap: space.md,
   },
   modalTitle: {
     ...text.heading,
     color: color.ink,
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
   modalButtons: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 12,
-    marginTop: 8,
+    gap: space.md,
+    marginTop: space.sm,
   },
-});
+}));
