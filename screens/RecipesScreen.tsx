@@ -172,112 +172,126 @@ export default function RecipesScreen({ t }: Props) {
     { key: "recent", label: t.recipes.filterRecent },
   ];
 
+  // The card body opens the recipe; "What's missing" sits below it as its
+  // own button, so the two never nest. Description and servings live on the
+  // recipe page.
   const renderRecipeCard = ({
     item: { recipe, total, matched, missing, canMake, totalTime, cookCount },
   }: {
     item: RecipeCard;
-  }) => (
-    <Pressable
-      onPress={() => router.push(`/recipes/${recipe.id}`)}
-      style={[styles.recipeCard, { width: cardWidth }]}
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-    >
-      {/* Image */}
-      <View
-        style={[
-          styles.cardImageContainer,
-          { height: cardWidth / CARD_ASPECT_RATIO },
-        ]}
-      >
-        {recipe.imageUrl ? (
-          <Image
-            source={{ uri: recipe.imageUrl }}
-            style={styles.cardImage}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={styles.cardImagePlaceholder}>
-            <MaterialCommunityIcons
-              name="book-open-variant"
-              size={32}
-              color={color.inkMuted}
-            />
-          </View>
-        )}
-        {recipe.category && (
-          <TintPill label={recipe.category.name} style={styles.categoryBadge} />
-        )}
-      </View>
+  }) => {
+    const matchText = t.recipes.matchStatus
+      .replace("{matched}", String(matched))
+      .replace("{total}", String(total));
+    const cookable = canMake && total > 0;
+    const neverTried = cookable && cookCount === 0;
+    const summary = [
+      recipe.title,
+      recipe.category?.name,
+      totalTime,
+      matchText,
+      cookable ? t.recipes.canMake : null,
+      neverTried ? t.recipes.filterNeverTried : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
-      {/* Content */}
-      <View style={styles.cardContent}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {recipe.title}
-        </Text>
-
-        <View style={styles.cardMeta}>
-          {totalTime && (
-            <View style={styles.metaItem}>
-              <MaterialCommunityIcons
-                name="clock-outline"
-                size={14}
-                color={color.inkMuted}
+    return (
+      <View style={[styles.recipeCard, { width: cardWidth }]}>
+        <Pressable
+          onPress={() => router.push(`/recipes/${recipe.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel={summary}
+        >
+          <View
+            style={[
+              styles.cardImageContainer,
+              { height: cardWidth / CARD_ASPECT_RATIO },
+            ]}
+          >
+            {recipe.imageUrl ? (
+              <Image
+                source={{ uri: recipe.imageUrl }}
+                style={styles.cardImage}
+                resizeMode="cover"
               />
-              <Text style={styles.metaText}>{totalTime}</Text>
+            ) : (
+              <View style={styles.cardImagePlaceholder}>
+                <MaterialCommunityIcons
+                  name="book-open-variant"
+                  size={32}
+                  color={color.inkMuted}
+                />
+              </View>
+            )}
+            {recipe.category && (
+              <TintPill
+                label={recipe.category.name}
+                style={styles.categoryBadge}
+              />
+            )}
+          </View>
+
+          <View style={styles.cardContent}>
+            <Text style={styles.cardTitle} numberOfLines={2}>
+              {recipe.title}
+            </Text>
+            <View style={styles.cardMeta}>
+              {totalTime ? (
+                <View style={styles.metaItem}>
+                  <MaterialCommunityIcons
+                    name="clock-outline"
+                    size={14}
+                    color={color.inkMuted}
+                  />
+                  <Text style={styles.metaText}>{totalTime}</Text>
+                </View>
+              ) : null}
+              <Text style={styles.metaText}>{matchText}</Text>
             </View>
-          )}
-          <View style={styles.metaItem}>
+            {cookable ? (
+              <View style={styles.statusRow}>
+                <View style={styles.metaItem}>
+                  <MaterialCommunityIcons
+                    name="check-circle"
+                    size={14}
+                    color={color.success}
+                  />
+                  <Text style={styles.canMakeBadge}>{t.recipes.canMake}</Text>
+                </View>
+                {neverTried ? (
+                  <Text style={styles.neverTriedPill}>
+                    {t.recipes.filterNeverTried}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+
+        {missing.length > 0 ? (
+          <Pressable
+            onPress={() => setMissingSheetId(recipe.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.recipes.whatsMissing} ${recipe.title}`}
+            style={({ pressed }) => [
+              styles.whatsMissingButton,
+              pressed && styles.whatsMissingPressed,
+            ]}
+          >
+            <Text style={styles.whatsMissingText} numberOfLines={1}>
+              {t.recipes.whatsMissing}
+            </Text>
             <MaterialCommunityIcons
-              name="account-group-outline"
-              size={14}
-              color={color.inkMuted}
+              name="chevron-right"
+              size={18}
+              color={color.ink}
             />
-            <Text style={styles.metaText}>
-              {recipe.servings} {t.common.servings.toLowerCase()}
-            </Text>
-          </View>
-        </View>
-
-        {recipe.description && (
-          <Text style={styles.cardDescription} numberOfLines={2}>
-            {recipe.description}
-          </Text>
-        )}
-
-        <View style={styles.cardFooter}>
-          <View style={styles.matchRow}>
-            <Text style={styles.matchText}>
-              {t.recipes.matchStatus
-                .replace("{matched}", String(matched))
-                .replace("{total}", String(total))}
-            </Text>
-            {canMake && total > 0 && (
-              <Text style={styles.canMakeBadge}>{t.recipes.canMake}</Text>
-            )}
-            {/* Sits beside the count when the card is wide enough, else wraps
-                under it. */}
-            {missing.length > 0 && (
-              <Pressable
-                onPress={() => setMissingSheetId(recipe.id)}
-                accessibilityRole="button"
-                hitSlop={6}
-                style={styles.whatsMissingButton}
-              >
-                <Text style={styles.whatsMissingText} numberOfLines={1}>
-                  {t.recipes.whatsMissing}
-                </Text>
-              </Pressable>
-            )}
-          </View>
-          {canMake && total > 0 && cookCount === 0 && (
-            <Text style={styles.neverTriedPill}>
-              {t.recipes.filterNeverTried}
-            </Text>
-          )}
-        </View>
+          </Pressable>
+        ) : null}
       </View>
-    </Pressable>
-  );
+    );
+  };
 
   if (loading) {
     return (
@@ -359,6 +373,8 @@ export default function RecipesScreen({ t }: Props) {
                   renderItem={({ item }) => (
                     <Pressable
                       onPress={() => router.push(`/recipes/${item.recipe.id}`)}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.recipe.title}
                       style={styles.recentCard}
                     >
                       {item.recipe.imageUrl ? (
@@ -390,6 +406,8 @@ export default function RecipesScreen({ t }: Props) {
                 const selected = activeFilter === option.key;
                 return (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     key={option.key}
                     onPress={() => setActiveFilter(option.key)}
                     style={[styles.chip, selected && styles.chipSelected]}
@@ -539,6 +557,15 @@ const useStyles = makeStyles((color) => ({
   },
   cardMeta: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.sm,
+    rowGap: space.xs,
+  },
+  statusRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     gap: space.sm,
   },
   metaItem: {
@@ -550,38 +577,26 @@ const useStyles = makeStyles((color) => ({
     ...text.caption,
     color: color.inkMuted,
   },
-  cardDescription: {
-    ...text.caption,
-    color: color.inkMuted,
-  },
-  cardFooter: {
-    marginTop: space.xs,
-    gap: 2,
-  },
-  matchRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    rowGap: space.xs,
-    columnGap: space.sm,
-  },
-  matchText: {
-    ...text.caption,
-    color: color.inkMuted,
-  },
   canMakeBadge: {
     ...text.label,
     color: color.success,
   },
-  // A text link, not a button: it lines up with the ingredient count.
+  // Its own row under the card body, full width, so it is a real touch target.
   whatsMissingButton: {
-    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: size.touch,
+    paddingHorizontal: space.sm,
+    borderTopWidth: size.hairline,
+    borderTopColor: color.line,
+  },
+  whatsMissingPressed: {
+    backgroundColor: color.tintPressed,
   },
   whatsMissingText: {
     ...text.label,
     color: color.ink,
-    textDecorationLine: "underline",
   },
   neverTriedPill: {
     ...text.label,
