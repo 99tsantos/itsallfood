@@ -1,6 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { Category } from "../apis/types";
 import BackButton from "../components/BackButton";
 import EntrySheet from "../components/EntrySheet";
@@ -14,7 +14,8 @@ import {
 } from "../hooks/queries/useCategories";
 import type { TranslationDictionary } from "../i18n";
 import { showApiError } from "../lib/toast";
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ManageCategoriesScreenProps = {
   t: TranslationDictionary;
@@ -26,6 +27,8 @@ export default function ManageCategoriesScreen({
   t,
   type = "INGREDIENT",
 }: ManageCategoriesScreenProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { data: categories = [], isLoading: loading } =
     useCategoriesQuery(type);
   const createCategoryMutation = useCreateCategory();
@@ -146,7 +149,7 @@ export default function ManageCategoriesScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -193,4 +196,4 @@ const styles = StyleSheet.create({
     ...text.label,
     color: color.ink,
   },
-});
+}));

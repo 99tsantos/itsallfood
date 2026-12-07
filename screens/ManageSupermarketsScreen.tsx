@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import BackButton from "../components/BackButton";
 import ManageNamedList from "../components/ManageNamedList";
 import ScreenHeader from "../components/ScreenHeader";
@@ -9,7 +9,8 @@ import {
   useUpdateSupermarket,
 } from "../hooks/queries/useSupermarkets";
 import type { TranslationDictionary } from "../i18n";
-import { color, space } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { space } from "../theme/tokens";
 
 type ManageSupermarketsScreenProps = {
   t: TranslationDictionary;
@@ -18,6 +19,7 @@ type ManageSupermarketsScreenProps = {
 export default function ManageSupermarketsScreen({
   t,
 }: ManageSupermarketsScreenProps) {
+  const styles = useStyles();
   const { data: supermarkets = [], isLoading: loading } =
     useSupermarketsQuery();
   const createSupermarketMutation = useCreateSupermarket();
@@ -75,7 +77,7 @@ export default function ManageSupermarketsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -86,4 +88,4 @@ const styles = StyleSheet.create({
     paddingTop: space.md,
     paddingBottom: space.md,
   },
-});
+}));
