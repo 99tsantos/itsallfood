@@ -16,6 +16,7 @@ import { createIngredient, type Ingredient } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
 import IngredientModal from "../components/IngredientModal";
 import IngredientTypeahead from "../components/IngredientTypeahead";
+import LoadingState from "../components/LoadingState";
 import UnitPicker from "../components/UnitPicker";
 import {
   useCategoriesQuery,
@@ -386,7 +387,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/recipes" label={t.common.back} />
         </View>
-        <Text style={styles.loading}>{t.common.loading}</Text>
+        <LoadingState label={t.common.loading} />
       </View>
     );
   }

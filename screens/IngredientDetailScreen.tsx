@@ -1,19 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ApiError } from "../apis/client";
 import type { IngredientPrice } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorState from "../components/ErrorState";
+import LoadingState from "../components/LoadingState";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
@@ -237,7 +232,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
-        <ActivityIndicator size="large" color={color.ink} />
+        <LoadingState label={t.common.loading} />
       </View>
     );
   }

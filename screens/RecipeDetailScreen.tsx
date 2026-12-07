@@ -1,18 +1,12 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorState from "../components/ErrorState";
+import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
@@ -113,11 +107,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/recipes" label={t.common.back} />
         </View>
-        <ActivityIndicator
-          size="large"
-          color={color.ink}
-          style={styles.loading}
-        />
+        <LoadingState label={t.common.loading} />
       </View>
     );
   }

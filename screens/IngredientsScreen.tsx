@@ -1,14 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  SectionList,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, SectionList, Text, TextInput, View } from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import EntrySheet from "../components/EntrySheet";
@@ -17,6 +10,7 @@ import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import LoadingState from "../components/LoadingState";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
 import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import TintPill from "../components/TintPill";
@@ -293,9 +287,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       ) : null}
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={color.ink} />
-        </View>
+        <LoadingState label={t.common.loading} />
       ) : (
         <SectionList
           sections={sections}

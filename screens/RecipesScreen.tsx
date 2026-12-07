@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import type { Recipe, RecipeIngredient } from "../apis/recipes";
 import ErrorState from "../components/ErrorState";
+import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
@@ -297,9 +298,7 @@ export default function RecipesScreen({ t }: Props) {
     return (
       <View style={styles.container}>
         <ScreenHeader title={t.screenTitles.recipes} />
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loading}>{t.common.loading}</Text>
-        </View>
+        <LoadingState label={t.common.loading} />
       </View>
     );
   }
