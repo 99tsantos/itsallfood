@@ -1,13 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import {
-  Pressable,
-  SectionList,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, SectionList, Text, TextInput, View } from "react-native";
 
 import type { Expense } from "../apis/expenses";
 import type { Ingredient } from "../apis/ingredients";
@@ -31,7 +24,8 @@ import type { TranslationDictionary } from "../i18n";
 import { formatMoney } from "../lib/money";
 import { parsePriceInput } from "../lib/parsePrice";
 import { showApiError, showSuccess } from "../lib/toast";
-import { color, fontFamily, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 // "YYYY-MM" month keys keep the ledger windows aligned with the API's
 // month-range query parameter; day keys group the rows per calendar day.
@@ -69,6 +63,8 @@ export default function ExpenseLedgerScreen({
 }: {
   t: TranslationDictionary;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { currency } = useAppCurrency();
   const createIngredientMutation = useCreateIngredient();
   const createExpenseMutation = useCreateExpense();
@@ -394,7 +390,7 @@ export default function ExpenseLedgerScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -403,12 +399,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   monthArrow: {
     width: 36,
     height: 36,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
@@ -419,8 +415,7 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   monthLabel: {
-    fontSize: 16,
-    fontFamily: fontFamily.semibold,
+    ...text.bodyStrong,
     color: color.ink,
   },
   totalCard: {
@@ -432,34 +427,30 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   totalPending: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   totalCaption: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    marginTop: 4,
-    fontFamily: fontFamily.regular,
+    marginTop: space.xs,
   },
   addField: {
     backgroundColor: color.tint,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: radius.md,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 12,
-    marginBottom: 16,
-    gap: 8,
+    padding: space.md,
+    marginBottom: space.lg,
+    gap: space.sm,
   },
   addFieldTitle: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
   },
   addFieldHint: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   // The add card spaces its fields with `gap`; drop the pickers' own margin.
   inlineField: {
@@ -467,29 +458,28 @@ const styles = StyleSheet.create({
   },
   addAmountRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: space.sm,
     alignItems: "center",
   },
   amountInput: {
+    ...text.body,
     flex: 1,
     // RN-web inputs have an intrinsic min width; without this the row
     // overflows and pushes the Add button out of the card on narrow screens.
     minWidth: 0,
     backgroundColor: color.ground,
-    borderRadius: 10,
+    borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   addButton: {
     backgroundColor: color.accent,
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -497,77 +487,70 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   addButtonText: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.button,
     color: color.onAccent,
   },
   noteInput: {
+    ...text.body,
     backgroundColor: color.ground,
-    borderRadius: 10,
+    borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   emptyMonth: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
     textAlign: "center",
-    paddingVertical: 24,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.xl,
   },
   dayHeader: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.inkMuted,
-    marginTop: 8,
-    marginBottom: 6,
+    marginTop: space.sm,
+    marginBottom: space.sm,
   },
   listContent: {
     paddingHorizontal: space.lg,
     paddingTop: space.md,
-    paddingBottom: 100,
+    paddingBottom: space.xxl,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: color.ground,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: radius.md,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 12,
-    marginBottom: 8,
-    gap: 8,
+    padding: space.md,
+    marginBottom: space.sm,
+    gap: space.sm,
   },
   rowMain: {
     flex: 1,
   },
   rowName: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.bodyStrong,
     color: color.ink,
   },
   rowMeta: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
     marginTop: 2,
   },
   rowStore: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   sourceBadge: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     overflow: "hidden",
-    paddingHorizontal: 6,
+    paddingHorizontal: space.sm,
     paddingVertical: 1,
-    borderRadius: 6,
+    borderRadius: radius.sm,
   },
   sourceBadgeEstimate: {
     color: color.ink,
@@ -576,15 +559,14 @@ const styles = StyleSheet.create({
   sourceBadgeManual: {
     color: color.inkMuted,
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
   },
   rowAmount: {
-    fontSize: 15,
-    fontFamily: fontFamily.bold,
+    ...text.bodyStrong,
     color: color.ink,
   },
   deleteButton: {
-    padding: 4,
+    padding: space.xs,
   },
-});
+}));
