@@ -21,7 +21,7 @@ export const createCategory = async (payload: {
 
 export const updateCategory = async (
   id: string,
-  payload: { name: string },
+  payload: { name?: string; isNonFood?: boolean },
 ): Promise<Category> =>
   request<Category>(`/categories/${id}`, {
     method: "PATCH",

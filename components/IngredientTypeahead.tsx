@@ -73,8 +73,12 @@ export default function IngredientTypeahead({
       return [];
     }
 
-    const matches = ingredients.filter((ingredient) =>
-      normalizeName(ingredient.name).includes(normalizedQuery),
+    // Recipes never call for bin bags: non-food products stay out of recipe
+    // search (still counted by exactMatchExists, so no duplicate gets created).
+    const matches = ingredients.filter(
+      (ingredient) =>
+        !(context === "recipe" && ingredient.categoryRef?.isNonFood) &&
+        normalizeName(ingredient.name).includes(normalizedQuery),
     );
 
     matches.sort((a, b) => {
@@ -86,7 +90,7 @@ export default function IngredientTypeahead({
     });
 
     return matches.slice(0, maxResults);
-  }, [ingredients, maxResults, normalizedQuery]);
+  }, [context, ingredients, maxResults, normalizedQuery]);
 
   const shouldShowCreateOption =
     normalizedQuery.length > 0 && !exactMatchExists;
@@ -115,7 +119,11 @@ export default function IngredientTypeahead({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholder={t.common.searchIngredients}
+        placeholder={
+          context === "recipe"
+            ? t.common.searchIngredients
+            : t.products.searchPlaceholder
+        }
         placeholderTextColor={color.inkPlaceholder}
         style={styles.searchInput}
         autoCapitalize="none"

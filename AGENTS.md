@@ -51,7 +51,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 ## Frontend conventions
 
 - HTTP and data-fetch logic lives in the matching file under apis/, exposed to screens through a hook in hooks/queries/. No ad hoc `fetch` in screens or components, and no duplicated request logic.
-- Colors, text styles, spacing and radii come from theme/tokens.ts. If a new value is needed, add a token there instead of a literal. Beet (`color.accent`) is for the one main action per screen, price drops and errors.
+- Colors, text styles, spacing and radii come from theme/tokens.ts. If a new value is needed, add a token there instead of a literal. Beet comes in two strengths: solid (`color.accent`) only for the one main action per screen, price drops and errors; pale (`color.accentTint` fill with `accent` text, `components/TintPill.tsx`) for decoration such as counts, category pills and markers, never for something you press.
 - Reuse the spacing, sizing and typography already used nearby rather than inventing new values.
 - Every UI string goes into all three of i18n/en.ts, es.ts and pt.ts; never hardcode copy in a component.
 - Mutation failures must reach the user (toast via lib/toast.ts or inline error), not only `console.error`.
@@ -61,6 +61,7 @@ The backend defaults to port 4000; the Expo dev server runs separately for mobil
 
 - The backend is a JSON API built with Fastify. Errors are `{ error: string }` (Zod failures add `issues`).
 - Prisma is the source of truth for database entities and relationships.
+- The `Ingredient` model is called a **Product** in the UI (tab, route `/products`, copy). Prisma, API routes, `apis/`, `hooks/`, screens and components keep `ingredient` names.
 - Models in schema.prisma: Ingredient (the hub), IngredientPrice (append-only price observations), Supermarket, Category, PantryEntry, ShoppingList, ShoppingListEntry, Recipe, RecipeStep, RecipeIngredient, CookLog, Expense.
 - Every query is scoped by `request.userId`, and any id the client sends (ingredient, supermarket, category, list) is checked for ownership before it is written.
 - Money is integer minor units with a per-row currency; units come from `UNIT_LIST`. "Current price" is defined once in backend/src/lib/prices.ts.

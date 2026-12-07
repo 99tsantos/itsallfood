@@ -4,6 +4,8 @@ export type Category = {
   id: string;
   type: CategoryType;
   name: string;
+  /** INGREDIENT categories: hidden from recipe ingredient search. */
+  isNonFood?: boolean;
 };
 
 export type Supermarket = {
@@ -32,10 +34,3 @@ export type IngredientStatus = {
   inPantry: boolean;
   inShoppingList: boolean;
 };
-
-export type TabId =
-  | "ingredients"
-  | "shopping-list"
-  | "pantry"
-  | "recipes"
-  | "settings";

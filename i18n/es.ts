@@ -2,7 +2,7 @@ import type { Dictionary } from "./en";
 
 export const es: Dictionary = {
   nav: {
-    ingredients: "Ingredientes",
+    products: "Productos",
     shoppingList: "Lista de compras",
     pantry: "Despensa",
     recipes: "Recetas",
@@ -10,12 +10,28 @@ export const es: Dictionary = {
     settings: "Configuración",
   },
   screenTitles: {
-    ingredients: "Ingredientes",
+    products: "Productos",
     shoppingList: "Lista de compras",
     pantry: "Despensa",
     recipes: "Recetas",
     expenses: "Gastos",
     settings: "Configuración",
+  },
+  products: {
+    searchPlaceholder: "Buscar productos...",
+    createNamed: 'Crear "{name}"',
+    empty: "Aún no hay productos. Busca para crear uno.",
+    sortTitle: "Ordenar productos",
+    sortAz: "A–Z",
+    sortMostBought: "Más comprados",
+    sortRecent: "Añadidos recientemente",
+    sortLastBought: "Última compra",
+    groupToggle: "Mostrar u ocultar {name}",
+    addToList: "Añadir a la lista",
+    addToPantry: "Añadir a la despensa",
+    addedToPantry: "Añadido a la despensa",
+    // Provisional row marker (Q8): keep or drop after living with it.
+    inPantryQty: "En despensa: {qty}",
   },
   settings: {
     title: "Configuración",
@@ -71,6 +87,11 @@ export const es: Dictionary = {
     cancelButton: "Cancelar",
     empty: "Aún no hay categorías.",
     duplicate: "Ya existe una categoría con ese nombre",
+    nonFoodToggle: "No comestible",
+    nonFoodHint: '¿Qué hace "No comestible"?',
+    nonFoodTitle: "Categorías no comestibles",
+    nonFoodExplanation:
+      "Los productos de una categoría no comestible (bolsas de basura, detergente…) siguen en tu lista, despensa, precios y gastos. Solo quedan fuera de la búsqueda de ingredientes de recetas.",
   },
   manageSupermarkets: {
     title: "Gestionar supermercados",
@@ -88,10 +109,11 @@ export const es: Dictionary = {
   },
   common: {
     back: "Volver",
-    addIngredient: "Añadir ingrediente",
-    ingredientDetails: "Detalles del ingrediente",
-    editIngredient: "Editar ingrediente",
+    addIngredient: "Añadir producto",
+    ingredientDetails: "Detalles del producto",
+    editIngredient: "Editar producto",
     close: "Cerrar",
+    edit: "Editar",
     cancel: "Cancelar",
     name: "Nombre",
     category: "Categoría",
@@ -120,7 +142,7 @@ export const es: Dictionary = {
       invalidPrice: "Los precios solo admiten números (ej.: 2,49)",
       requestFailed: "Algo salió mal",
       network: "No se puede conectar con el servidor. Revisa tu conexión.",
-      ingredientExists: "Ya existe un ingrediente con ese nombre",
+      ingredientExists: "Ya existe un producto con ese nombre",
       tooManyRequests:
         "Demasiadas solicitudes. Inténtalo de nuevo en un momento.",
       retry: "Reintentar",
@@ -168,19 +190,19 @@ export const es: Dictionary = {
     rangeAll: "Todo",
     emptyInRange: "Sin precios en este intervalo",
     emptyAll: "Sin precios registrados",
-    notFound: "Este ingrediente ya no existe.",
+    notFound: "Este producto ya no existe.",
     otherCurrencies: "{count} en {currency} excluidos",
     seenSuffix: "visto {when}",
     lastSeen: "Visto hace {when}",
     promoTag: "Promo",
     unitPriceFormat: "{value}/{unit}",
     openFullPage: "Abrir página completa",
-    deleteIngredient: "Eliminar ingrediente",
+    deleteIngredient: "Eliminar producto",
     deleteConfirm:
       '¿Eliminar "{name}"? También se eliminan su historial de precios y sus filas en la despensa y la lista de la compra. No se puede deshacer.',
     deleteConfirmAction: "Eliminar",
     deleteBlockedByRecipes:
-      "Este ingrediente se usa en una receta. Quítalo primero de la receta.",
+      "Este producto se usa en una receta. Quítalo primero de la receta.",
     deleted: '"{name}" eliminado',
     deletePrice: "Eliminar precio",
     deletePriceConfirm:

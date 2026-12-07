@@ -1,5 +1,9 @@
-import { StyleSheet, View } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { Category } from "../apis/types";
 import BackButton from "../components/BackButton";
+import EntrySheet from "../components/EntrySheet";
 import ManageNamedList from "../components/ManageNamedList";
 import ScreenHeader from "../components/ScreenHeader";
 import {
@@ -9,7 +13,8 @@ import {
   useUpdateCategory,
 } from "../hooks/queries/useCategories";
 import type { TranslationDictionary } from "../i18n";
-import { color, space } from "../theme/tokens";
+import { showApiError } from "../lib/toast";
+import { color, radius, size, space, text } from "../theme/tokens";
 
 type ManageCategoriesScreenProps = {
   t: TranslationDictionary;
@@ -43,6 +48,45 @@ export default function ManageCategoriesScreen({
     await deleteCategoryMutation.mutateAsync(id);
   };
 
+  const [helpOpen, setHelpOpen] = useState(false);
+  const showNonFood = type === "INGREDIENT";
+
+  const handleToggleNonFood = async (category: Category) => {
+    try {
+      await updateCategoryMutation.mutateAsync({
+        id: category.id,
+        payload: { isNonFood: !category.isNonFood },
+      });
+    } catch (error) {
+      showApiError(error, t.common.errors.requestFailed);
+    }
+  };
+
+  const renderNonFoodChip = (category: Category) => {
+    const on = Boolean(category.isNonFood);
+    return (
+      <Pressable
+        onPress={() => void handleToggleNonFood(category)}
+        disabled={submitting}
+        hitSlop={space.md}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: on, disabled: submitting }}
+        style={({ pressed }) => [
+          styles.chip,
+          on ? styles.chipOn : styles.chipOff,
+          pressed && styles.chipPressed,
+        ]}
+      >
+        <MaterialIcons
+          name={on ? "check" : "add"}
+          size={size.icon}
+          color={color.ink}
+        />
+        <Text style={styles.chipLabel}>{t.manageCategories.nonFoodToggle}</Text>
+      </Pressable>
+    );
+  };
+
   return (
     <View style={styles.container}>
       <ScreenHeader
@@ -52,6 +96,22 @@ export default function ManageCategoriesScreen({
         }
       />
       <View style={styles.body}>
+        {showNonFood ? (
+          <Pressable
+            onPress={() => setHelpOpen(true)}
+            accessibilityRole="button"
+            style={styles.hintRow}
+          >
+            <MaterialIcons
+              name="help-outline"
+              size={size.icon}
+              color={color.inkMuted}
+            />
+            <Text style={styles.hintText}>
+              {t.manageCategories.nonFoodHint}
+            </Text>
+          </Pressable>
+        ) : null}
         <ManageNamedList
           items={categories}
           loading={loading}
@@ -71,8 +131,17 @@ export default function ManageCategoriesScreen({
           onCreate={handleCreate}
           onRename={handleRename}
           onDelete={handleDelete}
+          renderItemExtra={showNonFood ? renderNonFoodChip : undefined}
         />
       </View>
+      <EntrySheet
+        visible={helpOpen}
+        title={t.manageCategories.nonFoodTitle}
+        subtitle={t.manageCategories.nonFoodExplanation}
+        onClose={() => setHelpOpen(false)}
+        closeLabel={t.common.close}
+        actions={[]}
+      />
     </View>
   );
 }
@@ -87,5 +156,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     paddingBottom: space.md,
+  },
+  hintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.xs,
+    marginBottom: space.md,
+  },
+  hintText: {
+    ...text.label,
+    color: color.inkMuted,
+  },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: space.xs,
+    marginTop: space.xs,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: radius.sm,
+    borderWidth: size.border,
+  },
+  chipOff: {
+    backgroundColor: color.ground,
+    borderColor: color.controlBorder,
+  },
+  chipOn: {
+    backgroundColor: color.tint,
+    borderColor: color.tint,
+  },
+  chipPressed: {
+    backgroundColor: color.tintPressed,
+  },
+  chipLabel: {
+    ...text.label,
+    color: color.ink,
   },
 });

@@ -14,9 +14,17 @@ const createCategorySchema = z.object({
   type: z.enum(CATEGORY_TYPES),
 });
 
-const updateCategorySchema = z.object({
-  name: z.string().trim().min(1).max(80),
-});
+const updateCategorySchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    isNonFood: z.boolean().optional(),
+  })
+  .refine(
+    (value) => value.name !== undefined || value.isNonFood !== undefined,
+    {
+      message: "name or isNonFood is required",
+    },
+  );
 
 export async function categoriesRoutes(server: FastifyInstance) {
   server.get("/categories", async (request) => {
@@ -54,9 +62,7 @@ export async function categoriesRoutes(server: FastifyInstance) {
 
   server.patch("/categories/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { name } = updateCategorySchema.parse(request.body ?? {});
-
-    const trimmedName = name.trim();
+    const { name, isNonFood } = updateCategorySchema.parse(request.body ?? {});
 
     const existing = await prisma.category.findFirst({
       where: { id, userId: request.userId },
@@ -65,22 +71,36 @@ export async function categoriesRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Category not found" });
     }
 
-    const nameKey = normalizeName(trimmedName);
+    if (isNonFood !== undefined && existing.type !== "INGREDIENT") {
+      return reply
+        .code(400)
+        .send({ error: "isNonFood only applies to ingredient categories" });
+    }
 
-    const duplicate = await prisma.category.findFirst({
-      where: {
-        userId: request.userId,
-        type: existing.type,
-        nameKey,
-      },
-    });
-    if (duplicate && duplicate.id !== id) {
-      return reply.code(409).send({ error: "category already exists" });
+    let nameData: { name: string; nameKey: string } | undefined;
+    if (name !== undefined) {
+      const trimmedName = name.trim();
+      const nameKey = normalizeName(trimmedName);
+
+      const duplicate = await prisma.category.findFirst({
+        where: {
+          userId: request.userId,
+          type: existing.type,
+          nameKey,
+        },
+      });
+      if (duplicate && duplicate.id !== id) {
+        return reply.code(409).send({ error: "category already exists" });
+      }
+      nameData = { name: trimmedName, nameKey };
     }
 
     return prisma.category.update({
       where: { id, userId: request.userId },
-      data: { name: trimmedName, nameKey },
+      data: {
+        ...nameData,
+        ...(isNonFood !== undefined ? { isNonFood } : {}),
+      },
     });
   });
 

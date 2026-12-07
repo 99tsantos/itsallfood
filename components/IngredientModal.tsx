@@ -17,13 +17,15 @@ import {
 // PRICE_HIDDEN: price/supermarket UI is temporarily ignored; helper is unused for now.
 // import { parsePriceInput } from "../lib/parsePrice";
 import type { PriceCurrency } from "../apis/ingredients";
+import type { ProductStockActions } from "../hooks/useProductStockActions";
 import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import type { TranslationDictionary } from "../i18n";
-import { color, fontFamily, size, text } from "../theme/tokens";
+import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
 import CategoryCombobox from "./CategoryCombobox";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "./PriceCaptureEditor";
+import ProductStockButtons from "./ProductStockButtons";
 // PRICE_HIDDEN: only used by the hidden price inputs.
 // import FormInput from "./FormInput";
 
@@ -94,6 +96,10 @@ type IngredientModalProps = {
   };
   /** Details mode only: navigates to the full ingredient history page. */
   onOpenFullPage?: () => void;
+  /** Details mode only: switches the sheet to edit mode. */
+  onEdit?: () => void;
+  /** Details mode only: "Add to list" / "Add to pantry". */
+  stockActions?: ProductStockActions;
 };
 
 export default function IngredientModal({
@@ -107,6 +113,8 @@ export default function IngredientModal({
   t,
   priceCapture,
   onOpenFullPage,
+  onEdit,
+  stockActions,
 }: IngredientModalProps) {
   const slideIn = useSheetSlideIn(visible);
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
@@ -220,6 +228,10 @@ export default function IngredientModal({
             >
               {isReadOnly ? (
                 <>
+                  {stockActions ? (
+                    <ProductStockButtons actions={stockActions} t={t} />
+                  ) : null}
+
                   <View style={styles.field}>
                     <Text style={styles.label}>{t.common.name}</Text>
                     <Text style={styles.readOnlyValueText}>
@@ -386,9 +398,31 @@ export default function IngredientModal({
             </ScrollView>
 
             {isReadOnly ? (
-              <Pressable style={styles.submitButton} onPress={onClose}>
-                <Text style={styles.submitButtonText}>{t.common.close}</Text>
-              </Pressable>
+              // The sheet's main action is "Add to list" (above), so the
+              // footer buttons are secondary.
+              <View style={styles.footerRow}>
+                {onEdit ? (
+                  <Pressable
+                    style={styles.secondaryButton}
+                    onPress={onEdit}
+                    accessibilityRole="button"
+                  >
+                    <MaterialIcons name="edit" size={18} color={color.ink} />
+                    <Text style={styles.secondaryButtonText}>
+                      {t.common.edit}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  style={styles.secondaryButton}
+                  onPress={onClose}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.secondaryButtonText}>
+                    {t.common.close}
+                  </Text>
+                </Pressable>
+              </View>
             ) : (
               <Pressable
                 style={[
@@ -559,6 +593,27 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 8,
+  },
+  footerRow: {
+    flexDirection: "row",
+    gap: space.sm,
+    marginTop: space.sm,
+  },
+  secondaryButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.xs,
+    minHeight: size.touch,
+    borderRadius: radius.md,
+    borderWidth: size.border,
+    borderColor: color.controlBorder,
+    backgroundColor: color.ground,
+  },
+  secondaryButtonText: {
+    ...text.button,
+    color: color.ink,
   },
   submitButtonDisabled: {
     opacity: 0.7,

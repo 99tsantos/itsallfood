@@ -19,6 +19,7 @@ import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
 import PriceHistoryChart from "../components/PriceHistoryChart";
+import ProductStockButtons from "../components/ProductStockButtons";
 import {
   useCurrentIngredientPricesQuery,
   useDeleteIngredient,
@@ -28,6 +29,7 @@ import {
   useLogPrice,
 } from "../hooks/queries/useIngredients";
 import { useAppCurrency } from "../hooks/useAppCurrency";
+import { useProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
 import { formatRelativeShort } from "../lib/formatTime";
 import { formatMoney } from "../lib/money";
@@ -76,6 +78,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const deleteIngredientMutation = useDeleteIngredient();
   const { currency } = useAppCurrency();
   const router = useRouter();
+  const stockActions = useProductStockActions(ingredientId || null, t);
 
   const [range, setRange] = useState<PriceRange>(DEFAULT_PRICE_RANGE);
   const [unitMode, setUnitMode] = useState(false);
@@ -106,7 +109,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     try {
       await deleteIngredientMutation.mutateAsync(ingredientId);
       showSuccess(t.ingredientHistory.deleted.replace("{name}", name));
-      goBackOr(router, "/ingredients");
+      goBackOr(router, "/products");
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         showError(t.ingredientHistory.deleteBlockedByRecipes);
@@ -219,7 +222,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
-          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+          <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
         <Text style={styles.emptyText}>{t.ingredientHistory.notFound}</Text>
       </View>
@@ -230,7 +233,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     return (
       <View style={styles.loadingContainer}>
         <View style={styles.backRow}>
-          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+          <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
         <ActivityIndicator size="large" color={color.ink} />
       </View>
@@ -241,7 +244,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     return (
       <View style={styles.container}>
         <View style={styles.backRow}>
-          <BackButton fallbackHref="/ingredients" label={t.common.back} />
+          <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
         <ErrorState
           message={t.common.errors.requestFailed}
@@ -257,7 +260,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <BackButton fallbackHref="/ingredients" label={t.common.back} />
+        <BackButton fallbackHref="/products" label={t.common.back} />
         <View style={styles.titleBlock}>
           <Text style={styles.title}>
             {ingredient?.name ?? t.common.ingredientFallback}
@@ -269,6 +272,8 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
           </Text>
         </View>
       </View>
+
+      <ProductStockButtons actions={stockActions} t={t} />
 
       {priceCount === 0 ? (
         <Text style={styles.emptyText}>{t.ingredientHistory.emptyAll}</Text>

@@ -13,6 +13,7 @@ import {
   updateShoppingListEntry,
 } from "../../apis/shoppingLists";
 import { expenseKeys } from "./useExpenses";
+import { ingredientStatsKeys } from "./useIngredientStats";
 import { pantryKeys } from "./usePantry";
 
 export const shoppingListKeys = {
@@ -75,7 +76,11 @@ export function useDeleteShoppingList() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteShoppingList,
-    onSuccess: () => invalidateShoppingLists(queryClient),
+    onSuccess: () => {
+      invalidateShoppingLists(queryClient);
+      // A deleted finished trip no longer counts as a purchase.
+      void queryClient.invalidateQueries({ queryKey: ingredientStatsKeys.all });
+    },
   });
 }
 
@@ -90,6 +95,7 @@ export function useCompleteShoppingList() {
       // the bought entries into the pantry.
       void queryClient.invalidateQueries({ queryKey: expenseKeys.all });
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ingredientStatsKeys.all });
     },
   });
 }

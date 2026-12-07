@@ -6,7 +6,7 @@ import { goBackOr } from "../lib/navigation";
 import { color, radius, size } from "../theme/tokens";
 
 type BackButtonProps = {
-  fallbackHref: "/ingredients" | "/recipes" | "/settings";
+  fallbackHref: "/products" | "/recipes" | "/settings";
   label: string;
   /** Light outline for use on the herb band. */
   onBand?: boolean;
