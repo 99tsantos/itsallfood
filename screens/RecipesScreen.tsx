@@ -5,7 +5,6 @@ import {
   FlatList,
   Image,
   Pressable,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -26,7 +25,8 @@ import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatTotalTime } from "../lib/formatTime";
 import { showSuccess } from "../lib/toast";
-import { color, fontFamily, radius, size, space } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 /** Gap between grid cards; the screen gutter is `space.lg`. */
 const CARD_GAP = space.md;
@@ -52,6 +52,8 @@ type Props = {
 };
 
 export default function RecipesScreen({ t }: Props) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const {
@@ -214,7 +216,7 @@ export default function RecipesScreen({ t }: Props) {
             <View style={styles.metaItem}>
               <MaterialCommunityIcons
                 name="clock-outline"
-                size={12}
+                size={14}
                 color={color.inkMuted}
               />
               <Text style={styles.metaText}>{totalTime}</Text>
@@ -223,7 +225,7 @@ export default function RecipesScreen({ t }: Props) {
           <View style={styles.metaItem}>
             <MaterialCommunityIcons
               name="account-group-outline"
-              size={12}
+              size={14}
               color={color.inkMuted}
             />
             <Text style={styles.metaText}>
@@ -436,7 +438,7 @@ export default function RecipesScreen({ t }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -467,17 +469,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: space.md,
   },
   emptyText: {
-    fontSize: 16,
+    ...text.body,
     color: color.inkMuted,
     textAlign: "center",
-    paddingHorizontal: 20,
-    fontFamily: fontFamily.regular,
+    paddingHorizontal: space.lg,
   },
   grid: {
-    paddingBottom: 20,
+    paddingBottom: space.lg,
   },
   gridColumnWrapper: {
     gap: CARD_GAP,
@@ -513,18 +514,16 @@ const styles = StyleSheet.create({
     maxWidth: "80%",
   },
   cardContent: {
-    padding: 10,
-    gap: 6,
+    padding: space.sm,
+    gap: space.sm,
   },
   cardTitle: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
-    lineHeight: 18,
   },
   cardMeta: {
     flexDirection: "row",
-    gap: 8,
+    gap: space.sm,
   },
   metaItem: {
     flexDirection: "row",
@@ -532,18 +531,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   metaText: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   cardDescription: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    lineHeight: 14,
-    fontFamily: fontFamily.regular,
   },
   cardFooter: {
-    marginTop: 4,
+    marginTop: space.xs,
     gap: 2,
   },
   matchRow: {
@@ -555,13 +551,11 @@ const styles = StyleSheet.create({
     columnGap: space.sm,
   },
   matchText: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   canMakeBadge: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.success,
   },
   // A text link, not a button: it lines up with the ingredient count.
@@ -569,40 +563,36 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   whatsMissingText: {
-    fontSize: 13,
+    ...text.label,
     color: color.ink,
-    fontFamily: fontFamily.semibold,
     textDecorationLine: "underline",
   },
   neverTriedPill: {
+    ...text.label,
     alignSelf: "flex-start",
     marginTop: 2,
     backgroundColor: color.tint,
     borderRadius: radius.sm,
-    paddingHorizontal: 8,
+    paddingHorizontal: space.sm,
     paddingVertical: 2,
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
     color: color.ink,
     overflow: "hidden",
   },
   sortCaption: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    marginBottom: 12,
-    fontFamily: fontFamily.regular,
+    marginBottom: space.md,
   },
   recentSection: {
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   recentTitle: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
   recentList: {
-    gap: 10,
+    gap: space.sm,
   },
   recentCard: {
     width: 110,
@@ -610,31 +600,30 @@ const styles = StyleSheet.create({
   recentImage: {
     width: 110,
     height: 72,
-    borderRadius: 10,
+    borderRadius: radius.md,
   },
   recentImagePlaceholder: {
     width: 110,
     height: 72,
-    borderRadius: 10,
+    borderRadius: radius.md,
     backgroundColor: color.tint,
     alignItems: "center",
     justifyContent: "center",
   },
   recentCardTitle: {
-    marginTop: 4,
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
+    marginTop: space.xs,
     color: color.ink,
   },
   chipsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
+    gap: space.sm,
+    marginBottom: space.md,
   },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.sm,
     backgroundColor: color.ground,
     borderWidth: size.border,
@@ -645,11 +634,10 @@ const styles = StyleSheet.create({
     borderColor: color.fill,
   },
   chipText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   chipTextSelected: {
     color: color.onFill,
   },
-});
+}));
