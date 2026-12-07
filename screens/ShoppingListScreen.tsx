@@ -491,7 +491,7 @@ export default function ShoppingListScreen({
                       <MaterialIcons
                         name="check"
                         size={18}
-                        color={color.onInk}
+                        color={color.onFill}
                       />
                     ) : null}
                   </Pressable>
@@ -659,11 +659,11 @@ const styles = StyleSheet.create({
   },
   totalCaption: {
     ...text.caption,
-    color: color.onInkMuted,
+    color: color.onBandMuted,
   },
   totalValue: {
     ...text.display,
-    color: color.onInk,
+    color: color.onBand,
   },
   finishBar: {
     minHeight: 52,
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   checkButtonChecked: {
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
   },
   quantityChip: {
     borderWidth: size.border,

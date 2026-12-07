@@ -80,7 +80,7 @@ export default function TabLayout() {
               <MaterialCommunityIcons
                 name={tab.icon}
                 size={22}
-                color={isActive ? color.onInk : color.inkMuted}
+                color={isActive ? color.onFill : color.inkMuted}
               />
             </Pressable>
           );
@@ -112,6 +112,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   navItemActive: {
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
   },
 });

@@ -118,8 +118,8 @@ const styles = StyleSheet.create({
     borderColor: color.controlBorder,
   },
   toggleSelected: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   toggleText: {
     fontSize: 13,
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   toggleTextSelected: {
-    color: color.onAccent,
+    color: color.onFill,
   },
   label: {
     fontSize: 13,
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
   },
   saveButtonDisabled: {
     backgroundColor: color.line,
@@ -174,6 +174,6 @@ const styles = StyleSheet.create({
   saveText: {
     fontSize: 13,
     fontFamily: fontFamily.bold,
-    color: color.onAccent,
+    color: color.onFill,
   },
 });

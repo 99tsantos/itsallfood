@@ -11,16 +11,26 @@ import type { TextStyle } from "react-native";
  *
  * Two strengths of beet. Solid beet (`accent`) is loud and rare: the one
  * main action per screen, price drops and errors. Pale beet (`accentTint` fill
- * with `accent` text, see components/TintPill.tsx) is decoration: counts,
+ * with `accentText`, see components/TintPill.tsx) is decoration: counts,
  * category pills and markers, so calm screens still carry the brand. Tint is
  * never used for something you press.
  *
- * Every screen and component takes its values from here. The herb band at
- * the top of a screen is `components/ScreenHeader.tsx`.
+ * Colours come in a light and a dark scheme with the same role names. Pick a
+ * role by what it does, not by its light value: `ink` is text and icons,
+ * `fill` is a herb-filled control (selected chip, checked box, active tab,
+ * small button) with `onFill` on it, `band` is the header band with `onBand*`
+ * on it. In light mode ink, fill and band are all herb; in dark mode ink and
+ * fill turn pale while the band stays herb.
  *
- * Contrast (WCAG) on white unless noted: ink and controlBorder 12.7:1,
- * inkMuted 5.3:1, inkPlaceholder 3.5:1, accent 6.7:1, onAccent on accent
- * 6.7:1, onInkMuted on ink 7.4:1.
+ * Components read colours through `makeStyles` / `useTheme` in
+ * theme/ThemeProvider.tsx. The herb band at the top of a screen is
+ * `components/ScreenHeader.tsx`.
+ *
+ * Contrast (WCAG), light scheme on white unless noted: ink and controlBorder
+ * 12.7:1, inkMuted 5.3:1, inkPlaceholder 3.5:1, accent 6.7:1, onAccent on
+ * accent 6.7:1, onBandMuted on band 7.4:1, accentText on accentTint 5.9:1.
+ * Dark scheme on ground: ink 14.7:1, inkMuted 7.9:1, inkPlaceholder 5.0:1,
+ * accentText 6.0:1, accentText on accentTint 5.2:1, onFill on fill 14.7:1.
  */
 
 const herb = "#203828";
@@ -29,17 +39,19 @@ const white = "#ffffff";
 
 export const palette = { herb, beet, white } as const;
 
-export const color = {
-  /** Screen and surface background. */
+export type ColorScheme = "light" | "dark";
+
+const lightColor = {
+  /** Screen background. */
   ground: white,
-  /** Text, icons, selected chips, checked boxes, the header band, the active tab. */
+  /** Sheets and dialogs that sit above the ground. */
+  raised: white,
+  /** Text and icons. */
   ink: herb,
   /** Secondary text: meta lines, helper text, inactive tab icons. Herb 72%. */
   inkMuted: "#5e7064",
   /** Input placeholders. Herb 58%. */
   inkPlaceholder: "#7e8c82",
-  /** Pressed state of ink-filled controls. */
-  inkPressed: "#1a2d20",
 
   /** Quiet fill, such as a disabled button. Herb 6%. */
   tint: "#f2f3f2",
@@ -53,37 +65,92 @@ export const color = {
    */
   controlBorder: herb,
 
+  /** Herb-filled controls: selected chips, checked boxes, the active tab, small buttons. */
+  fill: herb,
+  /** Text and icons on `fill`. */
+  onFill: white,
+  /** Pressed state of `fill` controls. */
+  fillPressed: "#1a2d20",
+
+  /** The herb header band, the same in both schemes. */
+  band: herb,
+  /** Text on the band. */
+  onBand: white,
+  /** Secondary text on the band, and unselected chip borders there. White 72% over herb. */
+  onBandMuted: "#c1c7c3",
+  /** Hairline on the band. */
+  onBandLine: "#6e7e73",
+
   /** Solid beet: the one main action per screen, price drops and errors. */
   accent: beet,
   /** Text and icons on accent. */
   onAccent: white,
   /** Pressed state of the main action. */
   accentPressed: "#981043",
-  /** Pale beet fill for decoration (pills, counts, markers), with accent text. Beet 8%. */
+  /** Pale beet fill for decoration (pills, counts, markers), with `accentText`. Beet 8%. */
   accentTint: "#f9ecf1",
-
-  /** Text on the herb header band. */
-  onInk: white,
-  /**
-   * Secondary text on the herb band, and unselected chip borders there.
-   * White 72% over herb.
-   */
-  onInkMuted: "#c1c7c3",
-  /** Hairline on the herb band. */
-  onInkLine: "#6e7e73",
+  /** Beet as text or an icon, on the ground or on `accentTint`. */
+  accentText: beet,
 
   /** Modal and sheet backdrop. */
   scrim: "rgba(32, 56, 40, 0.45)",
 
-  /** Errors use beet with an icon and words, never colour alone. */
+  /** Error text and borders: beet, always with an icon and words, never colour alone. */
   danger: beet,
-  /** Success uses the herb ink itself. */
+  /** Success uses the ink itself. */
   success: herb,
-} as const;
+};
+
+export type ThemeColors = { readonly [K in keyof typeof lightColor]: string };
+
+const darkColor: ThemeColors = {
+  ground: "#111a14",
+  raised: "#18241c",
+  ink: "#e4ebe6",
+  inkMuted: "#a2b0a6",
+  inkPlaceholder: "#7d8b81",
+
+  tint: "#1c2a21",
+  tintPressed: "#24352a",
+  line: "#2a3a2f",
+  controlBorder: "#a2b0a6",
+
+  fill: "#e4ebe6",
+  onFill: "#111a14",
+  fillPressed: "#c9d3cc",
+
+  band: herb,
+  onBand: white,
+  onBandMuted: "#c1c7c3",
+  onBandLine: "#6e7e73",
+
+  accent: beet,
+  onAccent: white,
+  accentPressed: "#981043",
+  accentTint: "#3b1a28",
+  // Solid beet as text is only 2.6:1 on the dark ground; lifted beet is 6.0:1.
+  accentText: "#f2668f",
+
+  scrim: "rgba(0, 0, 0, 0.6)",
+
+  danger: "#f2668f",
+  success: "#e4ebe6",
+};
+
+export const colors: Record<ColorScheme, ThemeColors> = {
+  light: lightColor,
+  dark: darkColor,
+};
+
+/**
+ * Light colours as a static object, for files not yet moved to `makeStyles`.
+ * Goes away once every file reads colours from the theme.
+ */
+export const color: ThemeColors = lightColor;
 
 /**
  * Schibsted Grotesk, loaded with expo-font from
- * @expo-google-fonts/schibsted-grotesk (not installed yet). React Native
+ * @expo-google-fonts/schibsted-grotesk in app/_layout.tsx. React Native
  * needs one family name per weight; until the fonts load, the system font
  * is used.
  */

@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   retryButton: {
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -55,6 +55,6 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontSize: 14,
     fontFamily: fontFamily.bold,
-    color: color.onAccent,
+    color: color.onFill,
   },
 });

@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: color.ink,
+    borderColor: color.controlBorder,
   },
   deleteButtonText: {
     fontSize: 14,
@@ -533,8 +533,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   chipActive: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   chipText: {
     fontSize: 13,
@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
     color: color.inkMuted,
   },
   chipTextActive: {
-    color: color.onAccent,
+    color: color.onFill,
   },
   noteText: {
     fontSize: 13,

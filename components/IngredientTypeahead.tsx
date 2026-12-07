@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   },
   createRow: {
     borderWidth: size.border,
-    borderColor: color.ink,
+    borderColor: color.controlBorder,
     backgroundColor: color.tint,
   },
   searchRowText: {

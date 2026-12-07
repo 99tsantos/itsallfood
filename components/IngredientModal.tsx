@@ -565,13 +565,13 @@ const styles = StyleSheet.create({
   },
   addPriceButton: {
     alignSelf: "flex-start",
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
   addPriceButtonText: {
-    color: color.onAccent,
+    color: color.onFill,
     fontFamily: fontFamily.bold,
     fontSize: 13,
   },

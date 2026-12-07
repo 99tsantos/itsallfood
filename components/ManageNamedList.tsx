@@ -287,13 +287,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   smallButton: {
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   smallButtonText: {
-    color: color.onAccent,
+    color: color.onFill,
     fontSize: 13,
     fontFamily: fontFamily.bold,
   },

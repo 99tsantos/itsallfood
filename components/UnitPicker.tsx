@@ -58,8 +58,8 @@ const styles = StyleSheet.create({
     borderColor: color.controlBorder,
   },
   chipSelected: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   chipText: {
     fontSize: 13,
@@ -67,6 +67,6 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   chipTextSelected: {
-    color: color.onAccent,
+    color: color.onFill,
   },
 });

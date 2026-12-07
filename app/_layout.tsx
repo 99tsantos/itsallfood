@@ -178,7 +178,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   topInset: {
     flex: 1,
-    backgroundColor: color.ink,
+    backgroundColor: color.band,
   },
   safeArea: {
     flex: 1,

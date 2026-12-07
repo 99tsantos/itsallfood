@@ -81,7 +81,7 @@ export function HeaderIconButton({
 
 const styles = StyleSheet.create({
   band: {
-    backgroundColor: color.ink,
+    backgroundColor: color.band,
     paddingHorizontal: space.lg,
     paddingTop: space.xl,
     paddingBottom: space.lg,
@@ -94,24 +94,24 @@ const styles = StyleSheet.create({
   },
   title: {
     ...text.title,
-    color: color.onInk,
+    color: color.onBand,
     flex: 1,
   },
   chip: {
     borderWidth: size.border,
-    borderColor: color.onInkMuted,
+    borderColor: color.onBandMuted,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
     paddingVertical: 6,
     alignSelf: "flex-start",
   },
   chipSelected: {
-    backgroundColor: color.onInk,
-    borderColor: color.onInk,
+    backgroundColor: color.onBand,
+    borderColor: color.onBand,
   },
   chipText: {
     ...text.label,
-    color: color.onInk,
+    color: color.onBand,
   },
   chipTextSelected: {
     color: color.ink,
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     height: size.touch,
     borderRadius: radius.sm,
     borderWidth: size.border,
-    borderColor: color.onInkMuted,
+    borderColor: color.onBandMuted,
     alignItems: "center",
     justifyContent: "center",
   },

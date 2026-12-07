@@ -30,7 +30,7 @@ export default function BackButton({
       <MaterialIcons
         name="arrow-back"
         size={22}
-        color={onBand ? color.onInk : color.ink}
+        color={onBand ? color.onBand : color.ink}
       />
     </Pressable>
   );
@@ -49,6 +49,6 @@ const styles = StyleSheet.create({
   },
   buttonOnBand: {
     backgroundColor: "transparent",
-    borderColor: color.onInkMuted,
+    borderColor: color.onBandMuted,
   },
 });

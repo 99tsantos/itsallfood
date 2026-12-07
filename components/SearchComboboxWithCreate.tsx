@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.ground,
   },
   createRow: {
-    borderColor: color.ink,
+    borderColor: color.controlBorder,
     backgroundColor: color.tint,
   },
   searchRowText: {

@@ -294,7 +294,7 @@ export default function RecipesScreen({ t }: Props) {
               label={t.recipes.importTitle}
               onPress={() => router.push("/recipes/import")}
             >
-              <MaterialIcons name="download" size={22} color={color.onInk} />
+              <MaterialIcons name="download" size={22} color={color.onBand} />
             </HeaderIconButton>
             <Pressable
               onPress={() => router.push("/recipes/new")}
@@ -641,8 +641,8 @@ const styles = StyleSheet.create({
     borderColor: color.controlBorder,
   },
   chipSelected: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   chipText: {
     fontSize: 13,
@@ -650,6 +650,6 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   chipTextSelected: {
-    color: color.onAccent,
+    color: color.onFill,
   },
 });

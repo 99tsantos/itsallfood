@@ -32,6 +32,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...text.label,
-    color: color.accent,
+    color: color.accentText,
   },
 });

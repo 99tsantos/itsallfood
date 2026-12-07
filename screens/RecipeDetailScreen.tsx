@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     alignSelf: "flex-start",
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
   categoryBadgeText: {
     fontSize: 13,
     fontFamily: fontFamily.semibold,
-    color: color.onAccent,
+    color: color.onFill,
   },
   meta: {
     flexDirection: "row",
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.tint,
     alignItems: "center",
     borderWidth: size.border,
-    borderColor: color.ink,
+    borderColor: color.controlBorder,
   },
   actionButtonTextSecondary: {
     fontSize: 14,
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: color.ink,
+    borderColor: color.controlBorder,
   },
   actionButtonTextDestructive: {
     fontSize: 14,

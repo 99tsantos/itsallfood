@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
   },
   saveButtonDisabled: {
     backgroundColor: color.line,
@@ -261,6 +261,6 @@ const styles = StyleSheet.create({
   saveText: {
     fontSize: 13,
     fontFamily: fontFamily.bold,
-    color: color.onAccent,
+    color: color.onFill,
   },
 });
