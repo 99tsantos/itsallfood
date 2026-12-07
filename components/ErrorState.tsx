@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 
 import { makeStyles } from "../theme/ThemeProvider";
-import { fontFamily } from "../theme/tokens";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ErrorStateProps = {
   message: string;
@@ -32,31 +32,29 @@ export default function ErrorState({
 const useStyles = makeStyles((color) => ({
   errorBox: {
     backgroundColor: color.ground,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: radius.md,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 12,
-    marginBottom: 12,
+    padding: space.md,
+    marginBottom: space.md,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   errorText: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.danger,
     flex: 1,
-    marginRight: 12,
+    marginRight: space.md,
   },
   retryButton: {
     backgroundColor: color.fill,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
   retryButtonText: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.onFill,
   },
 }));

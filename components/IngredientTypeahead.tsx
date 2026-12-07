@@ -13,7 +13,7 @@ import type { IngredientStatus } from "../apis/types";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeName } from "../lib/normalizeName";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
-import { fontFamily, radius, size } from "../theme/tokens";
+import { radius, size, space, text } from "../theme/tokens";
 
 type IngredientStatusMap = Record<string, IngredientStatus>;
 
@@ -217,32 +217,31 @@ export default function IngredientTypeahead({
 
 const useStyles = makeStyles((color) => ({
   searchCard: {
-    marginBottom: 20,
+    marginBottom: space.lg,
   },
   searchInput: {
+    ...text.body,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   searchResults: {
-    marginTop: 10,
-    gap: 8,
+    marginTop: space.sm,
+    gap: space.sm,
   },
   searchRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     backgroundColor: color.ground,
   },
   createRow: {
@@ -252,43 +251,38 @@ const useStyles = makeStyles((color) => ({
   },
   searchRowText: {
     flex: 1,
-    marginRight: 12,
+    marginRight: space.md,
   },
   searchName: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.bodyStrong,
     color: color.ink,
   },
   searchMeta: {
+    ...text.caption,
     marginTop: 2,
-    fontSize: 13,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   actionPill: {
-    fontSize: 18,
-    fontFamily: fontFamily.bold,
+    ...text.heading,
     color: color.ink,
     minWidth: 18,
     textAlign: "center",
   },
   statusPill: {
+    ...text.label,
     backgroundColor: color.ground,
     borderRadius: radius.sm,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
     color: color.ink,
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
     overflow: "hidden",
   },
   emptyText: {
+    ...text.caption,
     color: color.inkMuted,
-    fontSize: 13,
     textAlign: "center",
-    paddingVertical: 8,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.sm,
   },
 }));

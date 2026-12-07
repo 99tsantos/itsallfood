@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
-import { fontFamily, size, space, text } from "../theme/tokens";
+import { size, space, text } from "../theme/tokens";
 
 type IngredientListProps<T extends { id: string }> = {
   title: string;
@@ -67,13 +67,12 @@ const useStyles = makeStyles((color) => ({
     paddingVertical: space.xs,
   },
   emptyState: {
-    paddingVertical: 20,
+    paddingVertical: space.lg,
     alignItems: "center",
     justifyContent: "center",
   },
   emptyText: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
 }));

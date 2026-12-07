@@ -47,7 +47,7 @@ import { formatMoney } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
-import { fontFamily, radius, size, space, text } from "../theme/tokens";
+import { radius, size, space, text } from "../theme/tokens";
 
 export default function ShoppingListScreen({
   t,
@@ -687,23 +687,21 @@ const useStyles = makeStyles((color) => ({
   },
   unpricedPanel: {
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-    gap: 4,
+    borderRadius: radius.md,
+    padding: space.md,
+    marginBottom: space.md,
+    gap: space.xs,
   },
   unpricedTitle: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.inkMuted,
     marginBottom: 2,
   },
   unpricedRow: {
-    fontSize: 13,
+    ...text.caption,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   checkButton: {
     width: size.checkbox,
@@ -722,8 +720,8 @@ const useStyles = makeStyles((color) => ({
     borderWidth: size.border,
     borderColor: color.controlBorder,
     borderRadius: radius.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
   },
   quantityChipText: {
     ...text.label,

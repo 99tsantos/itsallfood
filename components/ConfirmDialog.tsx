@@ -1,7 +1,7 @@
 import { Modal, Pressable, Text, View } from "react-native";
 
 import { makeStyles } from "../theme/ThemeProvider";
-import { fontFamily, size } from "../theme/tokens";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -57,7 +57,7 @@ const useStyles = makeStyles((color) => ({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: space.xxl,
   },
   backdrop: {
     position: "absolute",
@@ -70,44 +70,40 @@ const useStyles = makeStyles((color) => ({
   card: {
     width: "100%",
     backgroundColor: color.raised,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 20,
-    gap: 16,
+    padding: space.lg,
+    gap: space.lg,
   },
   message: {
-    fontSize: 15,
+    ...text.body,
     color: color.ink,
-    lineHeight: 21,
-    fontFamily: fontFamily.regular,
   },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 8,
+    gap: space.sm,
   },
   cancelButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   cancelText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   confirmButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     backgroundColor: color.accent,
   },
   confirmText: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.button,
     color: color.onAccent,
   },
 }));

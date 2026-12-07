@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import type { TranslationDictionary } from "../i18n";
 import { UNIT_LIST } from "../lib/units";
 import { makeStyles } from "../theme/ThemeProvider";
-import { fontFamily, radius, size } from "../theme/tokens";
+import { radius, size, space, text } from "../theme/tokens";
 
 type UnitPickerProps = {
   value: string | null;
@@ -49,11 +49,11 @@ const useStyles = makeStyles((color) => ({
   container: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: space.sm,
   },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.sm,
     backgroundColor: color.tint,
     borderWidth: size.border,
@@ -64,8 +64,7 @@ const useStyles = makeStyles((color) => ({
     borderColor: color.fill,
   },
   chipText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   chipTextSelected: {

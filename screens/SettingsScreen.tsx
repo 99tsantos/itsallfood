@@ -11,12 +11,11 @@ import type { LanguageCode, TranslationDictionary } from "../i18n";
 import type { CurrencyCode } from "../lib/money";
 import { showApiError } from "../lib/toast";
 import {
-  appearanceSettingVisible,
   makeStyles,
   type ThemePreference,
   useTheme,
 } from "../theme/ThemeProvider";
-import { fontFamily, radius, size, space, text } from "../theme/tokens";
+import { radius, size, space, text } from "../theme/tokens";
 
 type SettingsScreenProps = {
   language: LanguageCode;
@@ -162,33 +161,31 @@ export default function SettingsScreen({
           </Text>
         </View>
 
-        {appearanceSettingVisible ? (
-          <View style={styles.card}>
-            <Text style={styles.label}>{t.settings.appearanceLabel}</Text>
+        <View style={styles.card}>
+          <Text style={styles.label}>{t.settings.appearanceLabel}</Text>
 
-            {appearanceOptions.map((option) => {
-              const isSelected = preference === option.value;
+          {appearanceOptions.map((option) => {
+            const isSelected = preference === option.value;
 
-              return (
-                <Pressable
-                  key={option.value}
-                  style={styles.optionRow}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: isSelected }}
-                  onPress={() => setPreference(option.value)}
+            return (
+              <Pressable
+                key={option.value}
+                style={styles.optionRow}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                onPress={() => setPreference(option.value)}
+              >
+                <View
+                  style={[styles.radio, isSelected && styles.radioSelected]}
                 >
-                  <View
-                    style={[styles.radio, isSelected && styles.radioSelected]}
-                  >
-                    {isSelected ? <View style={styles.radioInner} /> : null}
-                  </View>
+                  {isSelected ? <View style={styles.radioInner} /> : null}
+                </View>
 
-                  <Text style={styles.optionText}>{option.label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+                <Text style={styles.optionText}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
         {onManageCategories || onManageSupermarkets ? (
           <View style={styles.card}>
@@ -298,7 +295,7 @@ const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
-    paddingBottom: 12,
+    paddingBottom: space.md,
   },
   body: {
     paddingHorizontal: space.lg,
@@ -308,31 +305,30 @@ const useStyles = makeStyles((color) => ({
   },
   card: {
     backgroundColor: color.ground,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 18,
+    padding: space.lg,
   },
   label: {
-    fontSize: 15,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: space.sm,
   },
   radio: {
     width: 18,
     height: 18,
-    borderRadius: 999,
-    borderWidth: 2,
+    borderRadius: radius.pill,
+    borderWidth: size.border,
     borderColor: color.inkMuted,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginRight: space.md,
   },
   radioSelected: {
     borderColor: color.ink,
@@ -340,23 +336,22 @@ const useStyles = makeStyles((color) => ({
   radioInner: {
     width: 8,
     height: 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: color.ink,
   },
   flagWrap: {
-    marginRight: 10,
+    marginRight: space.sm,
     width: 20,
     height: 20,
-    borderRadius: 4,
+    borderRadius: radius.xs,
     overflow: "hidden",
   },
   flagImage: {
-    borderRadius: 4,
+    borderRadius: radius.xs,
   },
   optionText: {
-    fontSize: 16,
+    ...text.bodyStrong,
     color: color.ink,
-    fontFamily: fontFamily.semibold,
   },
   divider: {
     height: size.hairline,
@@ -394,9 +389,8 @@ const useStyles = makeStyles((color) => ({
     color: color.ink,
   },
   currencyNote: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    marginTop: 8,
-    fontFamily: fontFamily.regular,
+    marginTop: space.sm,
   },
 }));
