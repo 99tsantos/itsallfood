@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { color, fontFamily } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ErrorStateProps = {
   message: string;
@@ -17,44 +18,47 @@ export default function ErrorState({
   retryLabel,
   onRetry,
 }: ErrorStateProps) {
+  const styles = useStyles();
   return (
     <View style={styles.errorBox}>
       <Text style={styles.errorText}>{message}</Text>
-      <Pressable onPress={onRetry} style={styles.retryButton}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRetry}
+        style={styles.retryButton}
+      >
         <Text style={styles.retryButtonText}>{retryLabel}</Text>
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   errorBox: {
     backgroundColor: color.ground,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: radius.md,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 12,
-    marginBottom: 12,
+    padding: space.md,
+    marginBottom: space.md,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   errorText: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.danger,
     flex: 1,
-    marginRight: 12,
+    marginRight: space.md,
   },
   retryButton: {
-    backgroundColor: color.ink,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    backgroundColor: color.fill,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
   retryButtonText: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
-    color: color.onAccent,
+    ...text.label,
+    color: color.onFill,
   },
-});
+}));

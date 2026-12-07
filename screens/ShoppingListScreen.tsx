@@ -1,7 +1,7 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
@@ -46,13 +46,16 @@ import type { TranslationDictionary } from "../i18n";
 import { formatMoney } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 export default function ShoppingListScreen({
   t,
 }: {
   t: TranslationDictionary;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const queryClient = useQueryClient();
   const { data: ingredients = [], isLoading: ingredientsLoading } =
     useIngredientsQuery();
@@ -488,10 +491,10 @@ export default function ShoppingListScreen({
                     ]}
                   >
                     {entry.checked ? (
-                      <MaterialIcons
+                      <MaterialCommunityIcons
                         name="check"
                         size={18}
-                        color={color.onInk}
+                        color={color.onFill}
                       />
                     ) : null}
                   </Pressable>
@@ -504,7 +507,7 @@ export default function ShoppingListScreen({
                       }
                       accessibilityRole="button"
                       accessibilityLabel={`${t.common.editAmount}: ${quantityTextFor(entry)}`}
-                      hitSlop={6}
+                      hitSlop={space.sm}
                       style={styles.quantityChip}
                     >
                       <Text style={styles.quantityChipText}>
@@ -518,7 +521,7 @@ export default function ShoppingListScreen({
                         }
                         accessibilityRole="button"
                         accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency, t.locale)}`}
-                        hitSlop={6}
+                        hitSlop={space.md}
                       >
                         <Text style={styles.priceText}>
                           {formatMoney(
@@ -534,10 +537,14 @@ export default function ShoppingListScreen({
                           setSheet({ entryId: entry.id, mode: "price" })
                         }
                         accessibilityRole="button"
-                        hitSlop={6}
+                        hitSlop={space.md}
                         style={styles.addPriceButton}
                       >
-                        <MaterialIcons name="add" size={16} color={color.ink} />
+                        <MaterialCommunityIcons
+                          name="plus"
+                          size={16}
+                          color={color.ink}
+                        />
                         <Text style={styles.addPriceText}>
                           {t.common.addPrice}
                         </Text>
@@ -562,7 +569,7 @@ export default function ShoppingListScreen({
             {
               key: "amount",
               label: t.common.editAmount,
-              icon: "edit",
+              icon: "pencil",
               onPress: () =>
                 setSheet({ entryId: sheetEntry.id, mode: "amount" }),
             },
@@ -571,7 +578,7 @@ export default function ShoppingListScreen({
                   {
                     key: "price",
                     label: t.shoppingList.logPrice,
-                    icon: "sell" as const,
+                    icon: "tag-outline" as const,
                     onPress: () =>
                       setSheet({ entryId: sheetEntry.id, mode: "price" }),
                   },
@@ -642,7 +649,7 @@ export default function ShoppingListScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -660,11 +667,11 @@ const styles = StyleSheet.create({
   },
   totalCaption: {
     ...text.caption,
-    color: color.onInkMuted,
+    color: color.onBandMuted,
   },
   totalValue: {
     ...text.display,
-    color: color.onInk,
+    color: color.onBand,
   },
   finishBar: {
     minHeight: 52,
@@ -685,23 +692,21 @@ const styles = StyleSheet.create({
   },
   unpricedPanel: {
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-    gap: 4,
+    borderRadius: radius.md,
+    padding: space.md,
+    marginBottom: space.md,
+    gap: space.xs,
   },
   unpricedTitle: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.inkMuted,
     marginBottom: 2,
   },
   unpricedRow: {
-    fontSize: 13,
+    ...text.caption,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   checkButton: {
     width: size.checkbox,
@@ -714,14 +719,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   checkButtonChecked: {
-    backgroundColor: color.ink,
+    backgroundColor: color.fill,
   },
   quantityChip: {
     borderWidth: size.border,
     borderColor: color.controlBorder,
     borderRadius: radius.sm,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs,
   },
   quantityChipText: {
     ...text.label,
@@ -742,4 +747,4 @@ const styles = StyleSheet.create({
     color: color.ink,
     textDecorationLine: "underline",
   },
-});
+}));

@@ -1,22 +1,17 @@
-import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorState from "../components/ErrorState";
+import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
+import TintPill from "../components/TintPill";
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import {
   useDeleteRecipe,
@@ -32,7 +27,8 @@ import { formatShortDate, formatTotalTime } from "../lib/formatTime";
 import { goBackOr } from "../lib/navigation";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, fontFamily, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 const HERO_HEIGHT = 200;
 
@@ -42,6 +38,8 @@ type Props = {
 };
 
 export default function RecipeDetailScreen({ t, recipeId }: Props) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const {
     data: recipe,
@@ -110,11 +108,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/recipes" label={t.common.back} />
         </View>
-        <ActivityIndicator
-          size="large"
-          color={color.ink}
-          style={styles.loading}
-        />
+        <LoadingState label={t.common.loading} />
       </View>
     );
   }
@@ -176,12 +170,12 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               source={{ uri: recipe.imageUrl }}
               style={styles.heroImage}
               onError={() => setFailedImageUrl(recipe.imageUrl ?? null)}
-              resizeMode="cover"
+              contentFit="cover"
             />
           ) : (
             <View style={styles.heroPlaceholder}>
-              <MaterialIcons
-                name="menu-book"
+              <MaterialCommunityIcons
+                name="book-open-variant"
                 size={64}
                 color={color.inkMuted}
               />
@@ -195,11 +189,10 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             <View style={styles.titleSection}>
               <Text style={styles.title}>{recipe.title}</Text>
               {recipe.category && (
-                <View style={styles.categoryBadge}>
-                  <Text style={styles.categoryBadgeText}>
-                    {recipe.category.name}
-                  </Text>
-                </View>
+                <TintPill
+                  label={recipe.category.name}
+                  style={styles.categoryBadge}
+                />
               )}
             </View>
           </View>
@@ -264,7 +257,12 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                   <Pressable
                     onPress={() => setMissingModalOpen(true)}
                     accessibilityRole="button"
-                    hitSlop={6}
+                    hitSlop={{
+                      top: 13,
+                      bottom: 13,
+                      left: space.sm,
+                      right: space.sm,
+                    }}
                     style={styles.whatsMissingButton}
                   >
                     <Text style={styles.whatsMissingText}>
@@ -334,6 +332,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
           <View style={styles.actions}>
             {candidates.length > 0 && (
               <Pressable
+                accessibilityRole="button"
                 onPress={() => setMissingModalOpen(true)}
                 style={styles.actionButton}
               >
@@ -343,6 +342,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Pressable>
             )}
             <Pressable
+              accessibilityRole="button"
               onPress={handleLogCook}
               style={styles.actionButtonSecondary}
               disabled={logCookMutation.isPending}
@@ -354,6 +354,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={handleEditPress}
               style={styles.actionButtonSecondary}
             >
@@ -362,6 +363,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               onPress={() => setDeleteConfirmOpen(true)}
               style={styles.actionButtonDestructive}
               disabled={deleting}
@@ -398,7 +400,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -411,12 +413,12 @@ const styles = StyleSheet.create({
     marginTop: -12,
   },
   content: {
-    paddingBottom: 24,
+    paddingBottom: space.xl,
   },
   backRow: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
   },
   hero: {
     height: HERO_HEIGHT,
@@ -436,14 +438,14 @@ const styles = StyleSheet.create({
     backgroundColor: color.tint,
   },
   details: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
   },
   header: {
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   titleSection: {
-    gap: 8,
+    gap: space.sm,
   },
   title: {
     ...text.title,
@@ -451,50 +453,38 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     alignSelf: "flex-start",
-    backgroundColor: color.ink,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  categoryBadgeText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
-    color: color.onAccent,
   },
   meta: {
     flexDirection: "row",
-    gap: 16,
-    marginBottom: 16,
+    gap: space.lg,
+    marginBottom: space.lg,
   },
   metaItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: space.xs,
   },
   metaText: {
-    fontSize: 13,
+    ...text.caption,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   section: {
-    marginBottom: 20,
+    marginBottom: space.lg,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
+    gap: space.sm,
+    marginBottom: space.md,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontFamily: fontFamily.bold,
+    ...text.heading,
     color: color.ink,
   },
   missingText: {
-    fontSize: 13,
+    ...text.label,
     color: color.ink,
-    fontFamily: fontFamily.medium,
   },
   matchRow: {
     flexDirection: "row",
@@ -509,134 +499,121 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   whatsMissingText: {
-    fontSize: 13,
+    ...text.label,
     color: color.ink,
-    fontFamily: fontFamily.semibold,
     textDecorationLine: "underline",
   },
   canMakeText: {
-    fontSize: 13,
+    ...text.label,
     color: color.success,
-    fontFamily: fontFamily.bold,
   },
   description: {
-    fontSize: 14,
+    ...text.body,
     color: color.ink,
-    lineHeight: 20,
-    fontFamily: fontFamily.regular,
   },
   ingredientsList: {
-    gap: 8,
+    gap: space.sm,
   },
   ingredientRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 8,
-    borderBottomWidth: 1,
+    paddingVertical: space.sm,
+    borderBottomWidth: size.hairline,
     borderBottomColor: color.line,
   },
   ingredientInfo: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
   },
   ingredientName: {
-    fontSize: 14,
-    fontFamily: fontFamily.medium,
+    ...text.body,
     color: color.ink,
   },
   ingredientQuantity: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   stepsList: {
-    gap: 12,
+    gap: space.md,
   },
   stepRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
+    gap: space.sm,
   },
   stepNumber: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
     minWidth: 24,
     marginTop: 2,
   },
   stepText: {
-    fontSize: 14,
+    ...text.body,
     color: color.ink,
-    lineHeight: 20,
     flex: 1,
-    fontFamily: fontFamily.regular,
   },
   noSteps: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
     fontStyle: "italic",
     textAlign: "center",
-    paddingVertical: 16,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.lg,
   },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
-    marginTop: 8,
+    gap: space.md,
+    marginTop: space.sm,
   },
   actionButton: {
     flex: 1,
     minWidth: 140,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     backgroundColor: color.accent,
     alignItems: "center",
   },
   actionButtonText: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.onAccent,
   },
   actionButtonSecondary: {
     flex: 1,
     minWidth: 140,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     backgroundColor: color.tint,
     alignItems: "center",
     borderWidth: size.border,
-    borderColor: color.ink,
+    borderColor: color.controlBorder,
   },
   actionButtonTextSecondary: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   actionButtonDestructive: {
     flex: 1,
     minWidth: 140,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     backgroundColor: "transparent",
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: color.ink,
+    borderWidth: size.hairline,
+    borderColor: color.controlBorder,
   },
   actionButtonTextDestructive: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   error: {
     textAlign: "center",
-    marginTop: 40,
+    marginTop: space.xxl,
     color: color.inkMuted,
   },
   errorWrap: {
     paddingHorizontal: space.lg,
   },
-});
+}));

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import type { TranslationDictionary } from "../i18n";
-import { color, fontFamily, radius, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 import UnitPicker from "./UnitPicker";
 
 export type StapleSettings = {
@@ -26,6 +27,8 @@ export default function StapleEditor({
   onSave,
   onCancel,
 }: StapleEditorProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [isStaple, setIsStaple] = useState(initial.isStaple);
   const [floorText, setFloorText] = useState(
     initial.stapleFloorQty != null ? String(initial.stapleFloorQty) : "",
@@ -55,6 +58,8 @@ export default function StapleEditor({
   return (
     <View style={styles.container}>
       <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: isStaple }}
         onPress={() => setIsStaple((current) => !current)}
         style={[styles.toggle, isStaple && styles.toggleSelected]}
       >
@@ -81,10 +86,15 @@ export default function StapleEditor({
       ) : null}
 
       <View style={styles.actions}>
-        <Pressable onPress={onCancel} style={styles.cancelButton}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCancel}
+          style={styles.cancelButton}
+        >
           <Text style={styles.cancelText}>{t.common.close}</Text>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           onPress={handleSave}
           disabled={!canSave}
           style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
@@ -98,82 +108,77 @@ export default function StapleEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 8,
-    gap: 10,
+    borderRadius: radius.md,
+    padding: space.md,
+    marginTop: space.sm,
+    gap: space.sm,
   },
   toggle: {
     alignSelf: "flex-start",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.sm,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   toggleSelected: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   toggleText: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
   },
   toggleTextSelected: {
-    color: color.onAccent,
+    color: color.onFill,
   },
   label: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   input: {
+    ...text.body,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 8,
+    gap: space.sm,
   },
   cancelButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   cancelText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   saveButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: color.ink,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
+    backgroundColor: color.fill,
   },
   saveButtonDisabled: {
     backgroundColor: color.line,
   },
   saveText: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
-    color: color.onAccent,
+    ...text.label,
+    color: color.onFill,
   },
-});
+}));

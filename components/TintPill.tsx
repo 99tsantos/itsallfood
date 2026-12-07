@@ -1,7 +1,8 @@
 import type { StyleProp, ViewStyle } from "react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { color, radius, space, text } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { radius, space, text } from "../theme/tokens";
 
 type TintPillProps = {
   label: string;
@@ -13,6 +14,7 @@ type TintPillProps = {
  * markers; never for actions (solid beet is the main action, see tokens).
  */
 export default function TintPill({ label, style }: TintPillProps) {
+  const styles = useStyles();
   return (
     <View style={[styles.pill, style]}>
       <Text style={styles.label} numberOfLines={1}>
@@ -22,7 +24,7 @@ export default function TintPill({ label, style }: TintPillProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   pill: {
     alignSelf: "flex-start",
     backgroundColor: color.accentTint,
@@ -32,6 +34,6 @@ const styles = StyleSheet.create({
   },
   label: {
     ...text.label,
-    color: color.accent,
+    color: color.accentText,
   },
-});
+}));

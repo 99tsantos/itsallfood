@@ -11,9 +11,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
+import Toast, { BaseToast, type ToastConfig } from "react-native-toast-message";
 
 import {
   getSession,
@@ -33,7 +33,8 @@ import {
   type TranslationDictionary,
 } from "../i18n";
 import { queryClient } from "../lib/queryClient";
-import { color } from "../theme/tokens";
+import { makeStyles, ThemeProvider, useTheme } from "../theme/ThemeProvider";
+import { size, space, text } from "../theme/tokens";
 import { installWebFocusStyle } from "../theme/webFocus";
 
 installWebFocusStyle();
@@ -61,6 +62,16 @@ export function useAppLanguage() {
 }
 
 export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootContent />
+    </ThemeProvider>
+  );
+}
+
+function RootContent() {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
@@ -139,6 +150,31 @@ export default function RootLayout() {
     };
   }, []);
 
+  // Toasts follow the theme: a raised card with a herb (success) or beet
+  // (error) edge.
+  const toastConfig = useMemo<ToastConfig>(() => {
+    const toast =
+      (edge: object) =>
+      (params: { text1?: string; text2?: string; onPress: () => void }) => (
+        <BaseToast
+          text1={params.text1}
+          text2={params.text2}
+          onPress={params.onPress}
+          style={[styles.toast, edge]}
+          contentContainerStyle={styles.toastContent}
+          text1Style={styles.toastTitle}
+          text2Style={styles.toastBody}
+          text1NumberOfLines={2}
+          text2NumberOfLines={3}
+        />
+      );
+    return {
+      success: toast(styles.toastSuccess),
+      error: toast(styles.toastError),
+      info: toast(styles.toastSuccess),
+    };
+  }, [styles]);
+
   if (!sessionReady || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
@@ -176,20 +212,46 @@ export default function RootLayout() {
             </Stack>
           </SafeAreaView>
         </SafeAreaView>
-        <Toast />
+        <Toast config={toastConfig} />
       </AppLanguageContext.Provider>
     </QueryClientProvider>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   topInset: {
     flex: 1,
-    backgroundColor: color.ink,
+    backgroundColor: color.band,
   },
   safeArea: {
     flex: 1,
     backgroundColor: color.ground,
+  },
+  toast: {
+    backgroundColor: color.raised,
+    borderLeftWidth: space.xs,
+    borderWidth: size.hairline,
+    borderColor: color.line,
+    height: undefined,
+    minHeight: 60,
+  },
+  toastSuccess: {
+    borderLeftColor: color.ink,
+  },
+  toastError: {
+    borderLeftColor: color.danger,
+  },
+  toastContent: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  toastTitle: {
+    ...text.label,
+    color: color.ink,
+  },
+  toastBody: {
+    ...text.caption,
+    color: color.inkMuted,
   },
   loading: {
     flex: 1,
@@ -197,4 +259,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: color.ground,
   },
-});
+}));

@@ -1,17 +1,17 @@
-import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from "react-native";
 import type { Recipe, RecipeIngredient } from "../apis/recipes";
 import ErrorState from "../components/ErrorState";
+import LoadingState from "../components/LoadingState";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
@@ -26,7 +26,8 @@ import type { TranslationDictionary } from "../i18n";
 import { getCookInfo } from "../lib/cookInfo";
 import { formatTotalTime } from "../lib/formatTime";
 import { showSuccess } from "../lib/toast";
-import { color, fontFamily, radius, size, space } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 /** Gap between grid cards; the screen gutter is `space.lg`. */
 const CARD_GAP = space.md;
@@ -52,6 +53,8 @@ type Props = {
 };
 
 export default function RecipesScreen({ t }: Props) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const {
@@ -170,116 +173,132 @@ export default function RecipesScreen({ t }: Props) {
     { key: "recent", label: t.recipes.filterRecent },
   ];
 
+  // The card body opens the recipe; "What's missing" sits below it as its
+  // own button, so the two never nest. Description and servings live on the
+  // recipe page.
   const renderRecipeCard = ({
     item: { recipe, total, matched, missing, canMake, totalTime, cookCount },
   }: {
     item: RecipeCard;
-  }) => (
-    <Pressable
-      onPress={() => router.push(`/recipes/${recipe.id}`)}
-      style={[styles.recipeCard, { width: cardWidth }]}
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-    >
-      {/* Image */}
-      <View
-        style={[
-          styles.cardImageContainer,
-          { height: cardWidth / CARD_ASPECT_RATIO },
-        ]}
-      >
-        {recipe.imageUrl ? (
-          <Image
-            source={{ uri: recipe.imageUrl }}
-            style={styles.cardImage}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={styles.cardImagePlaceholder}>
-            <MaterialIcons name="menu-book" size={32} color={color.inkMuted} />
-          </View>
-        )}
-        {recipe.category && (
-          <TintPill label={recipe.category.name} style={styles.categoryBadge} />
-        )}
-      </View>
+  }) => {
+    const matchText = t.recipes.matchStatus
+      .replace("{matched}", String(matched))
+      .replace("{total}", String(total));
+    const cookable = canMake && total > 0;
+    const neverTried = cookable && cookCount === 0;
+    const summary = [
+      recipe.title,
+      recipe.category?.name,
+      totalTime,
+      matchText,
+      cookable ? t.recipes.canMake : null,
+      neverTried ? t.recipes.filterNeverTried : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
-      {/* Content */}
-      <View style={styles.cardContent}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {recipe.title}
-        </Text>
-
-        <View style={styles.cardMeta}>
-          {totalTime && (
-            <View style={styles.metaItem}>
-              <MaterialCommunityIcons
-                name="clock-outline"
-                size={12}
-                color={color.inkMuted}
+    return (
+      <View style={[styles.recipeCard, { width: cardWidth }]}>
+        <Pressable
+          onPress={() => router.push(`/recipes/${recipe.id}`)}
+          accessibilityRole="button"
+          accessibilityLabel={summary}
+        >
+          <View
+            style={[
+              styles.cardImageContainer,
+              { height: cardWidth / CARD_ASPECT_RATIO },
+            ]}
+          >
+            {recipe.imageUrl ? (
+              <Image
+                source={{ uri: recipe.imageUrl }}
+                style={styles.cardImage}
+                contentFit="cover"
               />
-              <Text style={styles.metaText}>{totalTime}</Text>
+            ) : (
+              <View style={styles.cardImagePlaceholder}>
+                <MaterialCommunityIcons
+                  name="book-open-variant"
+                  size={32}
+                  color={color.inkMuted}
+                />
+              </View>
+            )}
+            {recipe.category && (
+              <TintPill
+                label={recipe.category.name}
+                style={styles.categoryBadge}
+              />
+            )}
+          </View>
+
+          <View style={styles.cardContent}>
+            <Text style={styles.cardTitle} numberOfLines={2}>
+              {recipe.title}
+            </Text>
+            <View style={styles.cardMeta}>
+              {totalTime ? (
+                <View style={styles.metaItem}>
+                  <MaterialCommunityIcons
+                    name="clock-outline"
+                    size={14}
+                    color={color.inkMuted}
+                  />
+                  <Text style={styles.metaText}>{totalTime}</Text>
+                </View>
+              ) : null}
+              <Text style={styles.metaText}>{matchText}</Text>
             </View>
-          )}
-          <View style={styles.metaItem}>
+            {cookable ? (
+              <View style={styles.statusRow}>
+                <View style={styles.metaItem}>
+                  <MaterialCommunityIcons
+                    name="check-circle"
+                    size={14}
+                    color={color.success}
+                  />
+                  <Text style={styles.canMakeBadge}>{t.recipes.canMake}</Text>
+                </View>
+                {neverTried ? (
+                  <Text style={styles.neverTriedPill}>
+                    {t.recipes.filterNeverTried}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+
+        {missing.length > 0 ? (
+          <Pressable
+            onPress={() => setMissingSheetId(recipe.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.recipes.whatsMissing} ${recipe.title}`}
+            style={({ pressed }) => [
+              styles.whatsMissingButton,
+              pressed && styles.whatsMissingPressed,
+            ]}
+          >
+            <Text style={styles.whatsMissingText} numberOfLines={1}>
+              {t.recipes.whatsMissing}
+            </Text>
             <MaterialCommunityIcons
-              name="account-group-outline"
-              size={12}
-              color={color.inkMuted}
+              name="chevron-right"
+              size={18}
+              color={color.ink}
             />
-            <Text style={styles.metaText}>
-              {recipe.servings} {t.common.servings.toLowerCase()}
-            </Text>
-          </View>
-        </View>
-
-        {recipe.description && (
-          <Text style={styles.cardDescription} numberOfLines={2}>
-            {recipe.description}
-          </Text>
-        )}
-
-        <View style={styles.cardFooter}>
-          <View style={styles.matchRow}>
-            <Text style={styles.matchText}>
-              {t.recipes.matchStatus
-                .replace("{matched}", String(matched))
-                .replace("{total}", String(total))}
-            </Text>
-            {canMake && total > 0 && (
-              <Text style={styles.canMakeBadge}>{t.recipes.canMake}</Text>
-            )}
-            {/* Sits beside the count when the card is wide enough, else wraps
-                under it. */}
-            {missing.length > 0 && (
-              <Pressable
-                onPress={() => setMissingSheetId(recipe.id)}
-                accessibilityRole="button"
-                hitSlop={6}
-                style={styles.whatsMissingButton}
-              >
-                <Text style={styles.whatsMissingText} numberOfLines={1}>
-                  {t.recipes.whatsMissing}
-                </Text>
-              </Pressable>
-            )}
-          </View>
-          {canMake && total > 0 && cookCount === 0 && (
-            <Text style={styles.neverTriedPill}>
-              {t.recipes.filterNeverTried}
-            </Text>
-          )}
-        </View>
+          </Pressable>
+        ) : null}
       </View>
-    </Pressable>
-  );
+    );
+  };
 
   if (loading) {
     return (
       <View style={styles.container}>
         <ScreenHeader title={t.screenTitles.recipes} />
-        <View style={styles.loadingContainer}>
-          <Text style={styles.loading}>{t.common.loading}</Text>
-        </View>
+        <LoadingState label={t.common.loading} />
       </View>
     );
   }
@@ -294,7 +313,11 @@ export default function RecipesScreen({ t }: Props) {
               label={t.recipes.importTitle}
               onPress={() => router.push("/recipes/import")}
             >
-              <MaterialIcons name="download" size={22} color={color.onInk} />
+              <MaterialCommunityIcons
+                name="download"
+                size={22}
+                color={color.onBand}
+              />
             </HeaderIconButton>
             <Pressable
               onPress={() => router.push("/recipes/new")}
@@ -302,7 +325,11 @@ export default function RecipesScreen({ t }: Props) {
               accessibilityLabel={t.recipes.createRecipe}
               style={styles.addButton}
             >
-              <MaterialIcons name="add" size={24} color={color.onAccent} />
+              <MaterialCommunityIcons
+                name="plus"
+                size={24}
+                color={color.onAccent}
+              />
             </Pressable>
           </>
         }
@@ -318,7 +345,11 @@ export default function RecipesScreen({ t }: Props) {
 
         {recipeCards.length === 0 ? (
           <View style={styles.emptyState}>
-            <MaterialIcons name="menu-book" size={48} color={color.inkMuted} />
+            <MaterialCommunityIcons
+              name="book-open-variant"
+              size={48}
+              color={color.inkMuted}
+            />
             <Text style={styles.emptyText}>{t.recipes.emptyState}</Text>
           </View>
         ) : (
@@ -341,18 +372,20 @@ export default function RecipesScreen({ t }: Props) {
                   renderItem={({ item }) => (
                     <Pressable
                       onPress={() => router.push(`/recipes/${item.recipe.id}`)}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.recipe.title}
                       style={styles.recentCard}
                     >
                       {item.recipe.imageUrl ? (
                         <Image
                           source={{ uri: item.recipe.imageUrl }}
                           style={styles.recentImage}
-                          resizeMode="cover"
+                          contentFit="cover"
                         />
                       ) : (
                         <View style={styles.recentImagePlaceholder}>
-                          <MaterialIcons
-                            name="menu-book"
+                          <MaterialCommunityIcons
+                            name="book-open-variant"
                             size={24}
                             color={color.inkMuted}
                           />
@@ -372,6 +405,8 @@ export default function RecipesScreen({ t }: Props) {
                 const selected = activeFilter === option.key;
                 return (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
                     key={option.key}
                     onPress={() => setActiveFilter(option.key)}
                     style={[styles.chip, selected && styles.chipSelected]}
@@ -436,7 +471,7 @@ export default function RecipesScreen({ t }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -467,17 +502,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: space.md,
   },
   emptyText: {
-    fontSize: 16,
+    ...text.body,
     color: color.inkMuted,
     textAlign: "center",
-    paddingHorizontal: 20,
-    fontFamily: fontFamily.regular,
+    paddingHorizontal: space.lg,
   },
   grid: {
-    paddingBottom: 20,
+    paddingBottom: space.lg,
   },
   gridColumnWrapper: {
     gap: CARD_GAP,
@@ -513,18 +547,25 @@ const styles = StyleSheet.create({
     maxWidth: "80%",
   },
   cardContent: {
-    padding: 10,
-    gap: 6,
+    padding: space.sm,
+    gap: space.sm,
   },
   cardTitle: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
-    lineHeight: 18,
   },
   cardMeta: {
     flexDirection: "row",
-    gap: 8,
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.sm,
+    rowGap: space.xs,
+  },
+  statusRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.sm,
   },
   metaItem: {
     flexDirection: "row",
@@ -532,77 +573,56 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   metaText: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
-  },
-  cardDescription: {
-    fontSize: 13,
-    color: color.inkMuted,
-    lineHeight: 14,
-    fontFamily: fontFamily.regular,
-  },
-  cardFooter: {
-    marginTop: 4,
-    gap: 2,
-  },
-  matchRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    rowGap: space.xs,
-    columnGap: space.sm,
-  },
-  matchText: {
-    fontSize: 13,
-    color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   canMakeBadge: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.success,
   },
-  // A text link, not a button: it lines up with the ingredient count.
+  // Its own row under the card body, full width, so it is a real touch target.
   whatsMissingButton: {
-    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: size.touch,
+    paddingHorizontal: space.sm,
+    borderTopWidth: size.hairline,
+    borderTopColor: color.line,
+  },
+  whatsMissingPressed: {
+    backgroundColor: color.tintPressed,
   },
   whatsMissingText: {
-    fontSize: 13,
+    ...text.label,
     color: color.ink,
-    fontFamily: fontFamily.semibold,
-    textDecorationLine: "underline",
   },
   neverTriedPill: {
+    ...text.label,
     alignSelf: "flex-start",
     marginTop: 2,
     backgroundColor: color.tint,
     borderRadius: radius.sm,
-    paddingHorizontal: 8,
+    paddingHorizontal: space.sm,
     paddingVertical: 2,
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
     color: color.ink,
     overflow: "hidden",
   },
   sortCaption: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    marginBottom: 12,
-    fontFamily: fontFamily.regular,
+    marginBottom: space.md,
   },
   recentSection: {
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   recentTitle: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
   recentList: {
-    gap: 10,
+    gap: space.sm,
   },
   recentCard: {
     width: 110,
@@ -610,46 +630,44 @@ const styles = StyleSheet.create({
   recentImage: {
     width: 110,
     height: 72,
-    borderRadius: 10,
+    borderRadius: radius.md,
   },
   recentImagePlaceholder: {
     width: 110,
     height: 72,
-    borderRadius: 10,
+    borderRadius: radius.md,
     backgroundColor: color.tint,
     alignItems: "center",
     justifyContent: "center",
   },
   recentCardTitle: {
-    marginTop: 4,
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
+    marginTop: space.xs,
     color: color.ink,
   },
   chipsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
+    gap: space.sm,
+    marginBottom: space.md,
   },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.sm,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   chipSelected: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   chipText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   chipTextSelected: {
-    color: color.onAccent,
+    color: color.onFill,
   },
-});
+}));

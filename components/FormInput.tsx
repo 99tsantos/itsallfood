@@ -1,12 +1,7 @@
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputProps,
-  View,
-} from "react-native";
+import { Text, TextInput, type TextInputProps, View } from "react-native";
 
-import { color, fontFamily, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type FormInputProps = {
   label?: string;
@@ -39,6 +34,8 @@ export default function FormInput({
   helperMessage,
   onBlur,
 }: FormInputProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View>
       {label ? <Text style={styles.label}>{label}</Text> : null}
@@ -66,37 +63,33 @@ export default function FormInput({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   label: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
   input: {
+    ...text.body,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 16,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   inputError: {
     borderColor: color.danger,
   },
   errorText: {
+    ...text.caption,
     color: color.danger,
-    fontSize: 13,
-    marginTop: 6,
-    fontFamily: fontFamily.regular,
+    marginTop: space.sm,
   },
   helperText: {
+    ...text.caption,
     color: color.inkMuted,
-    fontSize: 13,
-    marginTop: 6,
-    fontFamily: fontFamily.regular,
+    marginTop: space.sm,
   },
-});
+}));

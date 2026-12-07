@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import type { PriceCurrency } from "../apis/ingredients";
 import type { TranslationDictionary } from "../i18n";
 import { currencyExponent, majorFromMinor } from "../lib/money";
 import { parsePriceInput } from "../lib/parsePrice";
-import { color, fontFamily, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 import SupermarketCombobox from "./SupermarketCombobox";
 import UnitPicker from "./UnitPicker";
 
@@ -68,6 +69,8 @@ export default function PriceCaptureEditor({
   onSave,
   onCancel,
 }: PriceCaptureEditorProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [priceText, setPriceText] = useState(
     initial?.priceMinor != null
       ? formatPriceInput(initial.priceMinor, currency, t.locale)
@@ -180,11 +183,16 @@ export default function PriceCaptureEditor({
 
       <View style={styles.actions}>
         {onCancel ? (
-          <Pressable onPress={onCancel} style={styles.cancelButton}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onCancel}
+            style={styles.cancelButton}
+          >
             <Text style={styles.cancelText}>{t.common.cancel}</Text>
           </Pressable>
         ) : null}
         <Pressable
+          accessibilityRole="button"
           onPress={handleSave}
           disabled={!canSave}
           style={[styles.saveButton, !canSave && styles.saveButtonDisabled]}
@@ -198,69 +206,64 @@ export default function PriceCaptureEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     backgroundColor: color.ground,
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 8,
-    gap: 10,
+    borderRadius: radius.md,
+    padding: space.md,
+    marginTop: space.sm,
+    gap: space.sm,
   },
   storeText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.inkMuted,
   },
   input: {
+    ...text.body,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   inputError: {
     borderColor: color.danger,
   },
   errorText: {
+    ...text.caption,
     color: color.danger,
-    fontSize: 13,
-    fontFamily: fontFamily.regular,
   },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 8,
+    gap: space.sm,
   },
   cancelButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   cancelText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   saveButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: color.ink,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
+    backgroundColor: color.fill,
   },
   saveButtonDisabled: {
     backgroundColor: color.line,
   },
   saveText: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
-    color: color.onAccent,
+    ...text.label,
+    color: color.onFill,
   },
-});
+}));

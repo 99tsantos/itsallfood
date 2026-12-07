@@ -1,9 +1,10 @@
-import { MaterialIcons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Pressable, Text, View } from "react-native";
 
 import type { ProductStockActions } from "../hooks/useProductStockActions";
 import type { TranslationDictionary } from "../i18n";
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ProductStockButtonsProps = {
   actions: ProductStockActions;
@@ -18,6 +19,8 @@ export default function ProductStockButtons({
   actions,
   t,
 }: ProductStockButtonsProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const listDisabled =
     actions.inList || actions.addingToList || !actions.listReady;
   const pantryDisabled = actions.inPantry || actions.addingToPantry;
@@ -35,8 +38,8 @@ export default function ProductStockButtons({
           pressed && !listDisabled && styles.primaryPressed,
         ]}
       >
-        <MaterialIcons
-          name={actions.inList ? "check" : "add-shopping-cart"}
+        <MaterialCommunityIcons
+          name={actions.inList ? "check" : "cart-plus"}
           size={size.icon}
           color={actions.inList ? color.ink : color.onAccent}
         />
@@ -61,8 +64,8 @@ export default function ProductStockButtons({
           pressed && !pantryDisabled && styles.secondaryPressed,
         ]}
       >
-        <MaterialIcons
-          name={actions.inPantry ? "check" : "kitchen"}
+        <MaterialCommunityIcons
+          name={actions.inPantry ? "check" : "fridge-outline"}
           size={size.icon}
           color={color.ink}
         />
@@ -74,7 +77,7 @@ export default function ProductStockButtons({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     flexDirection: "row",
     gap: space.sm,
@@ -119,4 +122,4 @@ const styles = StyleSheet.create({
   labelDone: {
     color: color.ink,
   },
-});
+}));

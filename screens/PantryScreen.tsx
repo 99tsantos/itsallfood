@@ -1,7 +1,7 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import type { Ingredient } from "../apis/ingredients";
 import type { PantryEntry } from "../apis/pantry";
@@ -38,9 +38,12 @@ import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import type { TranslationDictionary } from "../i18n";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity, quantityStep } from "../lib/units";
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const queryClient = useQueryClient();
   const {
     data: ingredients = [],
@@ -346,8 +349,8 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                         accessibilityLabel={`− ${name}`}
                         style={styles.stepperButton}
                       >
-                        <MaterialIcons
-                          name="remove"
+                        <MaterialCommunityIcons
+                          name="minus"
                           size={18}
                           color={color.ink}
                         />
@@ -368,7 +371,11 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                         accessibilityLabel={`+ ${name}`}
                         style={styles.stepperButton}
                       >
-                        <MaterialIcons name="add" size={18} color={color.ink} />
+                        <MaterialCommunityIcons
+                          name="plus"
+                          size={18}
+                          color={color.ink}
+                        />
                       </Pressable>
                     </View>
                   ) : (
@@ -377,7 +384,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                         setSheet({ entryId: entry.id, mode: "amount" })
                       }
                       accessibilityRole="button"
-                      hitSlop={6}
+                      hitSlop={space.sm}
                       style={styles.untrackedChip}
                     >
                       <Text style={styles.untrackedChipText}>
@@ -406,7 +413,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
               {
                 key: "amount",
                 label: t.common.editAmount,
-                icon: "edit",
+                icon: "pencil",
                 onPress: () =>
                   setSheet({ entryId: sheetEntry.id, mode: "amount" }),
               },
@@ -415,7 +422,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                     {
                       key: "staple",
                       label: t.pantry.stapleSettings,
-                      icon: "push-pin" as const,
+                      icon: "pin" as const,
                       onPress: () =>
                         setSheet({ entryId: sheetEntry.id, mode: "staple" }),
                     },
@@ -480,7 +487,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -499,8 +506,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   stepperButton: {
-    width: 36,
-    height: 36,
+    width: size.touch,
+    height: size.touch,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -522,4 +529,4 @@ const styles = StyleSheet.create({
     ...text.label,
     color: color.ink,
   },
-});
+}));

@@ -1,6 +1,7 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 
-import { color, fontFamily, size } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -23,6 +24,7 @@ export default function ConfirmDialog({
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
+  const styles = useStyles();
   return (
     <Modal
       visible={visible}
@@ -31,16 +33,29 @@ export default function ConfirmDialog({
       onRequestClose={onCancel}
     >
       <View style={styles.container}>
-        <Pressable style={styles.backdrop} onPress={onCancel} />
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          style={styles.backdrop}
+          onPress={onCancel}
+        />
 
         <View style={styles.card}>
           <Text style={styles.message}>{message}</Text>
 
           <View style={styles.actions}>
-            <Pressable onPress={onCancel} style={styles.cancelButton}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onCancel}
+              style={styles.cancelButton}
+            >
               <Text style={styles.cancelText}>{cancelLabel}</Text>
             </Pressable>
-            <Pressable onPress={onConfirm} style={styles.confirmButton}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onConfirm}
+              style={styles.confirmButton}
+            >
               <Text style={styles.confirmText}>{confirmLabel}</Text>
             </Pressable>
           </View>
@@ -50,12 +65,12 @@ export default function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 32,
+    paddingHorizontal: space.xxl,
   },
   backdrop: {
     position: "absolute",
@@ -67,45 +82,41 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    backgroundColor: color.ground,
-    borderRadius: 16,
-    borderWidth: 1,
+    backgroundColor: color.raised,
+    borderRadius: radius.lg,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 20,
-    gap: 16,
+    padding: space.lg,
+    gap: space.lg,
   },
   message: {
-    fontSize: 15,
+    ...text.body,
     color: color.ink,
-    lineHeight: 21,
-    fontFamily: fontFamily.regular,
   },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 8,
+    gap: space.sm,
   },
   cancelButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   cancelText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   confirmButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
     backgroundColor: color.accent,
   },
   confirmText: {
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.button,
     color: color.onAccent,
   },
-});
+}));

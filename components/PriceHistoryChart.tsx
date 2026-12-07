@@ -1,8 +1,9 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import { formatMoney } from "../lib/money";
 import type { ChartSeriesPlan } from "../lib/priceHistory";
-import { color, fontFamily } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { size, text } from "../theme/tokens";
 
 type PriceHistoryChartProps = {
   plan: ChartSeriesPlan;
@@ -17,11 +18,17 @@ const PROMO_DOT_SIZE = 11;
 // Promo observations render as hollow markers (see lib/priceHistory.ts for
 // why they live in a separate dataset: their prices must never become
 // vertices of the headline trend line).
-const PromoDot = () => (
-  <View
-    style={[styles.promoDot, { width: PROMO_DOT_SIZE, height: PROMO_DOT_SIZE }]}
-  />
-);
+function PromoDot() {
+  const styles = useStyles();
+  return (
+    <View
+      style={[
+        styles.promoDot,
+        { width: PROMO_DOT_SIZE, height: PROMO_DOT_SIZE },
+      ]}
+    />
+  );
+}
 
 const renderPromoDot = () => <PromoDot />;
 
@@ -33,6 +40,8 @@ export default function PriceHistoryChart({
   currency,
   locale,
 }: PriceHistoryChartProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const slots = plan.slots;
 
   if (slots.length === 0) {
@@ -105,6 +114,7 @@ export default function PriceHistoryChart({
         yAxisLabelWidth={44}
         yAxisTextStyle={styles.yAxisText}
         rulesColor={color.line}
+        yAxisColor={color.line}
         formatYLabel={(label) =>
           formatMoney(Math.round(Number(label)), currency, locale)
         }
@@ -124,23 +134,21 @@ export default function PriceHistoryChart({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {},
   yAxisText: {
+    ...text.caption,
     color: color.inkMuted,
-    fontSize: 13,
-    fontFamily: fontFamily.regular,
   },
   xAxisText: {
+    ...text.caption,
     color: color.inkMuted,
-    fontSize: 13,
     textAlign: "center",
-    fontFamily: fontFamily.regular,
   },
   promoDot: {
     borderRadius: PROMO_DOT_SIZE / 2,
-    borderWidth: 2,
+    borderWidth: size.border,
     borderColor: color.ink,
     backgroundColor: color.ground,
   },
-});
+}));

@@ -1,15 +1,7 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  SectionList,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, SectionList, Text, TextInput, View } from "react-native";
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
 import EntrySheet from "../components/EntrySheet";
@@ -18,8 +10,9 @@ import IngredientModal, {
   type IngredientFormState,
 } from "../components/IngredientModal";
 import InventoryEntryRow from "../components/InventoryEntryRow";
+import LoadingState from "../components/LoadingState";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
-import ScreenHeader from "../components/ScreenHeader";
+import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import TintPill from "../components/TintPill";
 import { useIngredientStatsQuery } from "../hooks/queries/useIngredientStats";
 import {
@@ -47,7 +40,8 @@ import {
 } from "../lib/productGroups";
 import { showApiError, showError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, radius, size, space, text } from "../theme/tokens";
 
 type IngredientSheetMode = "create" | "edit" | "details";
 
@@ -75,6 +69,8 @@ const sortLabel = (t: TranslationDictionary, sort: ProductSort) =>
   })[sort];
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const {
     data: ingredients = [],
@@ -266,7 +262,21 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.screenTitles.products} />
+      <ScreenHeader
+        title={t.screenTitles.products}
+        trailing={
+          <HeaderIconButton
+            label={t.nav.settings}
+            onPress={() => router.push("/settings")}
+          >
+            <MaterialCommunityIcons
+              name="cog-outline"
+              size={22}
+              color={color.onBand}
+            />
+          </HeaderIconButton>
+        }
+      />
 
       {isError && !loading ? (
         <ErrorState
@@ -277,9 +287,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       ) : null}
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={color.ink} />
-        </View>
+        <LoadingState label={t.common.loading} />
       ) : (
         <SectionList
           sections={sections}
@@ -306,7 +314,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                   accessibilityLabel={t.products.sortTitle}
                   style={styles.sortButton}
                 >
-                  <MaterialIcons
+                  <MaterialCommunityIcons
                     name="sort"
                     size={size.icon}
                     color={color.ink}
@@ -320,8 +328,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                   accessibilityRole="button"
                   style={styles.createRow}
                 >
-                  <MaterialIcons
-                    name="add"
+                  <MaterialCommunityIcons
+                    name="plus"
                     size={size.icon}
                     color={color.ink}
                   />
@@ -356,10 +364,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                 style={styles.countPill}
               />
               <View style={styles.spacer} />
-              <MaterialIcons
-                name={
-                  section.open ? "keyboard-arrow-up" : "keyboard-arrow-down"
-                }
+              <MaterialCommunityIcons
+                name={section.open ? "chevron-up" : "chevron-down"}
                 size={24}
                 color={color.ink}
               />
@@ -430,7 +436,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -486,7 +492,7 @@ const styles = StyleSheet.create({
     minHeight: size.touch,
     paddingHorizontal: space.md,
     borderWidth: size.border,
-    borderColor: color.ink,
+    borderColor: color.controlBorder,
     borderRadius: radius.md,
     backgroundColor: color.tint,
   },
@@ -529,4 +535,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: space.xl,
   },
-});
+}));

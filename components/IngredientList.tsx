@@ -1,13 +1,8 @@
 import type { ReactNode } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 
-import { color, fontFamily, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { size, space, text } from "../theme/tokens";
 
 type IngredientListProps<T extends { id: string }> = {
   title: string;
@@ -24,6 +19,8 @@ export default function IngredientList<T extends { id: string }>({
   emptyText,
   renderItem,
 }: IngredientListProps<T>) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View style={styles.listContainer}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -52,7 +49,7 @@ export default function IngredientList<T extends { id: string }>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   listContainer: {
     flex: 1,
   },
@@ -70,13 +67,12 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   emptyState: {
-    paddingVertical: 20,
+    paddingVertical: space.lg,
     alignItems: "center",
     justifyContent: "center",
   },
   emptyText: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
-});
+}));

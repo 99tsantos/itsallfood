@@ -1,9 +1,10 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 
 import { goBackOr } from "../lib/navigation";
-import { color, radius, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size } from "../theme/tokens";
 
 type BackButtonProps = {
   fallbackHref: "/products" | "/recipes" | "/settings";
@@ -17,6 +18,8 @@ export default function BackButton({
   label,
   onBand,
 }: BackButtonProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
 
   return (
@@ -27,16 +30,16 @@ export default function BackButton({
       onPress={() => goBackOr(router, fallbackHref)}
       style={[styles.button, onBand && styles.buttonOnBand]}
     >
-      <MaterialIcons
-        name="arrow-back"
+      <MaterialCommunityIcons
+        name="arrow-left"
         size={22}
-        color={onBand ? color.onInk : color.ink}
+        color={onBand ? color.onBand : color.ink}
       />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   button: {
     width: size.touch,
     height: size.touch,
@@ -49,6 +52,6 @@ const styles = StyleSheet.create({
   },
   buttonOnBand: {
     backgroundColor: "transparent",
-    borderColor: color.onInkMuted,
+    borderColor: color.onBandMuted,
   },
-});
+}));

@@ -1,20 +1,14 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { ApiError } from "../apis/client";
 import type { IngredientPrice } from "../apis/ingredients";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorState from "../components/ErrorState";
+import LoadingState from "../components/LoadingState";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
 } from "../components/PriceCaptureEditor";
@@ -49,7 +43,8 @@ import {
   unitSeriesVisible,
 } from "../lib/priceHistory";
 import { showApiError, showError, showSuccess } from "../lib/toast";
-import { color, fontFamily, radius, size, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type Props = {
   t: TranslationDictionary;
@@ -57,6 +52,8 @@ type Props = {
 };
 
 export default function IngredientDetailScreen({ t, ingredientId }: Props) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const { data: ingredient, error: ingredientError } =
     useIngredientQuery(ingredientId);
   const {
@@ -235,7 +232,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         <View style={styles.backRow}>
           <BackButton fallbackHref="/products" label={t.common.back} />
         </View>
-        <ActivityIndicator size="large" color={color.ink} />
+        <LoadingState label={t.common.loading} />
       </View>
     );
   }
@@ -412,7 +409,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                   accessibilityRole="button"
                   accessibilityLabel={t.ingredientHistory.deletePrice}
                 >
-                  <MaterialIcons
+                  <MaterialCommunityIcons
                     name="delete-outline"
                     size={size.icon}
                     color={color.inkMuted}
@@ -498,8 +495,11 @@ type ChipProps = {
 };
 
 function Chip({ label, active, onPress }: ChipProps) {
+  const styles = useStyles();
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       onPress={onPress}
       style={[styles.chip, active && styles.chipActive]}
     >
@@ -510,29 +510,28 @@ function Chip({ label, active, onPress }: ChipProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
   },
   // Same outlined destructive button as the recipe detail page.
   deleteButton: {
-    marginTop: 8,
-    paddingVertical: 12,
-    borderRadius: 10,
+    marginTop: space.sm,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: color.ink,
+    borderWidth: size.hairline,
+    borderColor: color.controlBorder,
   },
   deleteButtonText: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 24,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    paddingBottom: space.xl,
   },
   loadingContainer: {
     flex: 1,
@@ -543,12 +542,12 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
-    marginBottom: 16,
+    gap: space.sm,
+    marginBottom: space.lg,
   },
   backRow: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
   },
   titleBlock: {
     flex: 1,
@@ -558,84 +557,76 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   subtitle: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
-    marginTop: 4,
-    fontFamily: fontFamily.regular,
+    marginTop: space.xs,
   },
   emptyText: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
-    marginBottom: 12,
-    fontFamily: fontFamily.regular,
+    marginBottom: space.md,
   },
   section: {
-    marginBottom: 20,
+    marginBottom: space.lg,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontFamily: fontFamily.bold,
+    ...text.heading,
     color: color.ink,
-    marginBottom: 10,
+    marginBottom: space.sm,
   },
   chipRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 10,
+    gap: space.sm,
+    marginBottom: space.sm,
   },
   chip: {
     borderRadius: radius.sm,
     borderWidth: size.border,
     borderColor: color.controlBorder,
     backgroundColor: color.ground,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
   chipActive: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   chipText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.inkMuted,
   },
   chipTextActive: {
-    color: color.onAccent,
+    color: color.onFill,
   },
   noteText: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    marginTop: 6,
-    fontFamily: fontFamily.regular,
+    marginTop: space.sm,
   },
   storeRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingVertical: space.sm,
+    borderBottomWidth: size.hairline,
     borderBottomColor: color.line,
   },
   storeInfo: {
     flex: 1,
-    marginRight: 12,
+    marginRight: space.md,
   },
   storeName: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   secondary: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
     marginTop: 2,
-    fontFamily: fontFamily.regular,
   },
   storeValue: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
   },
   promoValue: {
@@ -645,8 +636,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingVertical: space.sm,
+    borderBottomWidth: size.hairline,
     borderBottomColor: color.line,
   },
   rowAction: {
@@ -656,4 +647,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

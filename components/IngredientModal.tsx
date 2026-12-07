@@ -1,7 +1,7 @@
 // PRICE_HIDDEN: only used by the hidden price form state.
 // import { useState } from "react";
 
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   Animated,
   KeyboardAvoidingView,
@@ -9,7 +9,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -20,7 +19,8 @@ import type { PriceCurrency } from "../apis/ingredients";
 import type { ProductStockActions } from "../hooks/useProductStockActions";
 import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
 import type { TranslationDictionary } from "../i18n";
-import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 import CategoryCombobox from "./CategoryCombobox";
 import PriceCaptureEditor, {
   type PriceCaptureInput,
@@ -116,6 +116,8 @@ export default function IngredientModal({
   onEdit,
   stockActions,
 }: IngredientModalProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const slideIn = useSheetSlideIn(visible);
   // PRICE_HIDDEN: price validation state unused while the price UI is hidden.
   // const [priceErrorMessage, setPriceErrorMessage] = useState<string | null>(
@@ -210,7 +212,12 @@ export default function IngredientModal({
       onRequestClose={onClose}
     >
       <View style={styles.modalContainer}>
-        <Pressable style={styles.modalBackdrop} onPress={onClose} />
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          style={styles.modalBackdrop}
+          onPress={onClose}
+        />
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -248,13 +255,14 @@ export default function IngredientModal({
 
                   {onOpenFullPage ? (
                     <Pressable
+                      accessibilityRole="button"
                       onPress={onOpenFullPage}
                       style={styles.fullPageLink}
                     >
                       <Text style={styles.fullPageLinkText}>
                         {t.ingredientHistory.openFullPage}
                       </Text>
-                      <MaterialIcons
+                      <MaterialCommunityIcons
                         name="open-in-new"
                         size={16}
                         color={color.ink}
@@ -345,11 +353,11 @@ export default function IngredientModal({
                             <Text style={styles.priceEntryText}>
                               {entry.supermarket}: €{entry.price}
                             </Text>
-                            <Pressable
+                            <Pressable accessibilityRole="button" accessibilityLabel={t.common.remove}
                               onPress={() =>
                                 handleRemovePriceEntry(entry.supermarket)
                               }
-                              hitSlop={8}
+                              hitSlop={10}
                               style={styles.removePriceButton}
                             >
                               <Text style={styles.removePriceButtonText}>
@@ -407,7 +415,11 @@ export default function IngredientModal({
                     onPress={onEdit}
                     accessibilityRole="button"
                   >
-                    <MaterialIcons name="edit" size={18} color={color.ink} />
+                    <MaterialCommunityIcons
+                      name="pencil"
+                      size={18}
+                      color={color.ink}
+                    />
                     <Text style={styles.secondaryButtonText}>
                       {t.common.edit}
                     </Text>
@@ -425,6 +437,7 @@ export default function IngredientModal({
               </View>
             ) : (
               <Pressable
+                accessibilityRole="button"
                 style={[
                   styles.submitButton,
                   submitting && styles.submitButtonDisabled,
@@ -442,7 +455,7 @@ export default function IngredientModal({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   modalContainer: {
     flex: 1,
     justifyContent: "flex-end",
@@ -462,100 +475,92 @@ const styles = StyleSheet.create({
     backgroundColor: color.ground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.xxl,
   },
   sheetHandle: {
     width: 48,
     height: 5,
-    borderRadius: 99,
+    borderRadius: radius.pill,
     backgroundColor: color.line,
     alignSelf: "center",
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   sheetTitle: {
     ...text.heading,
     color: color.ink,
-    marginBottom: 16,
+    marginBottom: space.lg,
   },
   form: {
-    paddingBottom: 12,
+    paddingBottom: space.md,
   },
   field: {
-    marginBottom: 14,
+    marginBottom: space.md,
   },
   label: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
-    marginBottom: 8,
+    marginBottom: space.sm,
   },
   readOnlyValueText: {
-    fontSize: 16,
-    lineHeight: 22,
+    ...text.body,
     color: color.ink,
-    paddingVertical: 4,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.xs,
   },
   fullPageLink: {
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingVertical: 6,
-    marginBottom: 12,
+    gap: space.sm,
+    paddingVertical: space.sm,
+    marginBottom: space.md,
   },
   fullPageLinkText: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   priceList: {
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    borderRadius: 10,
+    borderRadius: radius.md,
     backgroundColor: color.ground,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    marginBottom: 10,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.sm,
+    marginBottom: space.sm,
   },
   emptyPriceText: {
+    ...text.caption,
     color: color.inkMuted,
-    fontSize: 13,
-    fontFamily: fontFamily.regular,
   },
   priceEntryRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 6,
-    borderBottomWidth: 1,
+    paddingVertical: space.sm,
+    borderBottomWidth: size.hairline,
     borderBottomColor: color.ground,
   },
   priceEntryText: {
+    ...text.label,
     color: color.ink,
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
   },
   removePriceButton: {
     width: 24,
     height: 24,
-    borderRadius: 10,
+    borderRadius: radius.md,
     backgroundColor: color.tint,
     alignItems: "center",
     justifyContent: "center",
   },
   removePriceButtonText: {
+    ...text.heading,
     color: color.ink,
-    fontSize: 18,
-    fontFamily: fontFamily.bold,
-    lineHeight: 18,
   },
   inlinePriceInputs: {
     flexDirection: "row",
-    gap: 8,
-    marginBottom: 10,
+    gap: space.sm,
+    marginBottom: space.sm,
   },
   inlineInput: {
     flex: 1,
@@ -565,34 +570,32 @@ const styles = StyleSheet.create({
   },
   addPriceButton: {
     alignSelf: "flex-start",
-    backgroundColor: color.ink,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    backgroundColor: color.fill,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
   addPriceButtonText: {
-    color: color.onAccent,
-    fontFamily: fontFamily.bold,
-    fontSize: 13,
+    ...text.label,
+    color: color.onFill,
   },
   input: {
+    ...text.body,
     backgroundColor: color.ground,
     borderWidth: size.border,
     borderColor: color.controlBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 16,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.md,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   submitButton: {
     backgroundColor: color.accent,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 8,
+    marginTop: space.sm,
   },
   footerRow: {
     flexDirection: "row",
@@ -619,8 +622,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   submitButtonText: {
+    ...text.button,
     color: color.onAccent,
-    fontSize: 16,
-    fontFamily: fontFamily.bold,
   },
-});
+}));

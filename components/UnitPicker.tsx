@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { TranslationDictionary } from "../i18n";
 import { UNIT_LIST } from "../lib/units";
-import { color, fontFamily, radius, size } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type UnitPickerProps = {
   value: string | null;
@@ -10,9 +11,12 @@ type UnitPickerProps = {
 };
 
 export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ checked: value === null }}
         onPress={() => onSelect(null)}
         style={[styles.chip, value === null && styles.chipSelected]}
       >
@@ -27,6 +31,8 @@ export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
         const label = t.units[unit];
         return (
           <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected }}
             key={unit}
             onPress={() => onSelect(unit)}
             style={[styles.chip, selected && styles.chipSelected]}
@@ -43,30 +49,29 @@ export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: space.sm,
   },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderRadius: radius.sm,
     backgroundColor: color.tint,
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   chipSelected: {
-    backgroundColor: color.ink,
-    borderColor: color.ink,
+    backgroundColor: color.fill,
+    borderColor: color.fill,
   },
   chipText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
+    ...text.label,
     color: color.ink,
   },
   chipTextSelected: {
-    color: color.onAccent,
+    color: color.onFill,
   },
-});
+}));

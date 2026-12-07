@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { type ComponentProps, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-
+import { Pressable, ScrollView, Text, View } from "react-native";
+import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
@@ -10,7 +10,12 @@ import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
 import type { CurrencyCode } from "../lib/money";
 import { showApiError } from "../lib/toast";
-import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
+import {
+  makeStyles,
+  type ThemePreference,
+  useTheme,
+} from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type SettingsScreenProps = {
   language: LanguageCode;
@@ -41,6 +46,8 @@ export default function SettingsScreen({
   onSignOut,
   t,
 }: SettingsScreenProps) {
+  const styles = useStyles();
+  const { preference, setPreference } = useTheme();
   const [signingOut, setSigningOut] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
@@ -75,9 +82,20 @@ export default function SettingsScreen({
 
   const currencyOptions: CurrencyCode[] = ["EUR", "USD"];
 
+  const appearanceOptions: Array<{ value: ThemePreference; label: string }> = [
+    { value: "system", label: t.settings.appearanceSystem },
+    { value: "light", label: t.settings.appearanceLight },
+    { value: "dark", label: t.settings.appearanceDark },
+  ];
+
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.settings.title} />
+      <ScreenHeader
+        title={t.settings.title}
+        leading={
+          <BackButton fallbackHref="/products" label={t.common.back} onBand />
+        }
+      />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <Text style={styles.label}>{t.settings.languageLabel}</Text>
@@ -98,6 +116,8 @@ export default function SettingsScreen({
 
             return (
               <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
                 key={option.value}
                 style={styles.optionRow}
                 onPress={() => onLanguageChange(option.value)}
@@ -126,6 +146,8 @@ export default function SettingsScreen({
 
             return (
               <Pressable
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
                 key={option}
                 style={styles.optionRow}
                 onPress={() => onCurrencyChange(option)}
@@ -146,6 +168,32 @@ export default function SettingsScreen({
           <Text style={styles.currencyNote}>
             {t.settings.currencyAppliesToNewPricesOnly}
           </Text>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.label}>{t.settings.appearanceLabel}</Text>
+
+          {appearanceOptions.map((option) => {
+            const isSelected = preference === option.value;
+
+            return (
+              <Pressable
+                key={option.value}
+                style={styles.optionRow}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                onPress={() => setPreference(option.value)}
+              >
+                <View
+                  style={[styles.radio, isSelected && styles.radioSelected]}
+                >
+                  {isSelected ? <View style={styles.radioInner} /> : null}
+                </View>
+
+                <Text style={styles.optionText}>{option.label}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         {onManageCategories || onManageSupermarkets ? (
@@ -227,6 +275,8 @@ function SettingsRow({
   disabled,
   danger,
 }: SettingsRowProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const tone = danger ? color.danger : color.ink;
 
   return (
@@ -250,11 +300,11 @@ function SettingsRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
-    paddingBottom: 12,
+    paddingBottom: space.md,
   },
   body: {
     paddingHorizontal: space.lg,
@@ -264,31 +314,30 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: color.ground,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 18,
+    padding: space.lg,
   },
   label: {
-    fontSize: 15,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: space.sm,
   },
   radio: {
     width: 18,
     height: 18,
-    borderRadius: 999,
-    borderWidth: 2,
+    borderRadius: radius.pill,
+    borderWidth: size.border,
     borderColor: color.inkMuted,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginRight: space.md,
   },
   radioSelected: {
     borderColor: color.ink,
@@ -296,23 +345,22 @@ const styles = StyleSheet.create({
   radioInner: {
     width: 8,
     height: 8,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: color.ink,
   },
   flagWrap: {
-    marginRight: 10,
+    marginRight: space.sm,
     width: 20,
     height: 20,
-    borderRadius: 4,
+    borderRadius: radius.xs,
     overflow: "hidden",
   },
   flagImage: {
-    borderRadius: 4,
+    borderRadius: radius.xs,
   },
   optionText: {
-    fontSize: 16,
+    ...text.bodyStrong,
     color: color.ink,
-    fontFamily: fontFamily.semibold,
   },
   divider: {
     height: size.hairline,
@@ -350,9 +398,8 @@ const styles = StyleSheet.create({
     color: color.ink,
   },
   currencyNote: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    marginTop: 8,
-    fontFamily: fontFamily.regular,
+    marginTop: space.sm,
   },
-});
+}));

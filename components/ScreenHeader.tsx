@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ScreenHeaderProps = {
   title: string;
@@ -20,6 +21,7 @@ export default function ScreenHeader({
   trailing,
   children,
 }: ScreenHeaderProps) {
+  const styles = useStyles();
   return (
     <View style={styles.band}>
       <View style={styles.titleRow}>
@@ -42,12 +44,13 @@ type HeaderChipProps = {
 
 /** A chip that sits on the herb band. */
 export function HeaderChip({ label, onPress, selected }: HeaderChipProps) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
-      hitSlop={6}
+      hitSlop={space.sm}
       style={[styles.chip, selected && styles.chipSelected]}
     >
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
@@ -67,6 +70,7 @@ export function HeaderIconButton({
   onPress: () => void;
   label: string;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -79,9 +83,9 @@ export function HeaderIconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   band: {
-    backgroundColor: color.ink,
+    backgroundColor: color.band,
     paddingHorizontal: space.lg,
     paddingTop: space.xl,
     paddingBottom: space.lg,
@@ -94,24 +98,24 @@ const styles = StyleSheet.create({
   },
   title: {
     ...text.title,
-    color: color.onInk,
+    color: color.onBand,
     flex: 1,
   },
   chip: {
     borderWidth: size.border,
-    borderColor: color.onInkMuted,
+    borderColor: color.onBandMuted,
     borderRadius: radius.sm,
     paddingHorizontal: space.md,
     paddingVertical: 6,
     alignSelf: "flex-start",
   },
   chipSelected: {
-    backgroundColor: color.onInk,
-    borderColor: color.onInk,
+    backgroundColor: color.onBand,
+    borderColor: color.onBand,
   },
   chipText: {
     ...text.label,
-    color: color.onInk,
+    color: color.onBand,
   },
   chipTextSelected: {
     color: color.ink,
@@ -121,8 +125,8 @@ const styles = StyleSheet.create({
     height: size.touch,
     borderRadius: radius.sm,
     borderWidth: size.border,
-    borderColor: color.onInkMuted,
+    borderColor: color.onBandMuted,
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

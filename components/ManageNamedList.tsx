@@ -1,14 +1,9 @@
 import { type ReactNode, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 import { ApiError } from "../apis/client";
-import { color, fontFamily, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 import FormInput from "./FormInput";
 
 export type NamedListItem = {
@@ -61,6 +56,8 @@ export default function ManageNamedList<T extends NamedListItem>({
   onDelete,
   renderItemExtra,
 }: ManageNamedListProps<T>) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [newName, setNewName] = useState("");
   const [renameTarget, setRenameTarget] = useState<NamedListItem | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -128,6 +125,7 @@ export default function ManageNamedList<T extends NamedListItem>({
           placeholder={labels.addPlaceholder}
         />
         <Pressable
+          accessibilityRole="button"
           style={[styles.primaryButton, submitting && styles.buttonDisabled]}
           onPress={handleCreate}
           disabled={submitting || !newName.trim()}
@@ -165,6 +163,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                   </View>
                   <View style={styles.rowActions}>
                     <Pressable
+                      accessibilityRole="button"
                       style={styles.smallButton}
                       onPress={handleRename}
                       disabled={submitting || !renameValue.trim()}
@@ -174,6 +173,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                       </Text>
                     </Pressable>
                     <Pressable
+                      accessibilityRole="button"
                       style={styles.ghostButton}
                       onPress={() => {
                         setRenameTarget(null);
@@ -199,6 +199,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                 </View>
                 <View style={styles.rowActions}>
                   <Pressable
+                    accessibilityRole="button"
                     style={styles.ghostButton}
                     onPress={() => {
                       setRenameTarget(item);
@@ -210,6 +211,7 @@ export default function ManageNamedList<T extends NamedListItem>({
                     </Text>
                   </Pressable>
                   <Pressable
+                    accessibilityRole="button"
                     style={styles.ghostButton}
                     onPress={() => handleDelete(item.id)}
                   >
@@ -227,98 +229,91 @@ export default function ManageNamedList<T extends NamedListItem>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
   },
   card: {
     backgroundColor: color.ground,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 18,
-    marginBottom: 16,
+    padding: space.lg,
+    marginBottom: space.lg,
   },
   primaryButton: {
     backgroundColor: color.accent,
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
     alignItems: "center",
-    marginTop: 12,
+    marginTop: space.md,
   },
   primaryButtonText: {
+    ...text.button,
     color: color.onAccent,
-    fontSize: 15,
-    fontFamily: fontFamily.bold,
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   loader: {
-    paddingVertical: 12,
+    paddingVertical: space.md,
   },
   emptyText: {
+    ...text.caption,
     color: color.inkMuted,
-    fontSize: 14,
     textAlign: "center",
-    paddingVertical: 8,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.sm,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingVertical: space.sm,
+    borderBottomWidth: size.hairline,
     borderBottomColor: color.ground,
-    gap: 8,
+    gap: space.sm,
   },
   rowBody: {
     flex: 1,
   },
   itemName: {
-    fontSize: 15,
-    fontFamily: fontFamily.semibold,
+    ...text.bodyStrong,
     color: color.ink,
   },
   rowActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
   },
   smallButton: {
-    backgroundColor: color.ink,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: color.fill,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
   smallButtonText: {
-    color: color.onAccent,
-    fontSize: 13,
-    fontFamily: fontFamily.bold,
+    ...text.label,
+    color: color.onFill,
   },
   ghostButton: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     borderWidth: size.border,
     borderColor: color.controlBorder,
     backgroundColor: color.ground,
   },
   ghostButtonText: {
+    ...text.label,
     color: color.ink,
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
   },
   deleteButtonText: {
+    ...text.label,
     color: color.danger,
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
   },
   errorText: {
+    ...text.caption,
     color: color.danger,
-    fontSize: 13,
-    marginBottom: 12,
-    fontFamily: fontFamily.regular,
+    marginBottom: space.md,
   },
-});
+}));

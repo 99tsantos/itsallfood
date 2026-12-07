@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import {
   Animated,
@@ -7,18 +7,18 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
 
 import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 export type EntrySheetAction = {
   key: string;
   label: string;
-  icon: ComponentProps<typeof MaterialIcons>["name"];
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
   onPress: () => void;
   destructive?: boolean;
 };
@@ -50,6 +50,8 @@ export default function EntrySheet({
   children,
   contentKey,
 }: EntrySheetProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const slideIn = useSheetSlideIn(visible, contentKey);
 
   return (
@@ -86,7 +88,11 @@ export default function EntrySheet({
                 accessibilityLabel={closeLabel}
                 style={styles.closeButton}
               >
-                <MaterialIcons name="close" size={22} color={color.ink} />
+                <MaterialCommunityIcons
+                  name="close"
+                  size={22}
+                  color={color.ink}
+                />
               </Pressable>
             </View>
 
@@ -106,7 +112,7 @@ export default function EntrySheet({
                       pressed && styles.actionPressed,
                     ]}
                   >
-                    <MaterialIcons
+                    <MaterialCommunityIcons
                       name={action.icon}
                       size={size.icon}
                       color={action.destructive ? color.danger : color.ink}
@@ -130,7 +136,7 @@ export default function EntrySheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     justifyContent: "flex-end",
@@ -147,7 +153,7 @@ const styles = StyleSheet.create({
     maxHeight: "85%",
   },
   sheet: {
-    backgroundColor: color.ground,
+    backgroundColor: color.raised,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     paddingHorizontal: space.lg,
@@ -199,4 +205,4 @@ const styles = StyleSheet.create({
   actionTextDestructive: {
     color: color.danger,
   },
-});
+}));

@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   type ScrollViewInstance,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -18,7 +17,8 @@ import {
 } from "../apis/auth";
 import FormInput from "../components/FormInput";
 import type { TranslationDictionary } from "../i18n";
-import { color, fontFamily, text } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -29,6 +29,7 @@ type SignInScreenProps = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignInScreen({ t }: SignInScreenProps) {
+  const styles = useStyles();
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -176,7 +177,7 @@ export default function SignInScreen({ t }: SignInScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -184,59 +185,55 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 32,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.xxl,
   },
   title: {
     ...text.title,
     color: color.ink,
   },
   subtitle: {
-    fontSize: 15,
+    ...text.body,
     color: color.inkMuted,
-    marginTop: 8,
-    marginBottom: 24,
-    fontFamily: fontFamily.regular,
+    marginTop: space.sm,
+    marginBottom: space.xl,
   },
   card: {
     backgroundColor: color.ground,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: size.hairline,
     borderColor: color.line,
-    padding: 20,
+    padding: space.lg,
   },
   fieldSpacing: {
-    marginTop: 16,
+    marginTop: space.lg,
   },
   errorText: {
+    ...text.caption,
     color: color.danger,
-    fontSize: 13,
-    marginTop: 14,
-    fontFamily: fontFamily.regular,
+    marginTop: space.md,
   },
   submitButton: {
     backgroundColor: color.accent,
-    borderRadius: 10,
-    paddingVertical: 14,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
     alignItems: "center",
-    marginTop: 18,
+    marginTop: space.lg,
   },
   submitDisabled: {
     opacity: 0.6,
   },
   submitLabel: {
+    ...text.button,
     color: color.onAccent,
-    fontSize: 16,
-    fontFamily: fontFamily.bold,
   },
   switchButton: {
     alignSelf: "center",
-    marginTop: 16,
-    paddingVertical: 4,
+    marginTop: space.lg,
+    paddingVertical: space.xs,
   },
   switchLabel: {
+    ...text.label,
     color: color.ink,
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
   },
-});
+}));
