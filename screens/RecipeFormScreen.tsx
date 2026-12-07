@@ -35,7 +35,7 @@ import type { TranslationDictionary } from "../i18n";
 import { normalizeIngredientPayload } from "../lib/ingredientForm";
 import { goBackOr } from "../lib/navigation";
 import { normalizeName } from "../lib/normalizeName";
-import { showApiError } from "../lib/toast";
+import { showApiError, showError } from "../lib/toast";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
 
@@ -273,10 +273,32 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
 
   const handleSubmit = async () => {
     if (!title.trim()) return;
-    if (steps.some((s) => !s.text.trim())) return;
-    if (recipeIngredients.some((row) => !row.ingredientId)) return;
+
+    // Untouched rows (the form starts with one blank ingredient and one
+    // blank step) are dropped, not treated as errors: a steps-only recipe
+    // used to fail silently on the blank ingredient row.
+    const filledSteps = steps
+      .map((step) => step.text.trim())
+      .filter((text) => text.length > 0);
+    const filledIngredients = recipeIngredients.filter(
+      (row) =>
+        row.ingredientId !== null ||
+        row.name.trim() !== "" ||
+        row.quantity.trim() !== "" ||
+        row.note.trim() !== "" ||
+        row.unit !== null,
+    );
+
+    if (filledSteps.length === 0) {
+      showError(t.recipes.errorStepsRequired);
+      return;
+    }
+    if (filledIngredients.some((row) => !row.ingredientId)) {
+      showError(t.recipes.errorIngredientUnlinked);
+      return;
+    }
     if (
-      recipeIngredients.some((row) => {
+      filledIngredients.some((row) => {
         const trimmed = row.quantity.trim();
         if (!trimmed) {
           return row.unit !== null;
@@ -284,21 +306,34 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         const quantity = Number(trimmed.replace(",", "."));
         return !Number.isFinite(quantity) || quantity <= 0;
       })
-    )
+    ) {
+      showError(t.recipes.errorIngredientQuantity);
       return;
+    }
+    if (
+      [prepTimeMin, cookTimeMin, servings].some(
+        (value) => value.trim() !== "" && !/^\d+$/.test(value.trim()),
+      ) ||
+      servings.trim() === "0"
+    ) {
+      showError(t.recipes.errorWholeNumbers);
+      return;
+    }
 
     setSaving(true);
     try {
+      // Empty optional fields go out as null, not undefined: the PATCH reads
+      // undefined as "keep", so an edit could never clear them.
       const payload = {
         title: title.trim(),
-        description: description.trim() || undefined,
-        imageUrl: imageUrl.trim() || undefined,
-        prepTimeMin: prepTimeMin ? parseInt(prepTimeMin, 10) : undefined,
-        cookTimeMin: cookTimeMin ? parseInt(cookTimeMin, 10) : undefined,
+        description: description.trim() || null,
+        imageUrl: imageUrl.trim() || null,
+        prepTimeMin: prepTimeMin ? parseInt(prepTimeMin, 10) : null,
+        cookTimeMin: cookTimeMin ? parseInt(cookTimeMin, 10) : null,
         servings: parseInt(servings, 10) || 2,
-        categoryId: categoryId || undefined,
-        steps: steps.map((s) => ({ text: s.text.trim() })),
-        ingredients: recipeIngredients.map((row) => {
+        categoryId: categoryId || null,
+        steps: filledSteps.map((text) => ({ text })),
+        ingredients: filledIngredients.map((row) => {
           const trimmed = row.quantity.trim();
           return {
             ingredientId: row.ingredientId as string,
@@ -320,6 +355,12 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSelectCategory = (id: string | null) => {
+    setCategoryId(id ?? undefined);
+    setNewCategoryName("");
+    setShowCategoryModal(false);
   };
 
   const handleCreateCategory = async () => {
@@ -427,7 +468,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
           {/* Times & Servings */}
           <View style={styles.row}>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.prepTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.prepTime}</Text>
               <TextInput
                 style={styles.input}
                 value={prepTimeMin}
@@ -438,7 +479,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
               />
             </View>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.cookTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.cookTime}</Text>
               <TextInput
                 style={styles.input}
                 value={cookTimeMin}
@@ -641,14 +682,47 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
         <View style={styles.modalOverlay}>
           <View style={styles.modal}>
             <Text style={styles.modalTitle}>{t.recipes.category}</Text>
+            {/* Pick an existing recipe category or none; create below. */}
+            <ScrollView
+              style={styles.categoryList}
+              keyboardShouldPersistTaps="handled"
+            >
+              {[{ id: null, name: t.common.uncategorized }, ...categories].map(
+                (option) => {
+                  const selected = (categoryId ?? null) === option.id;
+                  return (
+                    <Pressable
+                      key={option.id ?? "none"}
+                      onPress={() => handleSelectCategory(option.id)}
+                      style={[
+                        styles.categoryOption,
+                        selected && styles.categoryOptionSelected,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                    >
+                      <Text style={styles.categoryInputText}>
+                        {option.name}
+                      </Text>
+                      {selected ? (
+                        <MaterialIcons
+                          name="check"
+                          size={20}
+                          color={color.ink}
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                },
+              )}
+            </ScrollView>
             <TextInput
               style={styles.input}
               value={newCategoryName}
               onChangeText={setNewCategoryName}
-              placeholder="New category name..."
+              placeholder={t.recipes.newCategoryPlaceholder}
               placeholderTextColor={color.inkPlaceholder}
               autoCapitalize="words"
-              autoFocus
             />
             <View style={styles.modalButtons}>
               <Pressable
@@ -774,6 +848,20 @@ const useStyles = makeStyles((color) => ({
   categoryInputPlaceholder: {
     ...text.body,
     color: color.inkMuted,
+  },
+  categoryList: {
+    maxHeight: 240,
+  },
+  categoryOption: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  categoryOptionSelected: {
+    backgroundColor: color.tint,
   },
   stepsSection: {
     gap: space.md,

@@ -249,7 +249,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
       markers.set(ingredient.id, {
         meta: parts.length > 0 ? parts.join(" · ") : null,
         price: lastPrice
-          ? formatMoney(lastPrice.priceMinor, lastPrice.currency)
+          ? formatMoney(lastPrice.priceMinor, lastPrice.currency, t.locale)
           : null,
       });
     }

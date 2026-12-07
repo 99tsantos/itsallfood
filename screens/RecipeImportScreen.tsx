@@ -423,7 +423,7 @@ export default function RecipeImportScreen({ t }: Props) {
 
           <View style={styles.row}>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.prepTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.prepTime}</Text>
               <TextInput
                 style={styles.input}
                 value={prepTimeMin}
@@ -432,7 +432,7 @@ export default function RecipeImportScreen({ t }: Props) {
               />
             </View>
             <View style={styles.halfInput}>
-              <Text style={styles.label}>{t.recipes.cookTime} (min)</Text>
+              <Text style={styles.label}>{t.recipes.cookTime}</Text>
               <TextInput
                 style={styles.input}
                 value={cookTimeMin}

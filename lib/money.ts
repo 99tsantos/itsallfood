@@ -39,8 +39,14 @@ export const minorFromMajor = (major: number, currency: string): number =>
 export const majorFromMinor = (minor: number, currency: string): number =>
   minor / 10 ** currencyExponent(currency);
 
-export const formatMoney = (minor: number, currency: string): string =>
-  new Intl.NumberFormat(undefined, {
+// `locale` is the app language's (t.locale), not the device's, so "2,49 €"
+// vs "€2.49" follows the language picked in Settings, like dates do.
+export const formatMoney = (
+  minor: number,
+  currency: string,
+  locale: string,
+): string =>
+  new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
   }).format(majorFromMinor(minor, currency));

@@ -85,14 +85,14 @@ export const getRecipeById = async (id: string): Promise<Recipe> =>
 
 export const createRecipe = async (payload: {
   title: string;
-  description?: string;
-  imageUrl?: string;
+  description?: string | null;
+  imageUrl?: string | null;
   // Import provenance, written by the import confirm flow only.
   sourceUrl?: string;
-  prepTimeMin?: number;
-  cookTimeMin?: number;
+  prepTimeMin?: number | null;
+  cookTimeMin?: number | null;
   servings?: number;
-  categoryId?: string;
+  categoryId?: string | null;
   steps: { text: string }[];
   ingredients?: RecipeIngredientInput[];
 }): Promise<Recipe> =>
@@ -103,12 +103,13 @@ export const createRecipe = async (payload: {
 
 export const updateRecipe = async (
   id: string,
+  // Optional fields: `undefined` keeps the stored value, `null` clears it.
   payload: {
     title?: string;
-    description?: string;
-    imageUrl?: string;
-    prepTimeMin?: number;
-    cookTimeMin?: number;
+    description?: string | null;
+    imageUrl?: string | null;
+    prepTimeMin?: number | null;
+    cookTimeMin?: number | null;
     servings?: number;
     categoryId?: string | null;
     steps?: { id?: string; text: string }[];
