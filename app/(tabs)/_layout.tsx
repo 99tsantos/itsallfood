@@ -1,8 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs, usePathname, useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { color, size } from "../../theme/tokens";
+import { makeStyles, useTheme } from "../../theme/ThemeProvider";
+import { size } from "../../theme/tokens";
 import { useAppLanguage } from "../_layout";
 
 export { useAppLanguage } from "../_layout";
@@ -17,6 +18,8 @@ const tabItems = [
 ] as const;
 
 export default function TabLayout() {
+  const styles = useStyles();
+  const { color } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useAppLanguage();
@@ -90,7 +93,7 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -114,4 +117,4 @@ const styles = StyleSheet.create({
   navItemActive: {
     backgroundColor: color.fill,
   },
-});
+}));

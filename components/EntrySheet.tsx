@@ -7,13 +7,13 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
 
 import { useSheetSlideIn } from "../hooks/useSheetSlideIn";
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 export type EntrySheetAction = {
   key: string;
@@ -50,6 +50,8 @@ export default function EntrySheet({
   children,
   contentKey,
 }: EntrySheetProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const slideIn = useSheetSlideIn(visible, contentKey);
 
   return (
@@ -130,7 +132,7 @@ export default function EntrySheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     justifyContent: "flex-end",
@@ -147,7 +149,7 @@ const styles = StyleSheet.create({
     maxHeight: "85%",
   },
   sheet: {
-    backgroundColor: color.ground,
+    backgroundColor: color.raised,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     paddingHorizontal: space.lg,
@@ -199,4 +201,4 @@ const styles = StyleSheet.create({
   actionTextDestructive: {
     color: color.danger,
   },
-});
+}));

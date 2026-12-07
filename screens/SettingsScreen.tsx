@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { type ComponentProps, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
@@ -10,7 +10,13 @@ import ScreenHeader from "../components/ScreenHeader";
 import type { LanguageCode, TranslationDictionary } from "../i18n";
 import type { CurrencyCode } from "../lib/money";
 import { showApiError } from "../lib/toast";
-import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
+import {
+  appearanceSettingVisible,
+  makeStyles,
+  type ThemePreference,
+  useTheme,
+} from "../theme/ThemeProvider";
+import { fontFamily, radius, size, space, text } from "../theme/tokens";
 
 type SettingsScreenProps = {
   language: LanguageCode;
@@ -41,6 +47,8 @@ export default function SettingsScreen({
   onSignOut,
   t,
 }: SettingsScreenProps) {
+  const styles = useStyles();
+  const { preference, setPreference } = useTheme();
   const [signingOut, setSigningOut] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
@@ -74,6 +82,12 @@ export default function SettingsScreen({
   ];
 
   const currencyOptions: CurrencyCode[] = ["EUR", "USD"];
+
+  const appearanceOptions: Array<{ value: ThemePreference; label: string }> = [
+    { value: "system", label: t.settings.appearanceSystem },
+    { value: "light", label: t.settings.appearanceLight },
+    { value: "dark", label: t.settings.appearanceDark },
+  ];
 
   return (
     <View style={styles.container}>
@@ -147,6 +161,34 @@ export default function SettingsScreen({
             {t.settings.currencyAppliesToNewPricesOnly}
           </Text>
         </View>
+
+        {appearanceSettingVisible ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t.settings.appearanceLabel}</Text>
+
+            {appearanceOptions.map((option) => {
+              const isSelected = preference === option.value;
+
+              return (
+                <Pressable
+                  key={option.value}
+                  style={styles.optionRow}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSelected }}
+                  onPress={() => setPreference(option.value)}
+                >
+                  <View
+                    style={[styles.radio, isSelected && styles.radioSelected]}
+                  >
+                    {isSelected ? <View style={styles.radioInner} /> : null}
+                  </View>
+
+                  <Text style={styles.optionText}>{option.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
 
         {onManageCategories || onManageSupermarkets ? (
           <View style={styles.card}>
@@ -227,6 +269,8 @@ function SettingsRow({
   disabled,
   danger,
 }: SettingsRowProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const tone = danger ? color.danger : color.ink;
 
   return (
@@ -250,7 +294,7 @@ function SettingsRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -355,4 +399,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontFamily: fontFamily.regular,
   },
-});
+}));

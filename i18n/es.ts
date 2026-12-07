@@ -37,6 +37,10 @@ export const es: Dictionary = {
     title: "Configuración",
     languageLabel: "Idioma",
     currencyLabel: "Moneda",
+    appearanceLabel: "Apariencia",
+    appearanceSystem: "Igual que el sistema",
+    appearanceLight: "Claro",
+    appearanceDark: "Oscuro",
     currencyAppliesToNewPricesOnly:
       "Solo se aplica a precios nuevos — los precios guardados mantienen la moneda con la que se registraron.",
     pt: "PT",

@@ -35,6 +35,10 @@ export const en = {
     title: "Settings",
     languageLabel: "Language",
     currencyLabel: "Currency",
+    appearanceLabel: "Appearance",
+    appearanceSystem: "Same as system",
+    appearanceLight: "Light",
+    appearanceDark: "Dark",
     currencyAppliesToNewPricesOnly:
       "Applies to new prices only — logged prices keep the currency they were captured in.",
     pt: "PT",

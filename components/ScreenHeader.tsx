@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 type ScreenHeaderProps = {
   title: string;
@@ -20,6 +21,7 @@ export default function ScreenHeader({
   trailing,
   children,
 }: ScreenHeaderProps) {
+  const styles = useStyles();
   return (
     <View style={styles.band}>
       <View style={styles.titleRow}>
@@ -42,6 +44,7 @@ type HeaderChipProps = {
 
 /** A chip that sits on the herb band. */
 export function HeaderChip({ label, onPress, selected }: HeaderChipProps) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -67,6 +70,7 @@ export function HeaderIconButton({
   onPress: () => void;
   label: string;
 }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -79,7 +83,7 @@ export function HeaderIconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   band: {
     backgroundColor: color.band,
     paddingHorizontal: space.lg,
@@ -125,4 +129,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

@@ -1,6 +1,7 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, Text, View } from "react-native";
 
-import { color, fontFamily, size } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { fontFamily, size } from "../theme/tokens";
 
 type ConfirmDialogProps = {
   visible: boolean;
@@ -23,6 +24,7 @@ export default function ConfirmDialog({
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
+  const styles = useStyles();
   return (
     <Modal
       visible={visible}
@@ -50,7 +52,7 @@ export default function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     alignItems: "center",
@@ -67,7 +69,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    backgroundColor: color.ground,
+    backgroundColor: color.raised,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: color.line,
@@ -108,4 +110,4 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     color: color.onAccent,
   },
-});
+}));

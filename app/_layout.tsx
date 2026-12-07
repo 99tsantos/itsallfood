@@ -11,7 +11,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
@@ -33,7 +33,7 @@ import {
   type TranslationDictionary,
 } from "../i18n";
 import { queryClient } from "../lib/queryClient";
-import { color } from "../theme/tokens";
+import { makeStyles, ThemeProvider, useTheme } from "../theme/ThemeProvider";
 import { installWebFocusStyle } from "../theme/webFocus";
 
 installWebFocusStyle();
@@ -61,6 +61,16 @@ export function useAppLanguage() {
 }
 
 export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootContent />
+    </ThemeProvider>
+  );
+}
+
+function RootContent() {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
@@ -175,7 +185,7 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   topInset: {
     flex: 1,
     backgroundColor: color.band,
@@ -190,4 +200,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: color.ground,
   },
-});
+}));

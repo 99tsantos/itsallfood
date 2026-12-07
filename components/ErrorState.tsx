@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { color, fontFamily } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { fontFamily } from "../theme/tokens";
 
 type ErrorStateProps = {
   message: string;
@@ -17,6 +18,7 @@ export default function ErrorState({
   retryLabel,
   onRetry,
 }: ErrorStateProps) {
+  const styles = useStyles();
   return (
     <View style={styles.errorBox}>
       <Text style={styles.errorText}>{message}</Text>
@@ -27,7 +29,7 @@ export default function ErrorState({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   errorBox: {
     backgroundColor: color.ground,
     borderRadius: 10,
@@ -57,4 +59,4 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     color: color.onFill,
   },
-});
+}));
