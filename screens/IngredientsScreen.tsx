@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Pressable,
   SectionList,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -47,7 +46,8 @@ import {
 } from "../lib/productGroups";
 import { showApiError, showError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, radius, size, space, text } from "../theme/tokens";
 
 type IngredientSheetMode = "create" | "edit" | "details";
 
@@ -75,6 +75,8 @@ const sortLabel = (t: TranslationDictionary, sort: ProductSort) =>
   })[sort];
 
 export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const {
     data: ingredients = [],
@@ -430,7 +432,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -529,4 +531,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: space.xl,
   },
-});
+}));

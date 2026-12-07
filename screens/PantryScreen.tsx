@@ -1,7 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import type { Ingredient } from "../apis/ingredients";
 import type { PantryEntry } from "../apis/pantry";
@@ -38,9 +38,12 @@ import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import type { TranslationDictionary } from "../i18n";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 export default function PantryScreen({ t }: { t: TranslationDictionary }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const queryClient = useQueryClient();
   const {
     data: ingredients = [],
@@ -460,7 +463,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -502,4 +505,4 @@ const styles = StyleSheet.create({
     ...text.label,
     color: color.ink,
   },
-});
+}));

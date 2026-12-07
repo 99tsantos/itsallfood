@@ -1,7 +1,7 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { ApiError } from "../apis/client";
 import type { Ingredient } from "../apis/ingredients";
@@ -46,13 +46,16 @@ import type { TranslationDictionary } from "../i18n";
 import { formatMoney } from "../lib/money";
 import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, fontFamily, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, radius, size, space, text } from "../theme/tokens";
 
 export default function ShoppingListScreen({
   t,
 }: {
   t: TranslationDictionary;
 }) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const queryClient = useQueryClient();
   const { data: ingredients = [], isLoading: ingredientsLoading } =
     useIngredientsQuery();
@@ -641,7 +644,7 @@ export default function ShoppingListScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -741,4 +744,4 @@ const styles = StyleSheet.create({
     color: color.ink,
     textDecorationLine: "underline",
   },
-});
+}));

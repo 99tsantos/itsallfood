@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
-import { color, space, text } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { space, text } from "../theme/tokens";
 
 type InventoryEntryRowProps = {
   name: string;
@@ -30,6 +31,7 @@ export default function InventoryEntryRow({
   trailing,
   checked = false,
 }: InventoryEntryRowProps) {
+  const styles = useStyles();
   const metaText = meta || metaFallback;
   return (
     <View style={styles.row}>
@@ -48,7 +50,7 @@ export default function InventoryEntryRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -78,4 +80,4 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     gap: space.xs,
   },
-});
+}));

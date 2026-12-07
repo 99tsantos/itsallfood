@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import type { TranslationDictionary } from "../i18n";
-import { color, fontFamily, radius, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, radius, size } from "../theme/tokens";
 import UnitPicker from "./UnitPicker";
 
 export type EntryAmount = {
@@ -26,6 +27,8 @@ export default function EntryAmountEditor({
   onSave,
   onCancel,
 }: EntryAmountEditorProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [tracked, setTracked] = useState(initial.quantity != null);
   const [quantityText, setQuantityText] = useState(
     initial.quantity != null ? String(initial.quantity) : "",
@@ -122,7 +125,7 @@ export default function EntryAmountEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     backgroundColor: color.ground,
     borderWidth: 1,
@@ -199,4 +202,4 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     color: color.onFill,
   },
-});
+}));

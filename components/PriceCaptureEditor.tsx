@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import type { PriceCurrency } from "../apis/ingredients";
 import type { TranslationDictionary } from "../i18n";
 import { currencyExponent, majorFromMinor } from "../lib/money";
 import { parsePriceInput } from "../lib/parsePrice";
-import { color, fontFamily, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, size } from "../theme/tokens";
 import SupermarketCombobox from "./SupermarketCombobox";
 import UnitPicker from "./UnitPicker";
 
@@ -68,6 +69,8 @@ export default function PriceCaptureEditor({
   onSave,
   onCancel,
 }: PriceCaptureEditorProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [priceText, setPriceText] = useState(
     initial?.priceMinor != null
       ? formatPriceInput(initial.priceMinor, currency, t.locale)
@@ -198,7 +201,7 @@ export default function PriceCaptureEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     backgroundColor: color.ground,
     borderWidth: 1,
@@ -263,4 +266,4 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     color: color.onFill,
   },
-});
+}));

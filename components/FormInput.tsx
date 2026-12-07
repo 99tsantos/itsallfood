@@ -1,12 +1,7 @@
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputProps,
-  View,
-} from "react-native";
+import { Text, TextInput, type TextInputProps, View } from "react-native";
 
-import { color, fontFamily, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, size } from "../theme/tokens";
 
 type FormInputProps = {
   label?: string;
@@ -39,6 +34,8 @@ export default function FormInput({
   helperMessage,
   onBlur,
 }: FormInputProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   return (
     <View>
       {label ? <Text style={styles.label}>{label}</Text> : null}
@@ -66,7 +63,7 @@ export default function FormInput({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   label: {
     fontSize: 14,
     fontFamily: fontFamily.semibold,
@@ -99,4 +96,4 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontFamily: fontFamily.regular,
   },
-});
+}));

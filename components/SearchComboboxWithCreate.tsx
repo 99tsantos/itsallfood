@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
   Pressable,
   type StyleProp,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -10,7 +9,8 @@ import {
 } from "react-native";
 
 import { normalizeName } from "../lib/normalizeName";
-import { color, fontFamily, radius, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, radius, size } from "../theme/tokens";
 
 export type ComboboxItem = {
   id: string;
@@ -48,6 +48,8 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
   excludeIds = [],
   style,
 }: SearchComboboxWithCreateProps<T>) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [creating, setCreating] = useState(false);
 
   const excludedIds = useMemo(() => new Set(excludeIds), [excludeIds]);
@@ -184,7 +186,7 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   // Bare input like IngredientTypeahead, so every picker reads the same.
   searchCard: {
     marginBottom: 20,
@@ -260,4 +262,4 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     fontFamily: fontFamily.regular,
   },
-});
+}));

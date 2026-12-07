@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { TranslationDictionary } from "../i18n";
 import { UNIT_LIST } from "../lib/units";
-import { color, fontFamily, radius, size } from "../theme/tokens";
+import { makeStyles } from "../theme/ThemeProvider";
+import { fontFamily, radius, size } from "../theme/tokens";
 
 type UnitPickerProps = {
   value: string | null;
@@ -10,6 +11,7 @@ type UnitPickerProps = {
 };
 
 export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <Pressable
@@ -43,7 +45,7 @@ export default function UnitPicker({ value, onSelect, t }: UnitPickerProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -69,4 +71,4 @@ const styles = StyleSheet.create({
   chipTextSelected: {
     color: color.onFill,
   },
-});
+}));

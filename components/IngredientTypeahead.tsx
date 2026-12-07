@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import {
   Pressable,
   type StyleProp,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -13,7 +12,8 @@ import type { Ingredient } from "../apis/ingredients";
 import type { IngredientStatus } from "../apis/types";
 import type { TranslationDictionary } from "../i18n";
 import { normalizeName } from "../lib/normalizeName";
-import { color, fontFamily, radius, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, radius, size } from "../theme/tokens";
 
 type IngredientStatusMap = Record<string, IngredientStatus>;
 
@@ -52,6 +52,8 @@ export default function IngredientTypeahead({
   context = "pantry",
   style,
 }: IngredientTypeaheadProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [creatingName, setCreatingName] = useState<string | null>(null);
   const lastCreatedNameRef = useRef<string | null>(null);
 
@@ -213,7 +215,7 @@ export default function IngredientTypeahead({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   searchCard: {
     marginBottom: 20,
   },
@@ -289,4 +291,4 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     fontFamily: fontFamily.regular,
   },
-});
+}));

@@ -1,11 +1,12 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import type { RecipeIngredient } from "../apis/recipes";
 import type { TranslationDictionary } from "../i18n";
 import { formatEntryQuantity } from "../lib/units";
-import { color, radius, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 import EntryAmountEditor, { type EntryAmount } from "./EntryAmountEditor";
 import EntrySheet from "./EntrySheet";
 
@@ -74,6 +75,8 @@ export default function MissingIngredientsSheet({
   onConfirm,
   onOpenRecipe,
 }: MissingIngredientsSheetProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [choices, setChoices] = useState<Record<string, RowChoice>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -316,7 +319,7 @@ export default function MissingIngredientsSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -409,4 +412,4 @@ const styles = StyleSheet.create({
     ...text.button,
     color: color.ink,
   },
-});
+}));

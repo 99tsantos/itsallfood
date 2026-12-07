@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import type { TranslationDictionary } from "../i18n";
-import { color, fontFamily, radius, size } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { fontFamily, radius, size } from "../theme/tokens";
 import UnitPicker from "./UnitPicker";
 
 export type StapleSettings = {
@@ -26,6 +27,8 @@ export default function StapleEditor({
   onSave,
   onCancel,
 }: StapleEditorProps) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const [isStaple, setIsStaple] = useState(initial.isStaple);
   const [floorText, setFloorText] = useState(
     initial.stapleFloorQty != null ? String(initial.stapleFloorQty) : "",
@@ -98,7 +101,7 @@ export default function StapleEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     backgroundColor: color.ground,
     borderWidth: 1,
@@ -176,4 +179,4 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.bold,
     color: color.onFill,
   },
-});
+}));
