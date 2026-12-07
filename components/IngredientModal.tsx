@@ -357,7 +357,7 @@ export default function IngredientModal({
                               onPress={() =>
                                 handleRemovePriceEntry(entry.supermarket)
                               }
-                              hitSlop={8}
+                              hitSlop={10}
                               style={styles.removePriceButton}
                             >
                               <Text style={styles.removePriceButtonText}>

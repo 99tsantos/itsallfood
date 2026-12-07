@@ -50,7 +50,7 @@ export function HeaderChip({ label, onPress, selected }: HeaderChipProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
-      hitSlop={6}
+      hitSlop={space.sm}
       style={[styles.chip, selected && styles.chipSelected]}
     >
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>

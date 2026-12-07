@@ -266,7 +266,12 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
                   <Pressable
                     onPress={() => setMissingModalOpen(true)}
                     accessibilityRole="button"
-                    hitSlop={6}
+                    hitSlop={{
+                      top: 13,
+                      bottom: 13,
+                      left: space.sm,
+                      right: space.sm,
+                    }}
                     style={styles.whatsMissingButton}
                   >
                     <Text style={styles.whatsMissingText}>

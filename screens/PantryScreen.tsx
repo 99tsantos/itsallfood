@@ -384,7 +384,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                         setSheet({ entryId: entry.id, mode: "amount" })
                       }
                       accessibilityRole="button"
-                      hitSlop={6}
+                      hitSlop={space.sm}
                       style={styles.untrackedChip}
                     >
                       <Text style={styles.untrackedChipText}>
@@ -506,8 +506,8 @@ const useStyles = makeStyles((color) => ({
     borderRadius: radius.sm,
   },
   stepperButton: {
-    width: 36,
-    height: 36,
+    width: size.touch,
+    height: size.touch,
     alignItems: "center",
     justifyContent: "center",
   },

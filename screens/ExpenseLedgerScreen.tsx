@@ -403,8 +403,8 @@ const useStyles = makeStyles((color) => ({
     marginBottom: space.md,
   },
   monthArrow: {
-    width: 36,
-    height: 36,
+    width: size.touch,
+    height: size.touch,
     borderRadius: radius.lg,
     backgroundColor: color.ground,
     borderWidth: size.border,

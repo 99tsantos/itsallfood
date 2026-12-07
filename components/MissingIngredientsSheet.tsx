@@ -212,7 +212,7 @@ export default function MissingIngredientsSheet({
                   }
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: choice.noAmount }}
-                  hitSlop={6}
+                  hitSlop={space.md}
                   style={styles.checkbox}
                 >
                   <MaterialCommunityIcons
@@ -283,7 +283,7 @@ export default function MissingIngredientsSheet({
                 onPress={() => setEditingId(ri.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`${t.common.editAmount}: ${name}`}
-                hitSlop={6}
+                hitSlop={space.sm}
                 style={styles.noAmountChip}
               >
                 <Text style={styles.tag}>{t.recipes.noAmount}</Text>
@@ -376,8 +376,8 @@ const useStyles = makeStyles((color) => ({
     borderRadius: radius.sm,
   },
   stepperButton: {
-    width: 36,
-    height: 36,
+    width: size.touch,
+    height: size.touch,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -507,7 +507,7 @@ export default function ShoppingListScreen({
                       }
                       accessibilityRole="button"
                       accessibilityLabel={`${t.common.editAmount}: ${quantityTextFor(entry)}`}
-                      hitSlop={6}
+                      hitSlop={space.sm}
                       style={styles.quantityChip}
                     >
                       <Text style={styles.quantityChipText}>
@@ -521,7 +521,7 @@ export default function ShoppingListScreen({
                         }
                         accessibilityRole="button"
                         accessibilityLabel={`${t.shoppingList.logPrice}: ${formatMoney(candidate.lineTotalMinor, candidate.currency, t.locale)}`}
-                        hitSlop={6}
+                        hitSlop={space.md}
                       >
                         <Text style={styles.priceText}>
                           {formatMoney(
@@ -537,7 +537,7 @@ export default function ShoppingListScreen({
                           setSheet({ entryId: entry.id, mode: "price" })
                         }
                         accessibilityRole="button"
-                        hitSlop={6}
+                        hitSlop={space.md}
                         style={styles.addPriceButton}
                       >
                         <MaterialCommunityIcons
