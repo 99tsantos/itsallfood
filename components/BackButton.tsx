@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable } from "react-native";
 
@@ -30,8 +30,8 @@ export default function BackButton({
       onPress={() => goBackOr(router, fallbackHref)}
       style={[styles.button, onBand && styles.buttonOnBand]}
     >
-      <MaterialIcons
-        name="arrow-back"
+      <MaterialCommunityIcons
+        name="arrow-left"
         size={22}
         color={onBand ? color.onBand : color.ink}
       />

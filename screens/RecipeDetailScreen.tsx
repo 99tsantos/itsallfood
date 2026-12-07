@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -183,8 +183,8 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             />
           ) : (
             <View style={styles.heroPlaceholder}>
-              <MaterialIcons
-                name="menu-book"
+              <MaterialCommunityIcons
+                name="book-open-variant"
                 size={64}
                 color={color.inkMuted}
               />

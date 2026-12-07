@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -215,9 +215,11 @@ export default function MissingIngredientsSheet({
                   hitSlop={6}
                   style={styles.checkbox}
                 >
-                  <MaterialIcons
+                  <MaterialCommunityIcons
                     name={
-                      choice.noAmount ? "check-box" : "check-box-outline-blank"
+                      choice.noAmount
+                        ? "checkbox-marked"
+                        : "checkbox-blank-outline"
                     }
                     size={18}
                     color={color.ink}
@@ -245,8 +247,8 @@ export default function MissingIngredientsSheet({
                   accessibilityLabel={`− ${name}`}
                   style={styles.stepperButton}
                 >
-                  <MaterialIcons
-                    name="remove"
+                  <MaterialCommunityIcons
+                    name="minus"
                     size={18}
                     color={skipped ? color.inkPlaceholder : color.ink}
                   />
@@ -268,7 +270,11 @@ export default function MissingIngredientsSheet({
                   accessibilityLabel={`+ ${name}`}
                   style={styles.stepperButton}
                 >
-                  <MaterialIcons name="add" size={18} color={color.ink} />
+                  <MaterialCommunityIcons
+                    name="plus"
+                    size={18}
+                    color={color.ink}
+                  />
                 </Pressable>
               </View>
             ) : !hasAmount ? (

@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -491,7 +491,7 @@ export default function ShoppingListScreen({
                     ]}
                   >
                     {entry.checked ? (
-                      <MaterialIcons
+                      <MaterialCommunityIcons
                         name="check"
                         size={18}
                         color={color.onFill}
@@ -540,7 +540,11 @@ export default function ShoppingListScreen({
                         hitSlop={6}
                         style={styles.addPriceButton}
                       >
-                        <MaterialIcons name="add" size={16} color={color.ink} />
+                        <MaterialCommunityIcons
+                          name="plus"
+                          size={16}
+                          color={color.ink}
+                        />
                         <Text style={styles.addPriceText}>
                           {t.common.addPrice}
                         </Text>
@@ -565,7 +569,7 @@ export default function ShoppingListScreen({
             {
               key: "amount",
               label: t.common.editAmount,
-              icon: "edit",
+              icon: "pencil",
               onPress: () =>
                 setSheet({ entryId: sheetEntry.id, mode: "amount" }),
             },
@@ -574,7 +578,7 @@ export default function ShoppingListScreen({
                   {
                     key: "price",
                     label: t.shoppingList.logPrice,
-                    icon: "sell" as const,
+                    icon: "tag-outline" as const,
                     onPress: () =>
                       setSheet({ entryId: sheetEntry.id, mode: "price" }),
                   },

@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
@@ -570,7 +570,11 @@ export default function RecipeImportScreen({ t }: Props) {
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
               <Pressable onPress={handleAddStep} style={styles.addStepButton}>
-                <MaterialIcons name="add" size={20} color={color.ink} />
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={20}
+                  color={color.ink}
+                />
                 <Text style={styles.addStepButtonText}>
                   {t.recipes.addStep}
                 </Text>
@@ -596,7 +600,11 @@ export default function RecipeImportScreen({ t }: Props) {
                       onPress={() => handleRemoveStep(step.key)}
                       style={styles.removeStep}
                     >
-                      <MaterialIcons name="close" size={20} color={color.ink} />
+                      <MaterialCommunityIcons
+                        name="close"
+                        size={20}
+                        color={color.ink}
+                      />
                     </Pressable>
                   )}
                 </View>

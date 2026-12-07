@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { Category } from "../apis/types";
@@ -80,8 +80,8 @@ export default function ManageCategoriesScreen({
           pressed && styles.chipPressed,
         ]}
       >
-        <MaterialIcons
-          name={on ? "check" : "add"}
+        <MaterialCommunityIcons
+          name={on ? "check" : "plus"}
           size={size.icon}
           color={color.ink}
         />
@@ -105,8 +105,8 @@ export default function ManageCategoriesScreen({
             accessibilityRole="button"
             style={styles.hintRow}
           >
-            <MaterialIcons
-              name="help-outline"
+            <MaterialCommunityIcons
+              name="help-circle-outline"
               size={size.icon}
               color={color.inkMuted}
             />

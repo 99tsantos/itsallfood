@@ -1,4 +1,4 @@
-import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -197,7 +197,11 @@ export default function RecipesScreen({ t }: Props) {
           />
         ) : (
           <View style={styles.cardImagePlaceholder}>
-            <MaterialIcons name="menu-book" size={32} color={color.inkMuted} />
+            <MaterialCommunityIcons
+              name="book-open-variant"
+              size={32}
+              color={color.inkMuted}
+            />
           </View>
         )}
         {recipe.category && (
@@ -296,7 +300,11 @@ export default function RecipesScreen({ t }: Props) {
               label={t.recipes.importTitle}
               onPress={() => router.push("/recipes/import")}
             >
-              <MaterialIcons name="download" size={22} color={color.onBand} />
+              <MaterialCommunityIcons
+                name="download"
+                size={22}
+                color={color.onBand}
+              />
             </HeaderIconButton>
             <Pressable
               onPress={() => router.push("/recipes/new")}
@@ -304,7 +312,11 @@ export default function RecipesScreen({ t }: Props) {
               accessibilityLabel={t.recipes.createRecipe}
               style={styles.addButton}
             >
-              <MaterialIcons name="add" size={24} color={color.onAccent} />
+              <MaterialCommunityIcons
+                name="plus"
+                size={24}
+                color={color.onAccent}
+              />
             </Pressable>
           </>
         }
@@ -320,7 +332,11 @@ export default function RecipesScreen({ t }: Props) {
 
         {recipeCards.length === 0 ? (
           <View style={styles.emptyState}>
-            <MaterialIcons name="menu-book" size={48} color={color.inkMuted} />
+            <MaterialCommunityIcons
+              name="book-open-variant"
+              size={48}
+              color={color.inkMuted}
+            />
             <Text style={styles.emptyText}>{t.recipes.emptyState}</Text>
           </View>
         ) : (
@@ -353,8 +369,8 @@ export default function RecipesScreen({ t }: Props) {
                         />
                       ) : (
                         <View style={styles.recentImagePlaceholder}>
-                          <MaterialIcons
-                            name="menu-book"
+                          <MaterialCommunityIcons
+                            name="book-open-variant"
                             size={24}
                             color={color.inkMuted}
                           />

@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -414,7 +414,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                   accessibilityRole="button"
                   accessibilityLabel={t.ingredientHistory.deletePrice}
                 >
-                  <MaterialIcons
+                  <MaterialCommunityIcons
                     name="delete-outline"
                     size={size.icon}
                     color={color.inkMuted}

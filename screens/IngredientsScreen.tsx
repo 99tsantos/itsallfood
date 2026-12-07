@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -308,7 +308,7 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                   accessibilityLabel={t.products.sortTitle}
                   style={styles.sortButton}
                 >
-                  <MaterialIcons
+                  <MaterialCommunityIcons
                     name="sort"
                     size={size.icon}
                     color={color.ink}
@@ -322,8 +322,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                   accessibilityRole="button"
                   style={styles.createRow}
                 >
-                  <MaterialIcons
-                    name="add"
+                  <MaterialCommunityIcons
+                    name="plus"
                     size={size.icon}
                     color={color.ink}
                   />
@@ -358,10 +358,8 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
                 style={styles.countPill}
               />
               <View style={styles.spacer} />
-              <MaterialIcons
-                name={
-                  section.open ? "keyboard-arrow-up" : "keyboard-arrow-down"
-                }
+              <MaterialCommunityIcons
+                name={section.open ? "chevron-up" : "chevron-down"}
                 size={24}
                 color={color.ink}
               />

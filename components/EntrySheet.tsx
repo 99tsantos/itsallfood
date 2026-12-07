@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
 import {
   Animated,
@@ -18,7 +18,7 @@ import { radius, size, space, text } from "../theme/tokens";
 export type EntrySheetAction = {
   key: string;
   label: string;
-  icon: ComponentProps<typeof MaterialIcons>["name"];
+  icon: ComponentProps<typeof MaterialCommunityIcons>["name"];
   onPress: () => void;
   destructive?: boolean;
 };
@@ -88,7 +88,11 @@ export default function EntrySheet({
                 accessibilityLabel={closeLabel}
                 style={styles.closeButton}
               >
-                <MaterialIcons name="close" size={22} color={color.ink} />
+                <MaterialCommunityIcons
+                  name="close"
+                  size={22}
+                  color={color.ink}
+                />
               </Pressable>
             </View>
 
@@ -108,7 +112,7 @@ export default function EntrySheet({
                       pressed && styles.actionPressed,
                     ]}
                   >
-                    <MaterialIcons
+                    <MaterialCommunityIcons
                       name={action.icon}
                       size={size.icon}
                       color={action.destructive ? color.danger : color.ink}

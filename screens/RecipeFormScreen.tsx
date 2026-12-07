@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -414,7 +414,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 />
               ) : (
                 <View style={styles.imagePlaceholder}>
-                  <MaterialIcons
+                  <MaterialCommunityIcons
                     name="image"
                     size={32}
                     color={color.inkMuted}
@@ -517,7 +517,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 ? (categories.find((c) => c.id === categoryId)?.name ?? "")
                 : t.common.uncategorized}
             </Text>
-            <MaterialIcons
+            <MaterialCommunityIcons
               name="chevron-right"
               size={20}
               color={color.inkMuted}
@@ -532,7 +532,11 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 onPress={handleAddIngredientRow}
                 style={styles.addStepButton}
               >
-                <MaterialIcons name="add" size={20} color={color.ink} />
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={20}
+                  color={color.ink}
+                />
                 <Text style={styles.addStepButtonText}>
                   {t.recipes.addIngredient}
                 </Text>
@@ -592,7 +596,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                           onPress={() => handleRemoveIngredientRow(row.key)}
                           style={styles.removeStep}
                         >
-                          <MaterialIcons
+                          <MaterialCommunityIcons
                             name="close"
                             size={20}
                             color={color.ink}
@@ -620,7 +624,11 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.steps}</Text>
               <Pressable onPress={handleAddStep} style={styles.addStepButton}>
-                <MaterialIcons name="add" size={20} color={color.ink} />
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={20}
+                  color={color.ink}
+                />
                 <Text style={styles.addStepButtonText}>
                   {t.recipes.addStep}
                 </Text>
@@ -644,7 +652,11 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                       onPress={() => handleRemoveStep(index)}
                       style={styles.removeStep}
                     >
-                      <MaterialIcons name="close" size={20} color={color.ink} />
+                      <MaterialCommunityIcons
+                        name="close"
+                        size={20}
+                        color={color.ink}
+                      />
                     </Pressable>
                   )}
                 </View>
@@ -705,7 +717,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                         {option.name}
                       </Text>
                       {selected ? (
-                        <MaterialIcons
+                        <MaterialCommunityIcons
                           name="check"
                           size={20}
                           color={color.ink}

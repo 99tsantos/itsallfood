@@ -1,7 +1,7 @@
 // PRICE_HIDDEN: only used by the hidden price form state.
 // import { useState } from "react";
 
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   Animated,
   KeyboardAvoidingView,
@@ -256,7 +256,7 @@ export default function IngredientModal({
                       <Text style={styles.fullPageLinkText}>
                         {t.ingredientHistory.openFullPage}
                       </Text>
-                      <MaterialIcons
+                      <MaterialCommunityIcons
                         name="open-in-new"
                         size={16}
                         color={color.ink}
@@ -409,7 +409,11 @@ export default function IngredientModal({
                     onPress={onEdit}
                     accessibilityRole="button"
                   >
-                    <MaterialIcons name="edit" size={18} color={color.ink} />
+                    <MaterialCommunityIcons
+                      name="pencil"
+                      size={18}
+                      color={color.ink}
+                    />
                     <Text style={styles.secondaryButtonText}>
                       {t.common.edit}
                     </Text>

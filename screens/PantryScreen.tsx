@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -349,8 +349,8 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                         accessibilityLabel={`− ${name}`}
                         style={styles.stepperButton}
                       >
-                        <MaterialIcons
-                          name="remove"
+                        <MaterialCommunityIcons
+                          name="minus"
                           size={18}
                           color={color.ink}
                         />
@@ -371,7 +371,11 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                         accessibilityLabel={`+ ${name}`}
                         style={styles.stepperButton}
                       >
-                        <MaterialIcons name="add" size={18} color={color.ink} />
+                        <MaterialCommunityIcons
+                          name="plus"
+                          size={18}
+                          color={color.ink}
+                        />
                       </Pressable>
                     </View>
                   ) : (
@@ -409,7 +413,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
               {
                 key: "amount",
                 label: t.common.editAmount,
-                icon: "edit",
+                icon: "pencil",
                 onPress: () =>
                   setSheet({ entryId: sheetEntry.id, mode: "amount" }),
               },
@@ -418,7 +422,7 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
                     {
                       key: "staple",
                       label: t.pantry.stapleSettings,
-                      icon: "push-pin" as const,
+                      icon: "pin" as const,
                       onPress: () =>
                         setSheet({ entryId: sheetEntry.id, mode: "staple" }),
                     },

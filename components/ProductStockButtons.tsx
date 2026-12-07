@@ -1,4 +1,4 @@
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 
 import type { ProductStockActions } from "../hooks/useProductStockActions";
@@ -38,8 +38,8 @@ export default function ProductStockButtons({
           pressed && !listDisabled && styles.primaryPressed,
         ]}
       >
-        <MaterialIcons
-          name={actions.inList ? "check" : "add-shopping-cart"}
+        <MaterialCommunityIcons
+          name={actions.inList ? "check" : "cart-plus"}
           size={size.icon}
           color={actions.inList ? color.ink : color.onAccent}
         />
@@ -64,8 +64,8 @@ export default function ProductStockButtons({
           pressed && !pantryDisabled && styles.secondaryPressed,
         ]}
       >
-        <MaterialIcons
-          name={actions.inPantry ? "check" : "kitchen"}
+        <MaterialCommunityIcons
+          name={actions.inPantry ? "check" : "fridge-outline"}
           size={size.icon}
           color={color.ink}
         />
