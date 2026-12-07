@@ -1,7 +1,7 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { type ComponentProps, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-
+import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ESFlagIcon from "../components/icons/ESFlagIcon";
 import PTFlagIcon from "../components/icons/PTFlagIcon";
@@ -90,7 +90,12 @@ export default function SettingsScreen({
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.settings.title} />
+      <ScreenHeader
+        title={t.settings.title}
+        leading={
+          <BackButton fallbackHref="/products" label={t.common.back} onBand />
+        }
+      />
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <Text style={styles.label}>{t.settings.languageLabel}</Text>

@@ -1,21 +1,31 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Tabs, usePathname, useRouter } from "expo-router";
-import { Pressable, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import { makeStyles, useTheme } from "../../theme/ThemeProvider";
-import { size } from "../../theme/tokens";
+import { size, space, text } from "../../theme/tokens";
 import { useAppLanguage } from "../_layout";
 
 export { useAppLanguage } from "../_layout";
 
+// Five tabs, each with a visible label. Settings is reached from the gear
+// on the Products band. `shortKey` is the visible label when the full name
+// is too long for a fifth of the bar; screen readers get the full name.
 const tabItems = [
   { id: "products", icon: "basket-outline", labelKey: "products" },
-  { id: "shopping-list", icon: "cart-outline", labelKey: "shoppingList" },
-  { id: "pantry", icon: "silverware-fork-knife", labelKey: "pantry" },
-  { id: "recipes", icon: "notebook-edit-outline", labelKey: "recipes" },
-  { id: "expenses", icon: "cash", labelKey: "expenses" },
-  { id: "settings", icon: "cog-outline", labelKey: "settings" },
+  {
+    id: "shopping-list",
+    icon: "cart-outline",
+    labelKey: "shoppingList",
+    shortKey: "shoppingListShort",
+  },
+  { id: "pantry", icon: "fridge-outline", labelKey: "pantry" },
+  { id: "recipes", icon: "book-open-variant", labelKey: "recipes" },
+  { id: "expenses", icon: "wallet-outline", labelKey: "expenses" },
 ] as const;
+
+type TabId = (typeof tabItems)[number]["id"];
 
 export default function TabLayout() {
   const styles = useStyles();
@@ -24,8 +34,9 @@ export default function TabLayout() {
   const router = useRouter();
   const { t } = useAppLanguage();
 
-  const activeTab = pathname.startsWith("/settings")
-    ? "settings"
+  // Settings belongs to no tab, so nothing is highlighted there.
+  const activeTab: TabId | null = pathname.startsWith("/settings")
+    ? null
     : pathname.startsWith("/pantry")
       ? "pantry"
       : pathname.startsWith("/shopping-list")
@@ -35,6 +46,22 @@ export default function TabLayout() {
           : pathname.startsWith("/expenses")
             ? "expenses"
             : "products";
+
+  // The last screen seen in each tab, so switching back returns there
+  // (e.g. the recipe you had open). Tapping the active tab goes to its top.
+  const lastPathByTab = useRef<Partial<Record<TabId, string>>>({});
+  useEffect(() => {
+    if (activeTab) {
+      lastPathByTab.current[activeTab] = pathname;
+    }
+  }, [activeTab, pathname]);
+
+  const openTab = (id: TabId) => {
+    const target =
+      id === activeTab ? `/${id}` : (lastPathByTab.current[id] ?? `/${id}`);
+    // biome-ignore lint/suspicious/noExplicitAny: a remembered pathname is a valid route but not a typed Href.
+    router.navigate(target as any);
+  };
 
   return (
     <View style={styles.container}>
@@ -50,7 +77,7 @@ export default function TabLayout() {
           {/* expo-router 58 sends a focused hidden (`href: null`) or
               undeclared screen back to the first tab, so every route is
               declared plainly. The bar itself is hidden; the custom nav
-              below only links the six top-level tabs. */}
+              below only links the five top-level tabs. */}
           <Tabs.Screen name="products" />
           <Tabs.Screen name="products/[id]" />
           <Tabs.Screen name="shopping-list" />
@@ -78,13 +105,20 @@ export default function TabLayout() {
               accessibilityRole="button"
               accessibilityLabel={t.nav[tab.labelKey]}
               accessibilityState={{ selected: isActive }}
-              onPress={() => router.replace(`/${tab.id}`)}
+              onPress={() => openTab(tab.id)}
             >
               <MaterialCommunityIcons
                 name={tab.icon}
                 size={22}
                 color={isActive ? color.onFill : color.inkMuted}
               />
+              <Text
+                style={[styles.navLabel, isActive && styles.navLabelActive]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.3}
+              >
+                {"shortKey" in tab ? t.nav[tab.shortKey] : t.nav[tab.labelKey]}
+              </Text>
             </Pressable>
           );
         })}
@@ -102,7 +136,7 @@ const useStyles = makeStyles((color) => ({
     flex: 1,
   },
   bottomNav: {
-    height: 64,
+    minHeight: 64,
     backgroundColor: color.ground,
     borderTopWidth: size.hairline,
     borderTopColor: color.line,
@@ -113,8 +147,19 @@ const useStyles = makeStyles((color) => ({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+    gap: space.xs / 2,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.xs,
   },
   navItemActive: {
     backgroundColor: color.fill,
+  },
+  navLabel: {
+    ...text.caption,
+    color: color.inkMuted,
+  },
+  navLabelActive: {
+    ...text.label,
+    color: color.onFill,
   },
 }));

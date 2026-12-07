@@ -4,6 +4,7 @@ export const es: Dictionary = {
   nav: {
     products: "Productos",
     shoppingList: "Lista de compras",
+    shoppingListShort: "Lista",
     pantry: "Despensa",
     recipes: "Recetas",
     expenses: "Gastos",

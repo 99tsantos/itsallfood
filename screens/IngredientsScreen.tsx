@@ -18,7 +18,7 @@ import IngredientModal, {
 } from "../components/IngredientModal";
 import InventoryEntryRow from "../components/InventoryEntryRow";
 import type { PriceCaptureInput } from "../components/PriceCaptureEditor";
-import ScreenHeader from "../components/ScreenHeader";
+import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import TintPill from "../components/TintPill";
 import { useIngredientStatsQuery } from "../hooks/queries/useIngredientStats";
 import {
@@ -268,7 +268,21 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={t.screenTitles.products} />
+      <ScreenHeader
+        title={t.screenTitles.products}
+        trailing={
+          <HeaderIconButton
+            label={t.nav.settings}
+            onPress={() => router.push("/settings")}
+          >
+            <MaterialCommunityIcons
+              name="cog-outline"
+              size={22}
+              color={color.onBand}
+            />
+          </HeaderIconButton>
+        }
+      />
 
       {isError && !loading ? (
         <ErrorState

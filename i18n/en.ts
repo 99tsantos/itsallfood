@@ -2,6 +2,7 @@ export const en = {
   nav: {
     products: "Products",
     shoppingList: "Shopping list",
+    shoppingListShort: "List",
     pantry: "Pantry",
     recipes: "Recipes",
     expenses: "Expenses",
