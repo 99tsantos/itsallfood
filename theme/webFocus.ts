@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 
-import { color, size, type ThemeColors } from "./tokens";
+import { colors, size, type ThemeColors } from "./tokens";
+
+const color = colors.light;
 
 function isWeb() {
   return Platform.OS === "web" && typeof document !== "undefined";

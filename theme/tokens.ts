@@ -143,12 +143,6 @@ export const colors: Record<ColorScheme, ThemeColors> = {
 };
 
 /**
- * Light colours as a static object, for files not yet moved to `makeStyles`.
- * Goes away once every file reads colours from the theme.
- */
-export const color: ThemeColors = lightColor;
-
-/**
  * Schibsted Grotesk, loaded with expo-font from
  * @expo-google-fonts/schibsted-grotesk in app/_layout.tsx. React Native
  * needs one family name per weight; until the fonts load, the system font

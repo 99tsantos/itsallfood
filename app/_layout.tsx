@@ -13,7 +13,7 @@ import { StatusBar } from "expo-status-bar";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Toast from "react-native-toast-message";
+import Toast, { BaseToast, type ToastConfig } from "react-native-toast-message";
 
 import {
   getSession,
@@ -34,6 +34,7 @@ import {
 } from "../i18n";
 import { queryClient } from "../lib/queryClient";
 import { makeStyles, ThemeProvider, useTheme } from "../theme/ThemeProvider";
+import { size, space, text } from "../theme/tokens";
 import { installWebFocusStyle } from "../theme/webFocus";
 
 installWebFocusStyle();
@@ -142,6 +143,31 @@ function RootContent() {
     };
   }, []);
 
+  // Toasts follow the theme: a raised card with a herb (success) or beet
+  // (error) edge.
+  const toastConfig = useMemo<ToastConfig>(() => {
+    const toast =
+      (edge: object) =>
+      (params: { text1?: string; text2?: string; onPress: () => void }) => (
+        <BaseToast
+          text1={params.text1}
+          text2={params.text2}
+          onPress={params.onPress}
+          style={[styles.toast, edge]}
+          contentContainerStyle={styles.toastContent}
+          text1Style={styles.toastTitle}
+          text2Style={styles.toastBody}
+          text1NumberOfLines={2}
+          text2NumberOfLines={3}
+        />
+      );
+    return {
+      success: toast(styles.toastSuccess),
+      error: toast(styles.toastError),
+      info: toast(styles.toastSuccess),
+    };
+  }, [styles]);
+
   if (!sessionReady || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
@@ -179,7 +205,7 @@ function RootContent() {
             </Stack>
           </SafeAreaView>
         </SafeAreaView>
-        <Toast />
+        <Toast config={toastConfig} />
       </AppLanguageContext.Provider>
     </QueryClientProvider>
   );
@@ -193,6 +219,32 @@ const useStyles = makeStyles((color) => ({
   safeArea: {
     flex: 1,
     backgroundColor: color.ground,
+  },
+  toast: {
+    backgroundColor: color.raised,
+    borderLeftWidth: space.xs,
+    borderWidth: size.hairline,
+    borderColor: color.line,
+    height: undefined,
+    minHeight: 60,
+  },
+  toastSuccess: {
+    borderLeftColor: color.ink,
+  },
+  toastError: {
+    borderLeftColor: color.danger,
+  },
+  toastContent: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  toastTitle: {
+    ...text.label,
+    color: color.ink,
+  },
+  toastBody: {
+    ...text.caption,
+    color: color.inkMuted,
   },
   loading: {
     flex: 1,

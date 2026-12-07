@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as SystemUI from "expo-system-ui";
 import {
   createContext,
   type ReactNode,
@@ -18,20 +19,8 @@ type NamedStyles = Parameters<typeof StyleSheet.create>[0];
 
 export type ThemePreference = "system" | ColorScheme;
 
-/**
- * Dark mode ships once every screen reads its colours through `makeStyles`.
- * Until then release builds stay light, and the Appearance setting only
- * shows in development so the migration can be checked screen by screen.
- * When this flips to true, also set `userInterfaceStyle` to "automatic" in
- * app.json so "System" follows the phone.
- */
-const DARK_MODE_READY = false;
-export const appearanceSettingVisible = DARK_MODE_READY || __DEV__;
-
 const STORAGE_KEY = "itsallfood.themePreference";
-const DEFAULT_PREFERENCE: ThemePreference = DARK_MODE_READY
-  ? "system"
-  : "light";
+const DEFAULT_PREFERENCE: ThemePreference = "system";
 
 type ThemeContextValue = {
   /** The scheme in use after resolving "system". */
@@ -77,9 +66,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const scheme: ColorScheme = !appearanceSettingVisible
-    ? "light"
-    : preference === "system"
+  const scheme: ColorScheme =
+    preference === "system"
       ? systemScheme === "dark"
         ? "dark"
         : "light"
@@ -87,6 +75,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyWebTheme(colors[scheme]);
+    // The root view behind every screen, seen during transitions and while
+    // the keyboard opens.
+    SystemUI.setBackgroundColorAsync(colors[scheme].ground).catch((error) => {
+      console.error("Could not set the system background", error);
+    });
   }, [scheme]);
 
   const value = useMemo(
