@@ -9,7 +9,9 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { getActiveTranslations } from "../i18n";
 import { normalizeName } from "../lib/normalizeName";
+import { showApiError } from "../lib/toast";
 import { color, fontFamily, radius, size } from "../theme/tokens";
 
 export type ComboboxItem = {
@@ -92,6 +94,10 @@ export default function SearchComboboxWithCreate<T extends ComboboxItem>({
     setCreating(true);
     try {
       await onCreate(trimmedName);
+    } catch (error) {
+      // Create hooks opt out of the global mutation toast, so report here
+      // instead of leaving an unhandled rejection and a silent no-op.
+      showApiError(error, getActiveTranslations().common.errors.requestFailed);
     } finally {
       setCreating(false);
     }

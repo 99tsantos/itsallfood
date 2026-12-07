@@ -98,7 +98,9 @@ export default function RootLayout() {
 
     void loadSession();
 
-    const unsubscribe = subscribeToAuth((event, nextSession) => {
+    // Whose data the query cache holds; undefined until the first event.
+    let cachedUserId: string | null | undefined;
+    const unsubscribe = subscribeToAuth((_event, nextSession) => {
       if (!active) {
         return;
       }
@@ -106,9 +108,14 @@ export default function RootLayout() {
       setSession(nextSession);
       setSessionReady(true);
 
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+      // Clear cached data only when the user actually changes. Supabase
+      // re-fires SIGNED_IN whenever a web tab becomes visible again, and a
+      // clear there would blank every screen and refetch everything.
+      const nextUserId = nextSession?.user.id ?? null;
+      if (nextUserId !== cachedUserId) {
         queryClient.clear();
       }
+      cachedUserId = nextUserId;
     });
 
     setAccessTokenGetter(

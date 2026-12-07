@@ -204,6 +204,11 @@ export const es: Dictionary = {
     deleteBlockedByRecipes:
       "Este producto se usa en una receta. Quítalo primero de la receta.",
     deleted: '"{name}" eliminado',
+    deletePrice: "Eliminar precio",
+    deletePriceConfirm:
+      "¿Eliminar el precio de {price} en {store}? No se puede deshacer.",
+    deletePriceConfirmAction: "Eliminar",
+    priceDeleted: "Precio eliminado",
   },
   pantry: {
     sectionTitle: "En mi despensa",
@@ -231,12 +236,14 @@ export const es: Dictionary = {
     addAllToList: "Añadir todos a la lista",
     canMake: "¡Se puede hacer!",
     noRecipes: "No hay recetas aún. ¡Crea una para empezar!",
+    notFound: "Esta receta ya no existe.",
     description: "Descripción",
     imageUrl: "URL de imagen",
-    prepTime: "Tiempo de preparación",
-    cookTime: "Tiempo de cocción",
+    prepTime: "Tiempo de preparación (min)",
+    cookTime: "Tiempo de cocción (min)",
     totalTime: "Tiempo total",
     category: "Categoría",
+    newCategoryPlaceholder: "Nombre de la nueva categoría...",
     steps: "Pasos",
     addStep: "Añadir paso",
     stepPlaceholder: "Instrucciones del paso...",
@@ -250,6 +257,9 @@ export const es: Dictionary = {
     addMissing: "Añadir faltantes a la lista",
     editRecipe: "Editar receta",
     deleteRecipe: "Eliminar receta",
+    deleteConfirm:
+      '¿Eliminar "{name}"? Sus pasos y su historial de cocina se eliminan con ella. No se puede deshacer.',
+    deleteConfirmAction: "Eliminar",
     createRecipe: "Crear receta",
     saveRecipe: "Guardar receta",
     minutesShort: "m",
@@ -282,6 +292,12 @@ export const es: Dictionary = {
     importFailed: "No se pudo importar esa receta",
     importRateLimited:
       "Límite de importaciones alcanzado — inténtalo más tarde",
+    errorStepsRequired: "Añade al menos un paso",
+    errorIngredientUnlinked:
+      "Elige cada ingrediente de la lista, créalo o elimina la fila",
+    errorIngredientQuantity:
+      "Las cantidades deben ser números mayores que 0, y una unidad necesita cantidad",
+    errorWholeNumbers: "Los tiempos y las raciones deben ser números enteros",
   },
   expenses: {
     today: "Hoy",

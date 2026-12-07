@@ -241,6 +241,29 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     });
   });
 
+  // Removes one mistyped observation. "Current price" is derived at read time
+  // (lib/prices.ts), so the previous observation for that store/pack/brand
+  // simply becomes current again; nothing else references a price row.
+  server.delete("/ingredients/:id/prices/:priceId", async (request, reply) => {
+    const { id, priceId } = request.params as {
+      id: string;
+      priceId: string;
+    };
+
+    const { count } = await prisma.ingredientPrice.deleteMany({
+      where: {
+        id: priceId,
+        ingredientId: id,
+        ingredient: { userId: request.userId },
+      },
+    });
+    if (count === 0) {
+      return reply.code(404).send({ error: "Price not found" });
+    }
+
+    return reply.code(204).send();
+  });
+
   server.post("/ingredients", async (request, reply) => {
     const {
       name,

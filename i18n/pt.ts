@@ -204,6 +204,11 @@ export const pt: Dictionary = {
     deleteBlockedByRecipes:
       "Este produto é usado numa receita. Retira-o primeiro da receita.",
     deleted: '"{name}" eliminado',
+    deletePrice: "Eliminar preço",
+    deletePriceConfirm:
+      "Eliminar o preço de {price} em {store}? Não pode ser desfeito.",
+    deletePriceConfirmAction: "Eliminar",
+    priceDeleted: "Preço eliminado",
   },
   pantry: {
     sectionTitle: "Na minha dispensa",
@@ -231,12 +236,14 @@ export const pt: Dictionary = {
     addAllToList: "Adicionar tudo à lista",
     canMake: "Dá para fazer!",
     noRecipes: "Nenhuma receita ainda. Crie uma para começar!",
+    notFound: "Esta receita já não existe.",
     description: "Descrição",
     imageUrl: "URL da imagem",
-    prepTime: "Tempo de preparação",
-    cookTime: "Tempo de cozedura",
+    prepTime: "Tempo de preparação (min)",
+    cookTime: "Tempo de cozedura (min)",
     totalTime: "Tempo total",
     category: "Categoria",
+    newCategoryPlaceholder: "Nome da nova categoria...",
     steps: "Passos",
     addStep: "Adicionar passo",
     stepPlaceholder: "Instruções do passo...",
@@ -250,6 +257,9 @@ export const pt: Dictionary = {
     addMissing: "Adicionar em falta à lista",
     editRecipe: "Editar receita",
     deleteRecipe: "Eliminar receita",
+    deleteConfirm:
+      'Eliminar "{name}"? Os passos e o histórico de cozinhados vão com ela. Não pode ser desfeito.',
+    deleteConfirmAction: "Eliminar",
     createRecipe: "Criar receita",
     saveRecipe: "Guardar receita",
     minutesShort: "m",
@@ -281,6 +291,12 @@ export const pt: Dictionary = {
     importStepsHint: "Adiciona pelo menos um passo",
     importFailed: "Não foi possível importar essa receita",
     importRateLimited: "Limite de importações atingido — tenta mais tarde",
+    errorStepsRequired: "Adiciona pelo menos um passo",
+    errorIngredientUnlinked:
+      "Escolhe cada ingrediente da lista, cria-o ou remove a linha",
+    errorIngredientQuantity:
+      "As quantidades têm de ser números maiores que 0, e uma unidade precisa de quantidade",
+    errorWholeNumbers: "Os tempos e as porções têm de ser números inteiros",
   },
   expenses: {
     today: "Hoje",

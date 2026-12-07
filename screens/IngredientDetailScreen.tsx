@@ -1,3 +1,4 @@
+import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -22,6 +23,7 @@ import ProductStockButtons from "../components/ProductStockButtons";
 import {
   useCurrentIngredientPricesQuery,
   useDeleteIngredient,
+  useDeletePrice,
   useIngredientPricesQuery,
   useIngredientQuery,
   useLogPrice,
@@ -81,6 +83,25 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
   const [range, setRange] = useState<PriceRange>(DEFAULT_PRICE_RANGE);
   const [unitMode, setUnitMode] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [priceToDelete, setPriceToDelete] = useState<IngredientPrice | null>(
+    null,
+  );
+  const deletePriceMutation = useDeletePrice();
+
+  const handleDeletePrice = async () => {
+    const price = priceToDelete;
+    setPriceToDelete(null);
+    if (!price) return;
+    try {
+      await deletePriceMutation.mutateAsync({
+        ingredientId,
+        priceId: price.id,
+      });
+      showSuccess(t.ingredientHistory.priceDeleted);
+    } catch {
+      // Reported by the global mutation toast (lib/queryClient.ts).
+    }
+  };
 
   const handleDelete = async () => {
     setDeleteConfirmOpen(false);
@@ -186,7 +207,7 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
     currency: string,
   ): string =>
     t.ingredientHistory.unitPriceFormat
-      .replace("{value}", formatMoney(unitPrice.value, currency))
+      .replace("{value}", formatMoney(unitPrice.value, currency, t.locale))
       .replace("{unit}", FAMILY_BASE_UNIT[unitPrice.family]);
 
   const packagingText = (price: IngredientPrice): string =>
@@ -337,7 +358,11 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                 <Text style={styles.storeValue}>
                   {row.unitPrice
                     ? unitPriceText(row.unitPrice, row.price.currency)
-                    : formatMoney(row.price.priceMinor, row.price.currency)}
+                    : formatMoney(
+                        row.price.priceMinor,
+                        row.price.currency,
+                        t.locale,
+                      )}
                 </Text>
               </View>
             );
@@ -378,8 +403,21 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
                   </Text>
                 </View>
                 <Text style={[styles.storeValue, promo && styles.promoValue]}>
-                  {formatMoney(price.priceMinor, price.currency)}
+                  {formatMoney(price.priceMinor, price.currency, t.locale)}
                 </Text>
+                <Pressable
+                  onPress={() => setPriceToDelete(price)}
+                  disabled={deletePriceMutation.isPending}
+                  style={styles.rowAction}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.ingredientHistory.deletePrice}
+                >
+                  <MaterialIcons
+                    name="delete-outline"
+                    size={size.icon}
+                    color={color.inkMuted}
+                  />
+                </Pressable>
               </View>
             );
           })}
@@ -426,6 +464,28 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
         confirmLabel={t.ingredientHistory.deleteConfirmAction}
         onCancel={() => setDeleteConfirmOpen(false)}
         onConfirm={() => void handleDelete()}
+      />
+
+      <ConfirmDialog
+        visible={priceToDelete !== null}
+        message={
+          priceToDelete
+            ? t.ingredientHistory.deletePriceConfirm
+                .replace(
+                  "{price}",
+                  formatMoney(
+                    priceToDelete.priceMinor,
+                    priceToDelete.currency,
+                    t.locale,
+                  ),
+                )
+                .replace("{store}", priceToDelete.supermarket?.name ?? "—")
+            : ""
+        }
+        cancelLabel={t.common.cancel}
+        confirmLabel={t.ingredientHistory.deletePriceConfirmAction}
+        onCancel={() => setPriceToDelete(null)}
+        onConfirm={() => void handleDeletePrice()}
       />
     </ScrollView>
   );
@@ -588,5 +648,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: color.line,
+  },
+  rowAction: {
+    width: size.touch,
+    height: size.touch,
+    marginVertical: -10,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
