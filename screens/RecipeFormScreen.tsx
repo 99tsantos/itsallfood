@@ -1,9 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -411,7 +411,7 @@ export default function RecipeFormScreen({ t, mode, recipeId }: Props) {
                 <Image
                   source={{ uri: imageUrl }}
                   style={styles.imagePreviewImg}
-                  resizeMode="cover"
+                  contentFit="cover"
                 />
               ) : (
                 <View style={styles.imagePlaceholder}>

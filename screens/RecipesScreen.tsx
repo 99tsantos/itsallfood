@@ -1,9 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   FlatList,
-  Image,
   Pressable,
   Text,
   useWindowDimensions,
@@ -214,7 +214,7 @@ export default function RecipesScreen({ t }: Props) {
               <Image
                 source={{ uri: recipe.imageUrl }}
                 style={styles.cardImage}
-                resizeMode="cover"
+                contentFit="cover"
               />
             ) : (
               <View style={styles.cardImagePlaceholder}>
@@ -380,7 +380,7 @@ export default function RecipesScreen({ t }: Props) {
                         <Image
                           source={{ uri: item.recipe.imageUrl }}
                           style={styles.recentImage}
-                          resizeMode="cover"
+                          contentFit="cover"
                         />
                       ) : (
                         <View style={styles.recentImagePlaceholder}>

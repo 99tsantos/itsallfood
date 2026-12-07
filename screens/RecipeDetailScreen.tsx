@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { ApiError } from "../apis/client";
 import BackButton from "../components/BackButton";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -169,7 +170,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
               source={{ uri: recipe.imageUrl }}
               style={styles.heroImage}
               onError={() => setFailedImageUrl(recipe.imageUrl ?? null)}
-              resizeMode="cover"
+              contentFit="cover"
             />
           ) : (
             <View style={styles.heroPlaceholder}>
