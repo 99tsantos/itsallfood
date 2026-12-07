@@ -6,7 +6,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -14,6 +13,7 @@ import BackButton from "../components/BackButton";
 import MissingIngredientsSheet, {
   type MissingListAmount,
 } from "../components/MissingIngredientsSheet";
+import TintPill from "../components/TintPill";
 import { usePantryQuery } from "../hooks/queries/usePantry";
 import {
   useDeleteRecipe,
@@ -29,7 +29,8 @@ import { formatShortDate, formatTotalTime } from "../lib/formatTime";
 import { goBackOr } from "../lib/navigation";
 import { showSuccess } from "../lib/toast";
 import { formatEntryQuantity } from "../lib/units";
-import { color, fontFamily, size, space, text } from "../theme/tokens";
+import { makeStyles, useTheme } from "../theme/ThemeProvider";
+import { radius, size, space, text } from "../theme/tokens";
 
 const HERO_HEIGHT = 200;
 
@@ -39,6 +40,8 @@ type Props = {
 };
 
 export default function RecipeDetailScreen({ t, recipeId }: Props) {
+  const styles = useStyles();
+  const { color } = useTheme();
   const router = useRouter();
   const { data: recipe, isLoading: loading } = useRecipeQuery(recipeId);
   const { data: pantryEntries = [] } = usePantryQuery();
@@ -170,11 +173,10 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
             <View style={styles.titleSection}>
               <Text style={styles.title}>{recipe.title}</Text>
               {recipe.category && (
-                <View style={styles.categoryBadge}>
-                  <Text style={styles.categoryBadgeText}>
-                    {recipe.category.name}
-                  </Text>
-                </View>
+                <TintPill
+                  label={recipe.category.name}
+                  style={styles.categoryBadge}
+                />
               )}
             </View>
           </View>
@@ -364,7 +366,7 @@ export default function RecipeDetailScreen({ t, recipeId }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   container: {
     flex: 1,
     backgroundColor: color.ground,
@@ -377,12 +379,12 @@ const styles = StyleSheet.create({
     marginTop: -12,
   },
   content: {
-    paddingBottom: 24,
+    paddingBottom: space.xl,
   },
   backRow: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
   },
   hero: {
     height: HERO_HEIGHT,
@@ -402,14 +404,14 @@ const styles = StyleSheet.create({
     backgroundColor: color.tint,
   },
   details: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
   },
   header: {
-    marginBottom: 12,
+    marginBottom: space.md,
   },
   titleSection: {
-    gap: 8,
+    gap: space.sm,
   },
   title: {
     ...text.title,
@@ -417,50 +419,38 @@ const styles = StyleSheet.create({
   },
   categoryBadge: {
     alignSelf: "flex-start",
-    backgroundColor: color.fill,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  categoryBadgeText: {
-    fontSize: 13,
-    fontFamily: fontFamily.semibold,
-    color: color.onFill,
   },
   meta: {
     flexDirection: "row",
-    gap: 16,
-    marginBottom: 16,
+    gap: space.lg,
+    marginBottom: space.lg,
   },
   metaItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: space.xs,
   },
   metaText: {
-    fontSize: 13,
+    ...text.caption,
     color: color.ink,
-    fontFamily: fontFamily.regular,
   },
   section: {
-    marginBottom: 20,
+    marginBottom: space.lg,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
+    gap: space.sm,
+    marginBottom: space.md,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontFamily: fontFamily.bold,
+    ...text.heading,
     color: color.ink,
   },
   missingText: {
-    fontSize: 13,
+    ...text.label,
     color: color.ink,
-    fontFamily: fontFamily.medium,
   },
   matchRow: {
     flexDirection: "row",
@@ -475,131 +465,118 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   whatsMissingText: {
-    fontSize: 13,
+    ...text.label,
     color: color.ink,
-    fontFamily: fontFamily.semibold,
     textDecorationLine: "underline",
   },
   canMakeText: {
-    fontSize: 13,
+    ...text.label,
     color: color.success,
-    fontFamily: fontFamily.bold,
   },
   description: {
-    fontSize: 14,
+    ...text.body,
     color: color.ink,
-    lineHeight: 20,
-    fontFamily: fontFamily.regular,
   },
   ingredientsList: {
-    gap: 8,
+    gap: space.sm,
   },
   ingredientRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 8,
-    borderBottomWidth: 1,
+    paddingVertical: space.sm,
+    borderBottomWidth: size.hairline,
     borderBottomColor: color.line,
   },
   ingredientInfo: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: space.sm,
   },
   ingredientName: {
-    fontSize: 14,
-    fontFamily: fontFamily.medium,
+    ...text.body,
     color: color.ink,
   },
   ingredientQuantity: {
-    fontSize: 13,
+    ...text.caption,
     color: color.inkMuted,
-    fontFamily: fontFamily.regular,
   },
   stepsList: {
-    gap: 12,
+    gap: space.md,
   },
   stepRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
+    gap: space.sm,
   },
   stepNumber: {
-    fontSize: 14,
-    fontFamily: fontFamily.bold,
+    ...text.label,
     color: color.ink,
     minWidth: 24,
     marginTop: 2,
   },
   stepText: {
-    fontSize: 14,
+    ...text.body,
     color: color.ink,
-    lineHeight: 20,
     flex: 1,
-    fontFamily: fontFamily.regular,
   },
   noSteps: {
-    fontSize: 14,
+    ...text.caption,
     color: color.inkMuted,
     fontStyle: "italic",
     textAlign: "center",
-    paddingVertical: 16,
-    fontFamily: fontFamily.regular,
+    paddingVertical: space.lg,
   },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 12,
-    marginTop: 8,
+    gap: space.md,
+    marginTop: space.sm,
   },
   actionButton: {
     flex: 1,
     minWidth: 140,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     backgroundColor: color.accent,
     alignItems: "center",
   },
   actionButtonText: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.onAccent,
   },
   actionButtonSecondary: {
     flex: 1,
     minWidth: 140,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     backgroundColor: color.tint,
     alignItems: "center",
     borderWidth: size.border,
     borderColor: color.controlBorder,
   },
   actionButtonTextSecondary: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   actionButtonDestructive: {
     flex: 1,
     minWidth: 140,
-    paddingVertical: 12,
-    borderRadius: 10,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
     backgroundColor: "transparent",
     alignItems: "center",
-    borderWidth: 1,
+    borderWidth: size.hairline,
     borderColor: color.controlBorder,
   },
   actionButtonTextDestructive: {
-    fontSize: 14,
-    fontFamily: fontFamily.semibold,
+    ...text.button,
     color: color.ink,
   },
   error: {
     textAlign: "center",
-    marginTop: 40,
+    marginTop: space.xxl,
     color: color.inkMuted,
   },
-});
+}));
