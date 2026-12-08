@@ -1,6 +1,6 @@
 # Decisions
 
-Settled rules for Beetbox: what was decided, why, and when. Open work lives in [TODO.md](TODO.md); the history of what shipped lives in git.
+Settled rules for beetbox: what was decided, why, and when. Open work lives in [TODO.md](TODO.md); the history of what shipped lives in git.
 
 How to use this file:
 
@@ -10,7 +10,7 @@ How to use this file:
 
 ## Product and scope
 
-- **Name: Beetbox** (was ItsAllFood): an English name, cute to match the Beet & Herb mascots, pointing at the pantry rather than prices. Store bundle IDs are `com.beetbox.app`. The Expo project slug/owner, the Render and Vercel URLs, the local database name and storage keys keep the old name, because they are infrastructure, not branding. If it goes public: a store title like "Beetbox: Pantry & Recipes" and a domain such as beetbox.kitchen (beetbox.com/.app/.io are taken). [2026-12-08]
+- **Name: beetbox**, always lowercase in branding and copy, even at the start of a sentence (was ItsAllFood): an English name, cute to match the Beet & Herb mascots, pointing at the pantry rather than prices. Store bundle IDs are `com.beetbox.app`. The Expo project slug/owner, the Render and Vercel URLs, the local database name and storage keys keep the old name, because they are infrastructure, not branding. If it goes public: a store title like "beetbox: Pantry & Recipes" and a domain such as beetbox.kitchen (beetbox.com/.app/.io are taken). [2026-12-08]
 
 - **Positioning:** a personal/household tool and a portfolio piece, not a product competing with meal planners. Public sign-ups stay off; household members and the demo user are created by hand in Supabase. [2026-12-06]
 - **Out of scope:** day-by-day calendar planning, expiry / "eat by" dates, Google account connections, the FotMob API, scraping supermarket prices, renaming the `Ingredient` model. [2026-12-06]
