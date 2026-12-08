@@ -1,0 +1,14 @@
+<svg width="300" height="300" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="stk16" x="-25%" y="-25%" width="150%" height="150%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/>
+      <feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter></defs><rect width="100" height="100" fill="#f6f7f5"/><g filter="url(#stk16)"><g transform="translate(50 57) rotate(0) scale(1.1)">
+    <path d="M0 -33 Q7 -40 2 -46" stroke="#6a9e72" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <g fill="#3d6a49"><ellipse cx="-25" cy="13" rx="5" ry="4" transform="rotate(30 -25 13)"/><ellipse cx="25" cy="13" rx="5" ry="4" transform="rotate(-30 25 13)"/></g>
+    <g fill="#3d6a49"><ellipse cx="-9" cy="31" rx="6.5" ry="4"/><ellipse cx="9" cy="31" rx="6.5" ry="4"/></g>
+    <path d="M0 -34 C14 -26 26 -10 25 6 C24 22 13 31 0 31 C-13 31 -24 22 -25 6 C-26 -10 -14 -26 0 -34 Z" fill="#6a9e72"/>
+    <path d="M0 -30 V-12 M0 -24 L-6 -28 M0 -24 L6 -28 M0 -17 L-8 -21 M0 -17 L8 -21" stroke="#3d6a49" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".5"/>
+    <ellipse cx="-14" cy="-6" rx="4.4" ry="2.6" transform="rotate(-50 -14 -6)" fill="#ffffff" opacity=".35"/>
+    <ellipse cx="-17" cy="14" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><ellipse cx="17" cy="14" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><path transform="translate(-10 6) scale(1.2)" d="M-4 -.5 Q0 3 4 -.5" fill="none" stroke="#203828" stroke-width="2" stroke-linecap="round"/><path transform="translate(10 6) scale(1.2)" d="M-4 -.5 Q0 3 4 -.5" fill="none" stroke="#203828" stroke-width="2" stroke-linecap="round"/><ellipse transform="translate(0 13) scale(1)" cy="1" rx="1.2" ry="1.4" fill="#203828"/><text x="19" y="-3" font-family="system-ui,sans-serif" font-weight="800" font-size="8" fill="#203828">z</text><text x="25" y="-9" font-family="system-ui,sans-serif" font-weight="800" font-size="6" fill="#203828">z</text>
+    </g></g></svg>

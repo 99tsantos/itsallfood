@@ -1,0 +1,24 @@
+<svg width="540" height="900" viewBox="0 0 180 300" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="stk34" x="-25%" y="-25%" width="150%" height="150%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2.8" result="d"/>
+      <feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter></defs><rect width="180" height="300" fill="#ffffff"/>
+    <rect width="180" height="56" fill="#203828"/>
+    <text x="16" y="38" font-family="system-ui,sans-serif" font-weight="800" font-size="17" fill="#ffffff">Pantry</text>
+    
+    
+      <path d="M52 142 L36 128 L66 126 L76 142 Z M128 142 L144 128 L114 126 L104 142 Z" fill="#ecdcc2" stroke="#203828" stroke-width="2.6" stroke-linejoin="round"/>
+      <g filter="url(#stk34)"><g transform="translate(90 130) rotate(0) scale(0.95)">
+    <path d="M0 -24 Q-3 -29 -7 -31 M0 -24 L0 -33 M0 -24 Q3 -29 7 -31" stroke="#b3134f" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g transform="translate(-7 -31) rotate(-32) scale(0.6)"><path d="M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z" fill="#4f7d5a"/><path d="M0 -2 L0 -21" stroke="#203828" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g><g transform="translate(7 -31) rotate(32) scale(0.6)"><path d="M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z" fill="#4f7d5a"/><path d="M0 -2 L0 -21" stroke="#203828" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g><g transform="translate(0 -33) rotate(0) scale(0.72)"><path d="M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z" fill="#4f7d5a"/><path d="M0 -2 L0 -21" stroke="#203828" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g>
+    
+    <path transform="translate(-50 -62)" d="M50 36 C70 36 80 50 79 62 C78 74 66 82 56 84 Q52 88 50 95 Q48 88 44 84 C34 82 22 74 21 62 C20 50 30 36 50 36 Z" fill="#b3134f"/>
+    <ellipse cx="-15" cy="-10" rx="5" ry="3" transform="rotate(-35 -15 -10)" fill="#ffffff" opacity=".35"/>
+    <ellipse cx="-19" cy="10" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><ellipse cx="19" cy="10" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><path transform="translate(-11 2) scale(1.25)" d="M-4 -.5 Q0 3 4 -.5" fill="none" stroke="#203828" stroke-width="2" stroke-linecap="round"/><path transform="translate(11 2) scale(1.25)" d="M-4 -.5 Q0 3 4 -.5" fill="none" stroke="#203828" stroke-width="2" stroke-linecap="round"/><ellipse transform="translate(0 9) scale(1.1)" cy="1" rx="1.2" ry="1.4" fill="#203828"/><text x="20" y="-7" font-family="system-ui,sans-serif" font-weight="800" font-size="8" fill="#203828">z</text><text x="26" y="-13" font-family="system-ui,sans-serif" font-weight="800" font-size="6" fill="#203828">z</text>
+    </g></g>
+      <rect x="52" y="142" width="76" height="50" rx="4" fill="#ecdcc2" stroke="#203828" stroke-width="3"/>
+      <text x="90" y="173" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="12" fill="#b3134f">beetbox</text>
+    <text x="90" y="224" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="12" fill="#203828">Your pantry is empty.</text>
+    <text x="90" y="240" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#5b6b60">Stock it from a finished list.</text>
+    <rect x="40" y="258" width="100" height="26" rx="13" fill="#b3134f"/><text x="90" y="275" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="11" fill="#ffffff">Add to pantry</text></svg>
