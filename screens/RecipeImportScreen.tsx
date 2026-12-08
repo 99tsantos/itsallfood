@@ -53,6 +53,18 @@ type ImportIngredientRow = {
   note: string;
 };
 
+// Same limit as the API's note field (backend noteSchema).
+const NOTE_MAX_LENGTH = 80;
+
+// "" → null (no amount); anything that isn't a positive number → NaN, which
+// marks the row invalid instead of being sent as null.
+const parseQuantity = (text: string): number | null => {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const value = Number(trimmed.replace(",", "."));
+  return Number.isFinite(value) && value > 0 ? value : Number.NaN;
+};
+
 type StepRow = {
   key: string;
   text: string;
@@ -87,6 +99,7 @@ export default function RecipeImportScreen({ t }: Props) {
   const [steps, setSteps] = useState<StepRow[]>([{ key: "step-0", text: "" }]);
   const [rows, setRows] = useState<ImportIngredientRow[]>([]);
   const nextStepKey = useRef(1);
+  const nextRowKey = useRef(0);
 
   const {
     createForm,
@@ -124,6 +137,7 @@ export default function RecipeImportScreen({ t }: Props) {
       parsedSteps.length > 0 ? parsedSteps : [{ key: "step-0", text: "" }],
     );
     nextStepKey.current = Math.max(parsedSteps.length, 1);
+    nextRowKey.current = parsed.ingredients.length;
 
     // Pre-link rows against the catalog with the same normalization the
     // rest of the app uses; unmatched rows stay open for the user to link.
@@ -142,7 +156,9 @@ export default function RecipeImportScreen({ t }: Props) {
           quantity:
             ingredient.quantity != null ? String(ingredient.quantity) : "",
           unit: ingredient.unit,
-          note: ingredient.note ?? "",
+          // Same cap as the API's note field, so a long parsed note can't
+          // fail the whole save.
+          note: (ingredient.note ?? "").slice(0, NOTE_MAX_LENGTH),
         };
       }),
     );
@@ -192,6 +208,28 @@ export default function RecipeImportScreen({ t }: Props) {
     setSteps((prev) =>
       prev.length <= 1 ? prev : prev.filter((step) => step.key !== key),
     );
+  };
+
+  // Parser junk ("For the sauce:") is removed rather than linked; a line the
+  // parser missed is added by hand.
+  const handleAddRow = () => {
+    const key = `ing-${nextRowKey.current++}`;
+    setRows((prev) => [
+      ...prev,
+      {
+        key,
+        rawName: "",
+        name: "",
+        ingredientId: null,
+        quantity: "",
+        unit: null,
+        note: "",
+      },
+    ]);
+  };
+
+  const handleRemoveRow = (key: string) => {
+    setRows((prev) => prev.filter((row) => row.key !== key));
   };
 
   const handleIngredientSelect = (key: string, ingredient: Ingredient) => {
@@ -254,17 +292,14 @@ export default function RecipeImportScreen({ t }: Props) {
       !row.ingredientId ||
       // No unit is valid ("3 eggs", "salt to taste"); only an unknown one isn't.
       (row.unit != null && !isKnownUnit(row.unit)) ||
-      (row.unit != null && !row.quantity.trim()),
+      (row.unit != null && !row.quantity.trim()) ||
+      Number.isNaN(parseQuantity(row.quantity)),
   ).length;
   const stepTexts = steps.map((step) => step.text.trim());
   const missingStep = stepTexts.every((text) => !text);
 
   const canConfirm =
-    Boolean(title.trim()) &&
-    !missingStep &&
-    invalidRowCount === 0 &&
-    rows.length > 0;
-  const linkedCount = rows.filter((row) => row.ingredientId).length;
+    Boolean(title.trim()) && !missingStep && invalidRowCount === 0;
 
   const handleConfirm = async () => {
     if (!canConfirm || importing) return;
@@ -279,15 +314,12 @@ export default function RecipeImportScreen({ t }: Props) {
         cookTimeMin: cookTimeMin ? parseInt(cookTimeMin, 10) : undefined,
         servings: servings ? parseInt(servings, 10) : undefined,
         steps: stepTexts.filter(Boolean).map((text) => ({ text })),
-        ingredients: rows.map((row) => {
-          const trimmed = row.quantity.trim();
-          return {
-            ingredientId: row.ingredientId as string,
-            quantity: trimmed ? Number(trimmed.replace(",", ".")) : null,
-            unit: row.unit,
-            note: row.note.trim() || null,
-          };
-        }),
+        ingredients: rows.map((row) => ({
+          ingredientId: row.ingredientId as string,
+          quantity: parseQuantity(row.quantity),
+          unit: row.unit,
+          note: row.note.trim() || null,
+        })),
       });
       goBackOr(router, "/recipes");
     } catch {
@@ -392,7 +424,7 @@ export default function RecipeImportScreen({ t }: Props) {
 
           {(draft?.warnings ?? []).map((warning) => (
             <Text key={warning} style={styles.warningLine}>
-              {warning}
+              {t.recipes.importWarnings[warning] ?? warning}
             </Text>
           ))}
 
@@ -473,16 +505,27 @@ export default function RecipeImportScreen({ t }: Props) {
           <View style={styles.stepsSection}>
             <View style={styles.stepsHeader}>
               <Text style={styles.sectionTitle}>{t.recipes.ingredients}</Text>
-              {rows.length > 0 && (
-                <Text style={styles.linkHint}>
-                  {t.recipes.importLinkHint
-                    .replace("{count}", String(linkedCount))
-                    .replace("{total}", String(rows.length))}
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleAddRow}
+                style={styles.addStepButton}
+              >
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={20}
+                  color={color.ink}
+                />
+                <Text style={styles.addStepButtonText}>
+                  {t.recipes.addIngredient}
                 </Text>
-              )}
+              </Pressable>
             </View>
             {invalidRowCount > 0 && (
-              <Text style={styles.blockHint}>{t.recipes.importLinkHint}</Text>
+              <Text style={styles.blockHint}>
+                {t.recipes.importLinkHint
+                  .replace("{count}", String(invalidRowCount))
+                  .replace("{total}", String(rows.length))}
+              </Text>
             )}
             <View style={styles.stepsList}>
               {rows.length === 0 ? (
@@ -495,7 +538,22 @@ export default function RecipeImportScreen({ t }: Props) {
 
                   return (
                     <View key={row.key} style={styles.ingredientItem}>
-                      <Text style={styles.rawNameText}>{row.rawName}</Text>
+                      <View style={styles.rawNameRow}>
+                        <Text style={styles.rawNameText}>{row.rawName}</Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t.common.remove}: ${row.rawName || row.name}`}
+                          onPress={() => handleRemoveRow(row.key)}
+                          hitSlop={space.sm}
+                          style={styles.removeStep}
+                        >
+                          <MaterialCommunityIcons
+                            name="close"
+                            size={20}
+                            color={color.ink}
+                          />
+                        </Pressable>
+                      </View>
                       <IngredientTypeahead
                         t={t}
                         ingredients={ingredientCatalog}
@@ -544,6 +602,7 @@ export default function RecipeImportScreen({ t }: Props) {
                           }
                           placeholder={t.units.notePlaceholder}
                           placeholderTextColor={color.inkPlaceholder}
+                          maxLength={NOTE_MAX_LENGTH}
                         />
                       </View>
                       <View style={styles.unitPickerWrap}>
@@ -659,7 +718,7 @@ export default function RecipeImportScreen({ t }: Props) {
           setPendingIngredientRowKey(null);
         }}
         onSubmit={() => void handleSubmitCreateIngredient()}
-        submitting={submittingIngredient}
+        submitting={submittingIngredient || createIngredientMutation.isPending}
         t={t}
       />
     </KeyboardAvoidingView>
@@ -744,10 +803,6 @@ const useStyles = makeStyles((color) => ({
     ...text.heading,
     color: color.ink,
   },
-  linkHint: {
-    ...text.caption,
-    color: color.inkMuted,
-  },
   blockHint: {
     ...text.caption,
     color: color.ink,
@@ -787,6 +842,12 @@ const useStyles = makeStyles((color) => ({
   removeStep: {
     padding: space.xs,
   },
+  rawNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.sm,
+  },
   ingredientItem: {
     backgroundColor: color.ground,
     borderWidth: size.hairline,
@@ -799,6 +860,7 @@ const useStyles = makeStyles((color) => ({
   rawNameText: {
     ...text.label,
     color: color.inkMuted,
+    flex: 1,
   },
   ingredientRow: {
     flexDirection: "row",

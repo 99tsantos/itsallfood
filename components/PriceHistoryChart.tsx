@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import { formatMoney } from "../lib/money";
 import type { ChartSeriesPlan } from "../lib/priceHistory";
@@ -10,6 +10,8 @@ type PriceHistoryChartProps = {
   currency: string;
   // App-language locale for the x-axis dates.
   locale: string;
+  /** Says what the y-axis measures when it isn't the pack price, e.g. "Price per kg". */
+  yAxisCaption?: string;
 };
 
 const TREND_DOT_RADIUS = 3;
@@ -39,6 +41,7 @@ export default function PriceHistoryChart({
   plan,
   currency,
   locale,
+  yAxisCaption,
 }: PriceHistoryChartProps) {
   const styles = useStyles();
   const { color } = useTheme();
@@ -107,6 +110,9 @@ export default function PriceHistoryChart({
 
   return (
     <View style={styles.container}>
+      {yAxisCaption ? (
+        <Text style={styles.yAxisText}>{yAxisCaption}</Text>
+      ) : null}
       <LineChart
         adjustToWidth
         height={220}

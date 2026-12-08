@@ -18,6 +18,7 @@ import {
   pickLatestPriceObservation,
 } from "../lib/prices.js";
 import { prisma } from "../lib/prisma.js";
+import { toBaseQuantity } from "../lib/units.js";
 
 const createShoppingListEntrySchema = z
   .object({
@@ -86,8 +87,10 @@ type BoughtEntry = {
 // Same rules as the old client-side merge:
 // - untracked entry (no quantity): add a presence row only if the ingredient
 //   has no pantry row at all;
-// - tracked entry: add to the newest row with the same ingredient + unit
-//   (exact unit match, no g/kg conversion), else create a new row.
+// - tracked entry: add to the newest tracked row with the same ingredient and
+//   unit group, converted into that row's unit (1 kg + 500 g = 1.5 kg; never
+//   across groups, and untracked rows are left alone, see DECISIONS.md);
+//   else create a new row.
 const mergeBoughtIntoPantry = async (
   tx: Prisma.TransactionClient,
   userId: string,
@@ -119,16 +122,25 @@ const mergeBoughtIntoPantry = async (
       continue;
     }
 
-    const existingIndex = pantry.findIndex(
+    const bought = toBaseQuantity(entry.quantity, entry.unit ?? "");
+    const sameGroupIndex = pantry.findIndex(
       (row) =>
         row.ingredientId === entry.ingredientId &&
-        (row.unit ?? null) === (entry.unit ?? null),
+        row.quantity != null &&
+        toBaseQuantity(row.quantity, row.unit ?? "").family === bought.family,
     );
-    if (existingIndex >= 0) {
-      const existing = pantry[existingIndex];
-      pantry[existingIndex] = await tx.pantryEntry.update({
+
+    if (sameGroupIndex >= 0) {
+      const existing = pantry[sameGroupIndex];
+      // Base amount of one of the row's units (1000 for kg, 1 for g).
+      const rowFactor = toBaseQuantity(1, existing.unit ?? "").amount;
+      const added = bought.amount / rowFactor;
+      pantry[sameGroupIndex] = await tx.pantryEntry.update({
         where: { id: existing.id },
-        data: { quantity: (existing.quantity ?? 0) + entry.quantity },
+        data: {
+          quantity:
+            Math.round(((existing.quantity ?? 0) + added) * 1000) / 1000,
+        },
       });
     } else {
       pantry.unshift(
@@ -210,18 +222,41 @@ const buildEstimate = async (shoppingList: ShoppingListEstimateSource) => {
     observationsByIngredient.set(observation.ingredientId, current);
   }
 
+  // The list's currency comes first: the one that can price the most entries
+  // (ties alphabetical). Prices in different currencies are never compared,
+  // so a cheaper-looking USD row can't knock an entry out of an EUR total.
+  const coverage = new Map<string, number>();
+  for (const entry of shoppingList.entries) {
+    const currencies = new Set(
+      (observationsByIngredient.get(entry.ingredientId) ?? []).map(
+        (observation) => observation.currency,
+      ),
+    );
+    for (const code of currencies) {
+      coverage.set(code, (coverage.get(code) ?? 0) + 1);
+    }
+  }
+  const listCurrency =
+    [...coverage.entries()].sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+    )[0]?.[0] ?? null;
+
   const rows = shoppingList.entries.map((entry) => {
     const ingredientObservations =
       observationsByIngredient.get(entry.ingredientId) ?? [];
+    const inListCurrency = ingredientObservations.filter(
+      (observation) => observation.currency === listCurrency,
+    );
     const needed = { quantity: entry.quantity, unit: entry.unit };
 
     return {
       entryId: entry.id,
       ingredientId: entry.ingredientId,
       ingredientName: entry.ingredient.name,
+      // Outside the list currency only when the entry has no price in it.
       candidate: toPriceCandidate(
         pickCheapestPriceObservation(
-          ingredientObservations,
+          inListCurrency.length > 0 ? inListCurrency : ingredientObservations,
           shoppingList.supermarketId,
           needed,
         ),
@@ -448,6 +483,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
         data: {
           completedAt,
           estimatedTotalMinor: estimate.totalMinor,
+          estimatedCurrency: estimate.currency,
           currentMarker: null,
         },
       });
@@ -530,6 +566,10 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     if (!shoppingList) {
       return reply.code(404).send({ error: "Shopping list not found" });
     }
+    // The store of a finished trip is part of its record.
+    if (shoppingList.completedAt) {
+      return reply.code(409).send({ error: "Shopping list already completed" });
+    }
 
     // Turning empty string / null into null clears the store; a missing field
     // leaves the existing store untouched.
@@ -610,10 +650,16 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     const existingEntry = await prisma.shoppingListEntry.findFirst({
       where: { id, shoppingList: { userId: request.userId } },
+      include: { shoppingList: { select: { completedAt: true } } },
     });
 
     if (!existingEntry) {
       return reply.code(404).send({ error: "Shopping list entry not found" });
+    }
+    // A finished trip is a record (ledger estimate, "bought" stats): a stale
+    // screen on another device must not rewrite it.
+    if (existingEntry.shoppingList.completedAt) {
+      return reply.code(409).send({ error: "Shopping list already completed" });
     }
 
     const nextQuantity =
@@ -640,9 +686,15 @@ export async function shoppingListRoutes(server: FastifyInstance) {
 
     const existingEntry = await prisma.shoppingListEntry.findFirst({
       where: { id, shoppingList: { userId: request.userId } },
+      include: { shoppingList: { select: { completedAt: true } } },
     });
     if (!existingEntry) {
       return reply.code(404).send({ error: "Shopping list entry not found" });
+    }
+    // A finished trip is a record (ledger estimate, "bought" stats): a stale
+    // screen on another device must not rewrite it.
+    if (existingEntry.shoppingList.completedAt) {
+      return reply.code(409).send({ error: "Shopping list already completed" });
     }
 
     await prisma.shoppingListEntry.delete({ where: { id } });

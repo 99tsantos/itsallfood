@@ -76,14 +76,10 @@ Recruiters reach the app in one tap with no form.
 
 ## Bugs and correctness
 
-- [ ] **Estimate mixes currencies.** `pickCheapestPriceObservation` (`backend/src/lib/prices.ts`) compares raw `priceMinor` across currencies, so a USD row can win and then drop out of an EUR total; non-dominant-currency lines never reach the ESTIMATE expense, and `ShoppingList.estimatedTotalMinor` has no currency column. Fix: pick within one currency (app currency first) and store the snapshot currency, or write one ESTIMATE row per currency. Same root on the chart: `lib/priceHistory.ts` picks the series currency from the whole history, not the selected range ("No prices in this range" right after switching currency).
-- [ ] **Recipe ingredient order isn't stored.** `RecipeIngredient` has no `position`, so lines come back in DB order. Add `position Int` (migration), write it in `POST`/`PATCH /recipes`, order by it in `recipeInclude`.
-- [ ] **Recipe import review.** `screens/RecipeImportScreen.tsx`: no remove/add row, so parser junk ("For the sauce:") must be linked to a real product, and a steps-only draft can never be confirmed (`rows.length > 0`; the API allows 0); the link hint shows the linked count under "need linking" and the block hint renders raw `{count}`/`{total}`; inline create only `console.error`s and never sets `setSubmittingIngredient` (reuse `useQuickAddIngredient`); a non-numeric quantity is sent as `NaN` → null. Parser/feeder misses: notes over 80 chars (`noteSchema`), JSON-LD under `mainEntity`, string `recipeInstructions` collapsed into one step, array `recipeYield`, deep `HowToSection` recursion outside the try (stack overflow → 500), page charset ignored (ISO-8859-1 accents lost), "1 1/2 cups", `/(?:es|s)$/` turning "slices" into "slic". Requests that fail validation or the fetch still spend the import budget.
-- [ ] **Parser warnings are English only.** `warnings[]` from `backend/src/lib/recipeParse.ts` reach the UI untranslated; send codes and map them to i18n keys.
-- [ ] **Pantry merge doesn't convert units.** "1 kg" in the pantry + "500 g" bought → two rows; a tracked purchase on top of a presence-only row leaves both. `toBaseQuantity` could merge within a family. Also: finishing a non-current list leaves its unchecked entries on the record (only the current list moves them).
-- [ ] **No optimistic update on list checkboxes.** A check waits for the round trip and refetch; write it into the cache first and roll back on error.
-- [ ] **Chart y-axis in unit mode** says money only, not €/kg vs €/L.
-- [ ] **Same-day price dedupe is check-then-insert** (`logPriceObservation`): two identical POSTs at once (retry after timeout, two devices) both insert. Low impact; an advisory lock per ingredient + store inside the transaction would close it.
+- [ ] **Pantry merge, what's left.** Finishing a trip now converts within a unit group (1 kg + 500 g = 1.5 kg). Open: a tracked purchase on top of a presence-only row still leaves both rows (DECISIONS.md says untracked rows are left alone; decide whether a purchase should fill it in). Finishing a non-current list leaves its unchecked entries on the record (only the current list moves them; no UI path does this today).
+- [ ] **Recipe import charset from `<meta charset>`.** The fetcher reads the charset from the `Content-Type` header only; a page that declares ISO-8859-1 only in its HTML still decodes as UTF-8.
+- [ ] **Sheets ignore Reduce Motion.** `EntrySheet` and `IngredientModal` always slide in; check `AccessibilityInfo.isReduceMotionEnabled` and appear without the slide.
+- [ ] **Picker query errors can toast twice.** `SupermarketCombobox` and `CategoryCombobox` toast a query error in a `useEffect` per mounted instance.
 
 ## Refactors and tech debt
 
@@ -120,6 +116,7 @@ Recruiters reach the app in one tap with no form.
 - [ ] **`buildServer()` split** (comes with route tests). Move everything in `backend/src/server.ts` except `listen()` into `src/app.ts` so tests can `app.inject()` in memory. Route tests later: sign HS256 tokens with `jose` against a fake `SUPABASE_JWT_SECRET`; Postgres service container + `prisma migrate deploy` in CI (also validates migrations).
 - [ ] **Faster phone testing loop.** SDK 58 is in, so Expo Go works again. Pick the loop: Expo Go for daily work (same Wi-Fi, or `npx expo start --tunnel`), EAS internal-distribution links instead of sending APKs, `expo-updates` + `eas update` for JS-only changes.
 - [ ] **Verify the rate limit behind Render's proxy.** The global limiter keys by request IP but Fastify `trustProxy` isn't configured. Check the IP Fastify sees in production, trust only the real proxy hops, and confirm separate clients don't share a bucket.
+- [ ] **Type-check `backend/prisma/seed.ts`, `prisma.config.ts` and `scripts/`.** `backend/tsconfig.json` only includes `src/**`, so CI never checks them (the demo plan relies on `seed.ts`). A second `tsconfig` with `noEmit`.
 - [ ] **`start:all` child processes.** `scripts/start-all.js` exits when either child exits but doesn't stop the other or forward signals. Forward signals, terminate the sibling, keep a failing exit code.
 
 ## Device test pass

@@ -136,16 +136,17 @@ export type PriceSeries = {
 };
 
 // One series, ascending by time: the observations in range whose currency is
-// the dominant one. Promo observations stay in the series (they are real
+// dominant in that range (so switching currency never leaves an empty range
+// while it has prices). Promo observations stay in the series (they are real
 // money) — the chart plan decides where they appear.
 export const buildPriceSeries = (
   observations: IngredientPrice[],
   range: PriceRange,
   now = new Date(),
 ): PriceSeries => {
-  const currency = dominantCurrency(observations) ?? "EUR";
-
   const inRange = observationsInRange(observations, range, now);
+  const currency =
+    dominantCurrency(inRange) ?? dominantCurrency(observations) ?? "EUR";
   const otherCurrencies = new Map<string, number>();
   const points: SeriesPoint[] = [];
 

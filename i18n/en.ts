@@ -195,6 +195,7 @@ export const en = {
     lastSeen: "Last seen {when}",
     promoTag: "Promo",
     unitPriceFormat: "{value}/{unit}",
+    unitAxisCaption: "Price per {unit}",
     openFullPage: "Open full page",
     deleteIngredient: "Delete product",
     deleteConfirm:
@@ -276,6 +277,11 @@ export const en = {
     filterRecent: "Recent",
     emptyFilter: "Nothing here yet.",
     importTitle: "Import recipe",
+    importWarnings: {
+      tooManyIngredients:
+        "More than 50 ingredients: the extra ones were dropped.",
+      tooManySteps: "More than 50 steps: the extra ones were dropped.",
+    },
     importHint:
       "Works best on sites with structured recipe data; paste always works.",
     importPasteLabel: "Paste recipe text",

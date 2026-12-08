@@ -201,6 +201,7 @@ export const es: Dictionary = {
     lastSeen: "Visto hace {when}",
     promoTag: "Promo",
     unitPriceFormat: "{value}/{unit}",
+    unitAxisCaption: "Precio por {unit}",
     openFullPage: "Abrir página completa",
     deleteIngredient: "Eliminar producto",
     deleteConfirm:
@@ -282,6 +283,10 @@ export const es: Dictionary = {
     filterRecent: "Recientes",
     emptyFilter: "Nada por aquí todavía.",
     importTitle: "Importar receta",
+    importWarnings: {
+      tooManyIngredients: "Más de 50 ingredientes: se descartaron los demás.",
+      tooManySteps: "Más de 50 pasos: se descartaron los demás.",
+    },
     importHint:
       "Funciona mejor en sitios con datos de receta estructurados; pegar texto siempre funciona.",
     importPasteLabel: "Pegar texto de la receta",

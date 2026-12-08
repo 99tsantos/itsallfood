@@ -277,10 +277,10 @@ export default function ShoppingListScreen({
         const completed =
           await completeListMutation.mutateAsync(shoppingListId);
         // The snapshot only prices the checked entries, so use the server's
-        // recorded total (in the estimate's currency), not the on-screen one.
+        // recorded total in its recorded currency, not the on-screen one.
         const recordedTotal =
-          completed.estimatedTotalMinor != null && estimate?.currency
-            ? `~${formatMoney(completed.estimatedTotalMinor, estimate.currency, t.locale)}`
+          completed.estimatedTotalMinor != null && completed.estimatedCurrency
+            ? `~${formatMoney(completed.estimatedTotalMinor, completed.estimatedCurrency, t.locale)}`
             : null;
         showSuccess(
           recordedTotal

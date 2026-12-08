@@ -31,10 +31,12 @@ const importUrlSchema = z.object({
 
 // Per-user budget, one limiter per route (see importRateLimit.ts). Keyed by
 // userId because the global auth hook has already run (onRequest) by the
-// time preHandlers execute.
+// time preHandlers execute. A body that fails validation costs nothing: the
+// handler rejects it with a 400 before any work is done.
 const requireBudget =
-  (limiter: ImportLimiter) =>
+  (limiter: ImportLimiter, schema: z.ZodType) =>
   async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!schema.safeParse(request.body ?? {}).success) return;
     const check = limiter(request.userId, Date.now());
     if (!check.allowed) {
       return reply
@@ -47,7 +49,7 @@ const requireBudget =
 export async function importRecipesRoutes(server: FastifyInstance) {
   server.post(
     "/recipes/import/parse",
-    { preHandler: requireBudget(pasteImportLimit) },
+    { preHandler: requireBudget(pasteImportLimit, parseRecipeSchema) },
     async (request, reply) => {
       const { text } = parseRecipeSchema.parse(request.body ?? {});
 
@@ -62,7 +64,7 @@ export async function importRecipesRoutes(server: FastifyInstance) {
 
   server.post(
     "/recipes/import/url",
-    { preHandler: requireBudget(urlImportLimit) },
+    { preHandler: requireBudget(urlImportLimit, importUrlSchema) },
     async (request, reply) => {
       const { url } = importUrlSchema.parse(request.body ?? {});
 

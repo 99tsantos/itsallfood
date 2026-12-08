@@ -36,7 +36,7 @@ import { useIngredientCreateSheet } from "../hooks/useIngredientCreateSheet";
 import { useIngredientStatusMap } from "../hooks/useIngredientStatusMap";
 import { useQuickAddIngredient } from "../hooks/useQuickAddIngredient";
 import type { TranslationDictionary } from "../i18n";
-import { showSuccess } from "../lib/toast";
+import { showApiError, showSuccess } from "../lib/toast";
 import { formatEntryQuantity, quantityStep } from "../lib/units";
 import { makeStyles, useTheme } from "../theme/ThemeProvider";
 import { radius, size, space, text } from "../theme/tokens";
@@ -246,8 +246,9 @@ export default function PantryScreen({ t }: { t: TranslationDictionary }) {
       // Pantry rows embed the ingredient payload, so refresh them too.
       void queryClient.invalidateQueries({ queryKey: pantryKeys.all });
       setSheet(null);
-    } catch {
-      // Reported by the global mutation toast (lib/queryClient.ts).
+    } catch (error) {
+      // useUpdateIngredient opts out of the global toast.
+      showApiError(error, t.common.errors.requestFailed);
     }
   };
 

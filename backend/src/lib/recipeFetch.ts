@@ -244,6 +244,20 @@ const net_isIpLiteral = (hostname: string): boolean =>
 
 // ---- Fetch ----------------------------------------------------------------
 
+// Decode with the charset the server declares ("text/html; charset=iso-8859-1"
+// keeps Portuguese accents); UTF-8 when it names none or one we can't decode.
+const decoderFor = (contentType: string | null): TextDecoder => {
+  const charset = /charset\s*=\s*"?([\w-]+)/i.exec(contentType ?? "")?.[1];
+  if (charset) {
+    try {
+      return new TextDecoder(charset, { fatal: false });
+    } catch {
+      // Unknown label: fall through to UTF-8.
+    }
+  }
+  return new TextDecoder("utf-8", { fatal: false });
+};
+
 const readBodyWithCap = async (response: Response): Promise<string> => {
   const declaredLength = Number(response.headers.get("content-length") ?? 0);
   if (declaredLength > MAX_BODY_BYTES) {
@@ -255,7 +269,7 @@ const readBodyWithCap = async (response: Response): Promise<string> => {
     throw new RecipeFetchError("That page returned no content");
   }
 
-  const decoder = new TextDecoder("utf-8", { fatal: false });
+  const decoder = decoderFor(response.headers.get("content-type"));
   let received = 0;
   let html = "";
   for (;;) {

@@ -81,7 +81,12 @@ const updateRecipeSchema = createRecipeSchema.partial().extend({
 });
 
 const recipeInclude = {
-  ingredients: { include: { ingredient: true } },
+  // `id` breaks ties for rows written before `position` existed (cuids sort
+  // by creation time).
+  ingredients: {
+    include: { ingredient: true },
+    orderBy: [{ position: Prisma.SortOrder.asc }, { id: Prisma.SortOrder.asc }],
+  },
   steps: { orderBy: { order: Prisma.SortOrder.asc } },
   category: true,
   _count: { select: { cookLogs: true } },
@@ -95,6 +100,7 @@ type NormalizedRecipeIngredient = {
   quantity: number | null;
   unit: string | null;
   note: string | null;
+  position: number;
 };
 
 // Shape checks (quantity > 0, known unit, unit requires quantity) already ran
@@ -124,11 +130,12 @@ const validateRecipeIngredientInputs = async (
 
   return {
     valid: true,
-    value: ingredients.map((input) => ({
+    value: ingredients.map((input, index) => ({
       ingredientId: input.ingredientId,
       quantity: input.quantity ?? null,
       unit: input.unit ?? null,
       note: normalizeNote(input.note) ?? null,
+      position: index,
     })),
   };
 };
@@ -359,10 +366,16 @@ export async function recipesRoutes(server: FastifyInstance) {
       return reply.code(409).send({ error: "Already exists" });
     }
 
+    // A single added line goes to the end of the recipe.
+    const position = await prisma.recipeIngredient.count({
+      where: { recipeId },
+    });
+
     return prisma.recipeIngredient.create({
       data: {
         recipeId,
         ingredientId,
+        position,
         quantity: quantity ?? null,
         unit: unit ?? null,
         note: normalizeNote(note) ?? null,

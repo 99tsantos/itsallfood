@@ -28,6 +28,7 @@ How to use this file:
 - **EUR and USD only for now:** `String` in the DB, Zod enum in validation (like `UNIT_LIST`), so widening is one line. The exponent table is generic. [2026-10-29]
 - **Currency is snapshotted per observation,** so changing the setting never reinterprets history. [2026-10-29]
 - **Never FX-convert.** Totals sum per currency; rows in other currencies are excluded and counted. [2026-11-07]
+- **A list estimate picks its currency first** (the one that prices the most entries), then the cheapest price within it; prices in different currencies are never compared. The trip snapshot stores its currency (`ShoppingList.estimatedCurrency`). The price chart takes its currency from the selected range. [2026-12-07]
 - **Currency setting is per device** (AsyncStorage, default from device locale). Cross-device would need a settings table, which the schema deliberately doesn't have. [2026-10-29]
 
 ## Prices
@@ -49,6 +50,7 @@ How to use this file:
 - **Honest totals:** never show a total without "N of M priced". [2026-11-07]
 - **Finishing a trip is one server transaction:** `completedAt`, the estimate snapshot, one `ESTIMATE` expense and the pantry merge. A list with nothing priced writes no expense. [2026-11-28]
 - **The list's store pre-fills price capture,** and a prefill only ever comes from that store. [2026-11-30]
+- **A finished trip is read-only.** Adding, editing, ticking or deleting entries, or changing the store, on a completed list returns 409. [2026-12-07]
 
 ## Expense ledger
 

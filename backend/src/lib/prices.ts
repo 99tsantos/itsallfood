@@ -78,33 +78,39 @@ const observationWhere = (
 // Insert-only write. If the exact same observation (ingredient + supermarket
 // + pack + brand + price + currency) was already logged today, return the
 // existing row instead of creating a duplicate.
-export const logPriceObservation = (
-  db: Db,
+//
+// Call it inside `prisma.$transaction`: a transaction-scoped advisory lock on
+// (ingredient, supermarket) makes the check-then-insert atomic, so two
+// identical requests at once (a retry after a timeout, two devices) can't both
+// insert. Outside a transaction the lock is released straight away.
+export const logPriceObservation = async (
+  db: Prisma.TransactionClient,
   input: PriceObservationInput,
   now: Date,
-) =>
-  db.ingredientPrice
-    .findFirst({
-      where: observationWhere(input, startOfUtcDay(now)),
-      orderBy: { observedAt: "desc" },
-    })
-    .then((existing) => {
-      if (existing) return existing;
+) => {
+  const lockKey = `price:${input.ingredientId}|${input.supermarketId}`;
+  await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
-      return db.ingredientPrice.create({
-        data: {
-          ingredientId: input.ingredientId,
-          supermarketId: input.supermarketId,
-          priceMinor: input.priceMinor,
-          currency: input.currency,
-          observedAt: now,
-          packQty: input.packQty ?? null,
-          packUnit: input.packUnit ?? null,
-          brand: normalizeBrand(input.brand),
-          isPromo: input.isPromo ?? null,
-        },
-      });
-    });
+  const existing = await db.ingredientPrice.findFirst({
+    where: observationWhere(input, startOfUtcDay(now)),
+    orderBy: { observedAt: "desc" },
+  });
+  if (existing) return existing;
+
+  return db.ingredientPrice.create({
+    data: {
+      ingredientId: input.ingredientId,
+      supermarketId: input.supermarketId,
+      priceMinor: input.priceMinor,
+      currency: input.currency,
+      observedAt: now,
+      packQty: input.packQty ?? null,
+      packUnit: input.packUnit ?? null,
+      brand: normalizeBrand(input.brand),
+      isPromo: input.isPromo ?? null,
+    },
+  });
+};
 
 // "Current price" for a set of ingredients: the latest observation per
 // (ingredient, supermarket, pack, brand). Read-side only; one query for the

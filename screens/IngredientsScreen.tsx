@@ -135,14 +135,12 @@ export default function IngredientsScreen({ t }: { t: TranslationDictionary }) {
 
       resetSheet();
     } catch (error) {
-      // Edits are reported by the global mutation toast; creates opt out of
-      // it (other screens fall back to the existing ingredient on a 409).
-      if (sheetMode !== "edit") {
-        if (error instanceof ApiError && error.status === 409) {
-          showError(t.common.errors.ingredientExists);
-        } else {
-          showApiError(error, t.common.errors.requestFailed);
-        }
+      // Create and update both opt out of the global toast: a 409 means the
+      // name is taken (on create or on a rename).
+      if (error instanceof ApiError && error.status === 409) {
+        showError(t.common.errors.ingredientExists);
+      } else {
+        showApiError(error, t.common.errors.requestFailed);
       }
     } finally {
       setSubmitting(false);

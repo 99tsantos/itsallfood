@@ -117,8 +117,10 @@ const useStyles = makeStyles((color) => ({
     ...text.label,
     color: color.onBand,
   },
+  // The selected chip is filled with `onBand` (white in both schemes), so its
+  // text is the band colour; `ink` turns pale in dark mode and would vanish.
   chipTextSelected: {
-    color: color.ink,
+    color: color.band,
   },
   iconButton: {
     width: size.touch,

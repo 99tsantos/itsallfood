@@ -1,4 +1,9 @@
-import { MutationCache, QueryClient } from "@tanstack/react-query";
+import {
+  focusManager,
+  MutationCache,
+  QueryClient,
+} from "@tanstack/react-query";
+import { AppState, Platform } from "react-native";
 
 import { ApiError } from "../apis/client";
 import { getActiveTranslations } from "../i18n";
@@ -40,3 +45,15 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+// Web refetches stale queries when the tab regains focus out of the box; on
+// a phone that signal is the app returning to the foreground. Without it a
+// list finished on another device stays stale until a full reload.
+if (Platform.OS !== "web") {
+  focusManager.setEventListener((handleFocus) => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      handleFocus(state === "active");
+    });
+    return () => subscription.remove();
+  });
+}
