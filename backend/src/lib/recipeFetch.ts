@@ -322,7 +322,7 @@ export const fetchRecipeHtml = async (rawUrl: string): Promise<FetchedPage> => {
         headers: {
           // Be explicit about what we accept: HTML only, no assets.
           accept: "text/html,application/xhtml+xml",
-          "user-agent": "itsallfood/1.0 (+recipe import)",
+          "user-agent": "beetbox/1.0 (+recipe import)",
         },
       });
     } catch (error) {

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beet &amp; Herb: icon and mascot sketches</title>
+<style>
+  :root { --herb:#203828; --beet:#b3134f; --muted:#5b6b60; --paper:#f6f7f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--herb); background:#eef0ed; }
+  header { background:var(--herb); color:#fff; padding:28px 32px 24px; }
+  header h1 { margin:0 0 4px; font-size:26px; letter-spacing:-.01em; }
+  header p { margin:0; opacity:.75; max-width:72ch; }
+  section.block { padding:26px 32px 6px; }
+  section.block > h2 { margin:0 0 4px; font-size:20px; }
+  section.block > p { margin:0 0 16px; color:var(--muted); max-width:78ch; }
+  .row { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+  .card { background:#fff; border:2px solid var(--herb); border-radius:16px; padding:18px; }
+  .card h3 { margin:0 0 4px; font-size:16px; display:flex; gap:8px; align-items:baseline; }
+  .card h3 span { font-size:12px; font-weight:600; color:#fff; background:var(--beet); border-radius:99px; padding:1px 8px; }
+  .card p { margin:0 0 12px; color:var(--muted); font-size:13.5px; max-width:44ch; }
+  .hero { display:flex; gap:16px; align-items:flex-end; }
+  .sizes { display:flex; gap:10px; align-items:flex-end; }
+  .sizes figure, .tile figure { margin:0; text-align:center; font-size:11px; color:var(--muted); }
+  svg { display:block; flex-shrink:0; }
+  .sq { border-radius:22.4%; box-shadow:0 0 0 1px rgba(32,56,40,.18); }
+  .ci { border-radius:50%; box-shadow:0 0 0 1px rgba(32,56,40,.18); }
+  .walls { display:flex; gap:10px; margin-top:12px; }
+  .wall { border-radius:12px; padding:12px; display:flex; gap:12px; }
+  .wall.light { background:linear-gradient(135deg,#dfe6ee,#f3e9e2); }
+  .wall.dark { background:linear-gradient(135deg,#141a22,#2a2230); }
+  .grid7 { display:flex; flex-wrap:wrap; gap:10px; }
+  .grid7 + .grid7 { margin-top:14px; padding-top:14px; border-top:1px solid rgba(32,56,40,.12); }
+  .tile svg { border-radius:14px; }
+  .tile figure { font-weight:600; color:var(--herb); }
+  .phone { border:6px solid #111; border-radius:30px; overflow:hidden; }
+  .scene svg { border-radius:12px; }
+  ul.map { margin:0; padding-left:18px; color:var(--herb); }
+  ul.map li { margin:3px 0; }
+  footer { padding:20px 32px 40px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Beet &amp; Herb</h1>
+  <p>Round two. Peekaboo refined into an icon set, Herb designed as Beet's partner, and the pair put to work: expressions, actions, splash, household onboarding, plus the onigiri concept. Same sticker style throughout: white outline, big anime eyes, blush.</p>
+</header>
+<div id="app"></div>
+<footer>Sketches drawn as SVG by hand. Colours: herb #203828, beet #b3134f and white from the app, plus leaf greens, a deep beet and a blush pink added for the characters.</footer>
+
+<script>
+// ---------- palette ----------
+const H = '#203828', B = '#b3134f', W = '#ffffff', PAPER = '#f6f7f5';
+const BD = '#8e0f3f', LEAF = '#4f7d5a', HB = '#6a9e72', HD = '#3d6a49', BL = '#f4a9c3';
+const BEETPAL = { body:B, deep:BD, leaf:LEAF, vein:H, ink:H, hl:W, blush:BL, shine:W, heart:W };
+const HERBPAL = { body:HB, deep:HD, leaf:HD, vein:HD, ink:H, hl:W, blush:BL, shine:W, heart:B };
+const MONO_BG = '#dfe7e1';
+const MONOPAL = { body:H, deep:H, leaf:H, vein:MONO_BG, ink:MONO_BG, hl:H, blush:'none', shine:'none', heart:MONO_BG };
+
+// ---------- shapes ----------
+const BEET = 'M50 36 C70 36 80 50 79 62 C78 74 66 82 56 84 Q52 88 50 95 Q48 88 44 84 C34 82 22 74 21 62 C20 50 30 36 50 36 Z';
+const HERB = 'M0 -34 C14 -26 26 -10 25 6 C24 22 13 31 0 31 C-13 31 -24 22 -25 6 C-26 -10 -14 -26 0 -34 Z';
+const ONIGIRI = 'M0 -30 C7 -30 30 12 29 21 C28 29 -28 29 -29 21 C-30 12 -7 -30 0 -30 Z';
+const LEAF_P = 'M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z';
+const HEART = 'M0 3.2 C-6 -0.8 -4.6 -5.6 -1.6 -5 C-.6 -4.8 0 -4 0 -3.4 C0 -4 .6 -4.8 1.6 -5 C4.6 -5.6 6 -0.8 0 3.2Z';
+const STAR = 'M0 -6 Q1 -1 6 0 Q1 1 0 6 Q-1 1 -6 0 Q-1 -1 0 -6Z';
+
+const leafM = (x, y, rot, s, p) =>
+  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="${LEAF_P}" fill="${p.leaf}"/><path d="M0 -2 L0 -21" stroke="${p.vein}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g>`;
+const sparkle = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="${STAR}" fill="${c}"/>`;
+const heart = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="${HEART}" fill="${c}"/>`;
+
+// ---------- faces ----------
+function eyePair(t, ex, ey, s, p) {
+  const one = (x, kind) => {
+    const tr = `translate(${x} ${ey}) scale(${s})`;
+    switch (kind) {
+      case 'dot': return `<g transform="${tr}"><ellipse rx="4" ry="5.3" fill="${p.ink}"/><circle cx="-1.3" cy="-2.1" r="1.7" fill="${p.hl}"/><circle cx="1.4" cy="2" r=".75" fill="${p.hl}"/></g>`;
+      case 'big': return `<g transform="${tr} scale(1.12)"><ellipse rx="4" ry="5.3" fill="${p.ink}"/><circle cx="-1.2" cy="-2" r="2" fill="${p.hl}"/><circle cx="1.5" cy="2.1" r="1" fill="${p.hl}"/><circle cx="1.9" cy="-2.7" r=".6" fill="${p.hl}"/></g>`;
+      case 'happy': return `<path transform="${tr}" d="M-4 1.5 Q0 -4 4 1.5" fill="none" stroke="${p.ink}" stroke-width="2.2" stroke-linecap="round"/>`;
+      case 'closed': return `<path transform="${tr}" d="M-4 -.5 Q0 3 4 -.5" fill="none" stroke="${p.ink}" stroke-width="2" stroke-linecap="round"/>`;
+      case 'shock': return `<g transform="${tr}"><ellipse rx="4.3" ry="5" fill="${W}" stroke="${p.ink}" stroke-width="1.4"/><circle r="1.6" fill="${p.ink}"/></g>`;
+      case 'heart': return `<path transform="${tr} scale(1.2)" d="${HEART}" fill="${p.heart}" stroke="${p.ink}" stroke-width=".9"/>`;
+    }
+  };
+  if (t === 'wink') return one(-ex, 'dot') + one(ex, 'happy');
+  return one(-ex, t) + one(ex, t);
+}
+function mouth(t, y, s, p) {
+  const tr = `translate(0 ${y}) scale(${s})`;
+  switch (t) {
+    case 'cat': return `<path transform="${tr}" d="M-3.2 0 Q-1.6 2.4 0 0 Q1.6 2.4 3.2 0" fill="none" stroke="${p.ink}" stroke-width="1.5" stroke-linecap="round"/>`;
+    case 'open': return `<g transform="${tr}"><path d="M-3.4 -.6 Q0 5 3.4 -.6 Z" fill="${p.ink}" stroke="${p.ink}" stroke-width="1" stroke-linejoin="round"/><path d="M-1.7 2.2 Q0 .9 1.7 2.2 Q0 3.6 -1.7 2.2Z" fill="${p.blush === 'none' ? p.hl : BL}"/></g>`;
+    case 'o': return `<ellipse transform="${tr}" cy="1" rx="1.9" ry="2.3" fill="${p.ink}"/>`;
+    case 'small-o': return `<ellipse transform="${tr}" cy="1" rx="1.2" ry="1.4" fill="${p.ink}"/>`;
+    case 'drool': return mouth('open', y, s, p) + `<path transform="${tr} translate(3 2.4)" d="M0 0 Q1.7 3 0 4.4 Q-1.7 3 0 0Z" fill="#d4ecf7" stroke="${p.ink}" stroke-width=".5"/>`;
+  }
+}
+const FACES = {
+  smile:  ['dot', 'cat'],
+  hi:     ['dot', 'open'],
+  joy:    ['happy', 'open'],
+  love:   ['heart', 'open'],
+  hungry: ['big', 'drool'],
+  shock:  ['shock', 'o'],
+  sleepy: ['closed', 'small-o'],
+  wink:   ['wink', 'open'],
+};
+function face(preset, g, p) {
+  const [e, m] = FACES[preset];
+  let out = '';
+  if (p.blush !== 'none') out += `<ellipse cx="${-g.bx}" cy="${g.by}" rx="4.4" ry="2.4" fill="${p.blush}" opacity=".9"/><ellipse cx="${g.bx}" cy="${g.by}" rx="4.4" ry="2.4" fill="${p.blush}" opacity=".9"/>`;
+  out += eyePair(e, g.ex, g.ey, g.es, p) + mouth(m, g.my, g.ms, p);
+  if (preset === 'sleepy') out += `<text x="${g.ex + 9}" y="${g.ey - 9}" font-family="system-ui,sans-serif" font-weight="800" font-size="8" fill="${p.ink}">z</text><text x="${g.ex + 15}" y="${g.ey - 15}" font-family="system-ui,sans-serif" font-weight="800" font-size="6" fill="${p.ink}">z</text>`;
+  if (preset === 'shock') out += `<path d="M${g.ex + 12} ${g.ey - 16} q2 4 0 7" stroke="#8fc6e0" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  return out;
+}
+
+// ---------- characters (local coords, centre of body at 0,0) ----------
+function beet(o = {}) {
+  const p = o.pal || BEETPAL, fy = o.faceY ?? 2;
+  const arms = o.arms ?? 'side';
+  const tuft = o.tuftFace ? herbMini() : leafM(0, -33, 0, .72, p);
+  let armsBack = '', armsFront = '';
+  if (arms === 'side') armsBack = `<g fill="${p.deep}"><ellipse cx="-28" cy="10" rx="5" ry="4" transform="rotate(30 -28 10)"/><ellipse cx="28" cy="10" rx="5" ry="4" transform="rotate(-30 28 10)"/></g>`;
+  if (arms === 'up') armsBack = `<g fill="${p.deep}"><ellipse cx="-30" cy="-24" rx="4" ry="6.2" transform="rotate(-35 -30 -24)"/><ellipse cx="30" cy="-24" rx="4" ry="6.2" transform="rotate(35 30 -24)"/><path d="M-24 -14 L-29 -21 M24 -14 L29 -21" stroke="${p.deep}" stroke-width="4" stroke-linecap="round"/></g>`;
+  if (typeof arms === 'object') { armsBack = arms.back || ''; armsFront = arms.front || ''; }
+  const feet = o.feet === false ? '' : `<g fill="${p.deep}"><ellipse cx="-10" cy="27" rx="6.5" ry="4"/><ellipse cx="10" cy="27" rx="6.5" ry="4"/></g>`;
+  return `
+    <path d="M0 -24 Q-3 -29 -7 -31 M0 -24 L0 -33 M0 -24 Q3 -29 7 -31" stroke="${p.body}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${leafM(-7, -31, -32, .6, p)}${leafM(7, -31, 32, .6, p)}${tuft}
+    ${armsBack}${feet}
+    <path transform="translate(-50 -62)" d="${BEET}" fill="${p.body}"/>
+    ${p.shine === 'none' ? '' : `<ellipse cx="-15" cy="-10" rx="5" ry="3" transform="rotate(-35 -15 -10)" fill="${p.shine}" opacity=".35"/>`}
+    ${face(o.face || 'smile', { ex: 11, ey: fy, es: 1.25, my: fy + 7, ms: 1.1, bx: 19, by: fy + 8 }, p)}
+    ${armsFront}`;
+}
+// tiny herb face hidden as the middle leaf of beet's tuft
+function herbMini() {
+  return `<g transform="translate(0 -33)">
+    <path transform="scale(.82)" d="${LEAF_P}" fill="${HB}"/>
+    <circle cx="-2.5" cy="-10.5" r="1.35" fill="${H}"/><circle cx="2.5" cy="-10.5" r="1.35" fill="${H}"/>
+    <circle cx="-2.9" cy="-11" r=".45" fill="${W}"/><circle cx="2.1" cy="-11" r=".45" fill="${W}"/>
+    <ellipse cx="-4.4" cy="-8" rx="1.3" ry=".75" fill="${BL}"/><ellipse cx="4.4" cy="-8" rx="1.3" ry=".75" fill="${BL}"/>
+  </g>`;
+}
+function herb(o = {}) {
+  const p = o.pal || HERBPAL, fy = o.faceY ?? 6;
+  const arms = o.arms ?? 'side';
+  let armsBack = '', armsFront = '';
+  if (arms === 'side') armsBack = `<g fill="${p.deep}"><ellipse cx="-25" cy="13" rx="5" ry="4" transform="rotate(30 -25 13)"/><ellipse cx="25" cy="13" rx="5" ry="4" transform="rotate(-30 25 13)"/></g>`;
+  if (arms === 'up') armsBack = `<g fill="${p.deep}"><ellipse cx="-27" cy="-8" rx="4.2" ry="5.6" transform="rotate(-30 -27 -8)"/><ellipse cx="27" cy="-8" rx="4.2" ry="5.6" transform="rotate(30 27 -8)"/></g>`;
+  if (typeof arms === 'object') { armsBack = arms.back || ''; armsFront = arms.front || ''; }
+  return `
+    <path d="M0 -33 Q7 -40 2 -46" stroke="${p.body}" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    ${armsBack}
+    <g fill="${p.deep}"><ellipse cx="-9" cy="31" rx="6.5" ry="4"/><ellipse cx="9" cy="31" rx="6.5" ry="4"/></g>
+    <path d="${HERB}" fill="${p.body}"/>
+    <path d="M0 -30 V-12 M0 -24 L-6 -28 M0 -24 L6 -28 M0 -17 L-8 -21 M0 -17 L8 -21" stroke="${p.vein}" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".5"/>
+    ${p.shine === 'none' ? '' : `<ellipse cx="-14" cy="-6" rx="4.4" ry="2.6" transform="rotate(-50 -14 -6)" fill="${p.shine}" opacity=".35"/>`}
+    ${face(o.face || 'smile', { ex: 10, ey: fy, es: 1.2, my: fy + 7, ms: 1, bx: 17, by: fy + 8 }, p)}
+    ${armsFront}`;
+}
+const at = (x, y, s, inner, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${inner}</g>`;
+
+// ---------- svg wrapper with sticker-outline filter ----------
+let fid = 0;
+function svg(w, h, px, draw, { cls = '', r = 3 } = {}) {
+  const id = 'stk' + (fid++);
+  const stk = m => `<g filter="url(#${id})">${m}</g>`;
+  return `<svg class="${cls}" width="${px}" height="${Math.round(px * h / w)}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="${id}" x="-25%" y="-25%" width="150%" height="150%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="${r}" result="d"/>
+      <feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter></defs>${draw(stk, id)}</svg>`;
+}
+
+// ---------- icons ----------
+function peekHands(p, edge) {
+  return `<g fill="${p.deep}" stroke="${edge}" stroke-width="1.4" stroke-linejoin="round">
+      <path d="M-26 12 Q-26 1.5 -18.5 1.5 Q-11 1.5 -11 12 Z"/><path d="M11 12 Q11 1.5 18.5 1.5 Q26 1.5 26 12 Z"/></g>
+    <path d="M-21 6.5 V11 M-16 6.5 V11 M16 6.5 V11 M21 6.5 V11" stroke="${edge}" stroke-width="1" stroke-linecap="round" opacity=".75"/>`;
+}
+function peek(stk, { pal = BEETPAL, bg = H, tuftFace = false, mono = false, face: f = 'hi' } = {}) {
+  const ch = at(50, 85, 1.45, beet({ pal, tuftFace, face: f, faceY: -14, feet: false, arms: { front: peekHands(pal, mono ? bg : W) } }));
+  return `<rect width="100" height="100" fill="${bg}"/>${mono ? ch : stk(ch)}`;
+}
+const ICONS = [
+  { name: 'Peekaboo', tag: 'refined', note: 'Leaf tuft pulled in so the circle crop never clips it, stems connect leaves to the body, hands now read as hands (deep beet + knuckle lines), eyes bigger and more chibi.', draw: s => peek(s) },
+  { name: 'Peekaboo + secret Herb', tag: 'easter egg', note: 'The middle leaf of the tuft is Herb with a tiny face. Close up you see the duo; at 29px it is just a leaf. Costs nothing at small sizes.', draw: s => peek(s, { tuftFace: true }) },
+  { name: 'Themed (Android 13+)', tag: 'monochrome', note: 'Single-colour silhouette Android tints to the wallpaper. Face cut out of the body, no outline. Shown with a default tint.', draw: s => peek(s, { pal: MONOPAL, bg: MONO_BG, mono: true }) },
+];
+function iconCard(ic) {
+  return `<div class="card">
+    <h3>${ic.name} <span>${ic.tag}</span></h3><p>${ic.note}</p>
+    <div class="hero">${svg(100, 100, 150, ic.draw, { cls: 'sq' })}
+      <div class="sizes">
+        <figure>${svg(100, 100, 60, ic.draw, { cls: 'sq' })}60</figure>
+        <figure>${svg(100, 100, 40, ic.draw, { cls: 'sq' })}40</figure>
+        <figure>${svg(100, 100, 29, ic.draw, { cls: 'sq' })}29</figure>
+        <figure>${svg(100, 100, 60, ic.draw, { cls: 'ci' })}circle</figure>
+      </div></div>
+    <div class="walls">
+      <div class="wall light">${svg(100, 100, 46, ic.draw, { cls: 'sq' })}${svg(100, 100, 46, ic.draw, { cls: 'ci' })}</div>
+      <div class="wall dark">${svg(100, 100, 46, ic.draw, { cls: 'sq' })}${svg(100, 100, 46, ic.draw, { cls: 'ci' })}</div>
+    </div></div>`;
+}
+// adaptive: full 108dp canvas, visible 72dp, safe 66dp
+function adaptiveCard() {
+  const draw = (stk) => {
+    const fg = `<g transform="translate(54 54) scale(.667) translate(-50 -50)">${stk(at(50, 85, 1.45, beet({ tuftFace: true, face: 'hi', faceY: -14, feet: false, arms: { front: peekHands(BEETPAL, W) } })))}</g>`;
+    return `<rect width="108" height="108" fill="${H}"/>
+      <defs><clipPath id="vis${fid}"><circle cx="54" cy="54" r="36"/></clipPath></defs>
+      <g opacity=".28">${fg}</g>
+      <g clip-path="url(#vis${fid})"><rect width="108" height="108" fill="${H}"/>${fg}</g>
+      <circle cx="54" cy="54" r="36" fill="none" stroke="${W}" stroke-width=".6" opacity=".7"/>
+      <circle cx="54" cy="54" r="33" fill="none" stroke="${BL}" stroke-width=".6" stroke-dasharray="2 2"/>`;
+  };
+  return `<div class="card"><h3>Android adaptive <span>layout check</span></h3>
+    <p>Full 108dp canvas, faded outside the visible 72dp circle; pink dashes are the 66dp safe zone. The body is cut at the visible edge, so Peekaboo still peeks on every launcher shape.</p>
+    ${svg(108, 108, 220, draw)}</div>`;
+}
+
+// ---------- cast + expressions ----------
+function castCard() {
+  const draw = stk => `<rect width="240" height="150" fill="${PAPER}"/>
+    <ellipse cx="75" cy="133" rx="30" ry="5" fill="${H}" opacity=".08"/><ellipse cx="165" cy="133" rx="28" ry="5" fill="${H}" opacity=".08"/>
+    ${stk(at(75, 90, 1.3, beet({ face: 'smile' })))}
+    ${stk(at(165, 90, 1.3, herb({ face: 'smile' })))}`;
+  return `<div class="card"><h3>Beet <span>the eater</span></h3>
+    <p>Round, loud, always hungry. Beet reacts to food and money: price drops, cravings, a full pantry.</p>
+    ${svg(240, 150, 420, draw, { r: 3 })}
+    <h3 style="margin-top:12px">Herb <span>the planner</span></h3>
+    <p>A plump basil leaf with a curled tip, in a lighter green so it never vanishes on the herb band. Herb handles lists, carts and planning.</p></div>`;
+}
+const EXPR = [['smile', 'Default'], ['joy', 'Happy'], ['love', 'Love it'], ['hungry', 'Hungry'], ['shock', 'Price shock'], ['sleepy', 'Nothing yet'], ['wink', 'Done!']];
+function exprBlock() {
+  const tile = (fn, f) => svg(100, 100, 104, stk => `<rect width="100" height="100" fill="${PAPER}"/>${stk(fn === 'beet' ? at(50, 62, 1.05, beet({ face: f })) : at(50, 57, 1.1, herb({ face: f })))}`, { r: 2.6 });
+  const row = fn => EXPR.map(([f, l]) => `<div class="tile"><figure>${tile(fn, f)}${l}</figure></div>`).join('');
+  return `<div class="card"><div class="grid7">${row('beet')}</div><div class="grid7">${row('herb')}</div></div>`;
+}
+
+// ---------- action scenes ----------
+function sceneTag(stk) {
+  const tag = `<g transform="translate(160 62) rotate(15)">
+      <path d="M-26 0 L-16 -14 H22 Q26 -14 26 -10 V10 Q26 14 22 14 H-16 Z" fill="${W}" stroke="${H}" stroke-width="2.6" stroke-linejoin="round"/>
+      <circle cx="-16" cy="0" r="2.6" fill="${PAPER}" stroke="${H}" stroke-width="1.4"/>
+      <text x="6" y="4.5" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="12" fill="${B}">−20%</text></g>`;
+  const arms = { back: `<ellipse cx="-28" cy="10" rx="5" ry="4" transform="rotate(30 -28 10)" fill="${BD}"/><ellipse cx="30" cy="-14" rx="4.2" ry="5.6" transform="rotate(35 30 -14)" fill="${BD}"/>` };
+  return `<rect width="200" height="170" fill="${PAPER}"/>
+    <ellipse cx="88" cy="152" rx="40" ry="6" fill="${H}" opacity=".08"/>
+    <path d="M132 83 Q137 68 144.5 58" stroke="${H}" stroke-width="1.6" fill="none"/>
+    ${tag}
+    ${stk(at(88, 106, 1.45, beet({ face: 'joy', arms })))}
+    ${sparkle(178, 26, .9, B)}${sparkle(124, 34, .6, LEAF)}${sparkle(34, 48, .75, B)}${sparkle(184, 104, .55, LEAF)}`;
+}
+function sceneCart(stk) {
+  const herbArms = { back: `<ellipse cx="-25" cy="13" rx="5" ry="4" transform="rotate(30 -25 13)" fill="${HD}"/>`, front: `<ellipse cx="21" cy="-9" rx="5" ry="4" transform="rotate(-20 21 -9)" fill="${HD}" stroke="${W}" stroke-width="1.2"/>` };
+  return `<rect width="200" height="170" fill="${PAPER}"/>
+    <ellipse cx="104" cy="161" rx="80" ry="6" fill="${H}" opacity=".08"/>
+    <path d="M6 112 H20 M2 124 H18 M8 136 H20" stroke="${H}" stroke-width="2.4" stroke-linecap="round" opacity=".25"/>
+    ${stk(at(126, 82, 1.05, beet({ face: 'joy', arms: 'up', feet: false })))}
+    <path d="M80 100 H172 L162 140 H90 Z" fill="${W}" stroke="${H}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M103 100 L106 140 M126 100 V140 M149 100 L146 140 M84 120 H168" stroke="${H}" stroke-width="2" opacity=".45"/>
+    <path d="M90 140 L86 148 H166" stroke="${H}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="96" cy="154" r="6" fill="${H}"/><circle cx="96" cy="154" r="2" fill="${W}"/>
+    <circle cx="156" cy="154" r="6" fill="${H}"/><circle cx="156" cy="154" r="2" fill="${W}"/>
+    <path d="M80 102 L64 112" stroke="${H}" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M65 111.5 L57 116.5" stroke="${B}" stroke-width="5.5" stroke-linecap="round"/>
+    ${stk(at(38, 124, 1.05, herb({ face: 'hi', arms: herbArms })))}`;
+}
+function sceneList(stk) {
+  const rows = [126, 138, 150].map((y, i) => `
+      <rect x="102" y="${y - 4}" width="7" height="7" rx="1.5" fill="none" stroke="${H}" stroke-width="1.6"/>
+      ${i < 2 ? `<path d="M103 ${y} l2.4 2.6 l4.8 -6" stroke="${B}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      <path d="M114 ${y} H${i === 2 ? 126 : 134}" stroke="${LEAF}" stroke-width="3" stroke-linecap="round" opacity="${i < 2 ? .45 : 1}"/>`).join('');
+  return `<rect width="200" height="175" fill="${PAPER}"/>
+    <ellipse cx="80" cy="166" rx="38" ry="6" fill="${H}" opacity=".08"/>
+    ${stk(at(76, 98, 1.5, herb({ face: 'wink' })))}
+    <rect x="96" y="112" width="46" height="50" rx="5" fill="${W}" stroke="${H}" stroke-width="3"/>
+    <rect x="109" y="107" width="20" height="9" rx="2.5" fill="${H}"/>
+    ${rows}
+    <ellipse cx="96" cy="136" rx="5" ry="4.2" fill="${HD}" stroke="${W}" stroke-width="1.4"/>
+    ${sparkle(160, 52, .8, B)}${sparkle(40, 36, .6, LEAF)}`;
+}
+
+// ---------- splash / onboarding ----------
+function splash(stk) {
+  return `<rect width="180" height="380" fill="${H}"/>
+    ${heart(90, 118, 1.6, B)}${sparkle(48, 132, .7, W)}${sparkle(138, 128, .55, W)}
+    ${stk(at(64, 186, 1.25, herb({ face: 'joy' }), -8))}
+    ${stk(at(117, 190, 1.2, beet({ face: 'joy' }), 8))}
+    <text x="90" y="278" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="25" letter-spacing="-.5" fill="${W}">beetbox</text>
+    <circle cx="80" cy="340" r="3" fill="${W}" opacity=".9"/><circle cx="90" cy="340" r="3" fill="${W}" opacity=".5"/><circle cx="100" cy="340" r="3" fill="${W}" opacity=".25"/>`;
+}
+function household(stk) {
+  const beetArms = { back: `<ellipse cx="-28" cy="10" rx="5" ry="4" transform="rotate(30 -28 10)" fill="${BD}"/>`, front: `<ellipse cx="25" cy="8" rx="5" ry="4" fill="${BD}"/>` };
+  const herbArms = { back: `<ellipse cx="25" cy="13" rx="5" ry="4" transform="rotate(-30 25 13)" fill="${HD}"/>`, front: `<ellipse cx="-22" cy="10" rx="5" ry="4" fill="${HD}"/>` };
+  return `<rect width="180" height="380" fill="${PAPER}"/>
+    <path d="M30 156 L90 104 L150 156 V252 H30 Z" fill="#e4ebe5" stroke="${H}" stroke-width="3.5" stroke-linejoin="round"/>
+    <rect x="114" y="112" width="12" height="22" fill="#e4ebe5" stroke="${H}" stroke-width="3"/>
+    <path d="M28 156 L90 102 L152 156" fill="none" stroke="${H}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    ${heart(90, 160, 2.2, B)}
+    <ellipse cx="90" cy="246" rx="52" ry="5" fill="${H}" opacity=".1"/>
+    ${stk(at(66, 212, 1, beet({ face: 'love', arms: beetArms })))}
+    ${stk(at(114, 214, 1, herb({ face: 'joy', arms: herbArms })))}
+    <text x="90" y="292" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="16" fill="${H}">Cooking for two?</text>
+    <text x="90" y="312" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#5b6b60">Share the lists and the pantry</text>
+    <text x="90" y="326" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#5b6b60">with your household.</text>
+    <rect x="30" y="344" width="120" height="22" rx="11" fill="${B}"/>
+    <text x="90" y="359" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="10.5" fill="${W}">Invite someone</text>`;
+}
+
+// ---------- onigiri concept ----------
+function onigiri(stk) {
+  const p = BEETPAL;
+  const body = `${leafM(-2, -28, -30, .5, p)}${leafM(2, -28, 30, .5, p)}
+    <path d="${ONIGIRI}" fill="${B}"/>
+    <path d="M-13 9 H13 L15 27.5 H-15 Z" fill="${H}"/>
+    <ellipse cx="-10" cy="-12" rx="3.6" ry="2.2" transform="rotate(-55 -10 -12)" fill="${W}" opacity=".35"/>
+    ${face('smile', { ex: 8.5, ey: -4, es: 1.05, my: 3, ms: .95, bx: 15, by: 3 }, p)}`;
+  return `<rect width="100" height="100" fill="${H}"/>${stk(at(50, 58, 1.35, body))}`;
+}
+
+// ---------- page ----------
+document.getElementById('app').innerHTML = `
+  <section class="block"><h2>1. App icon set</h2>
+    <p>Peekaboo, refined. The first two are candidates for the actual icon; the other two are the Android versions Expo needs.</p>
+    <div class="row">${ICONS.map(iconCard).join('')}${adaptiveCard()}</div></section>
+
+  <section class="block"><h2>2. Meet the cast</h2>
+    <p>Same construction for both: sticker outline, stubby arms and feet, big glossy eyes, blush. Beet keeps the herb-green leaves; Herb gets a lighter leaf green so the two never blend.</p>
+    <div class="row">${castCard()}
+      <div class="card"><h3>Where they show up <span>mascot system</span></h3>
+        <ul class="map">
+          <li><b>Price drop</b>: Beet with the tag (Happy)</li>
+          <li><b>Price went up</b>: Beet, Price shock</li>
+          <li><b>Empty pantry / list / recipes</b>: Nothing yet (sleepy)</li>
+          <li><b>List finished, meal cooked</b>: Herb, Done!</li>
+          <li><b>Recipe you cook a lot</b>: Love it</li>
+          <li><b>Errors</b>: Price shock, without the joke copy</li>
+          <li><b>Splash</b>: both, cheek to cheek</li>
+          <li><b>Household invite</b>: the pair at home</li>
+        </ul>
+        <p style="margin-top:10px">Rule of thumb: one character per screen, never on screens where you're typing or scanning a list.</p></div>
+    </div></section>
+
+  <section class="block"><h2>3. Expression set</h2>
+    <p>One body, swappable faces. Top row Beet, bottom row Herb. Labels are the moment each face is for.</p>
+    ${exprBlock()}</section>
+
+  <section class="block"><h2>4. Actions</h2>
+    <p>Poses for specific screens.</p>
+    <div class="row">
+      <div class="card scene"><h3>Price drop <span>Beet</span></h3><p>Product detail or a toast when a tracked price falls.</p>${svg(200, 170, 300, sceneTag, { r: 3.4 })}</div>
+      <div class="card scene"><h3>Shopping run <span>both</span></h3><p>Shopping list header, or the empty state before the first list.</p>${svg(200, 170, 300, sceneCart, { r: 3.4 })}</div>
+      <div class="card scene"><h3>List done <span>Herb</span></h3><p>When every item on a list is ticked off.</p>${svg(200, 175, 300, sceneList, { r: 3.4 })}</div>
+    </div></section>
+
+  <section class="block"><h2>5. Splash and household onboarding</h2>
+    <p>Best buds at full size, where the duo has room to read. The household screen is the chibi-pair idea. Its copy is placeholder.</p>
+    <div class="row">
+      <div class="phone">${svg(180, 380, 230, splash, { r: 3 })}</div>
+      <div class="phone">${svg(180, 380, 230, household, { r: 2.6 })}</div>
+    </div></section>
+
+  <section class="block"><h2>6. Onigiri beet <span style="font-size:13px;color:var(--muted);font-weight:500">concept only</span></h2>
+    <p>Beet as a rice ball with a herb nori band. Cute and the most anime, but it reads as "snack" before "beet".</p>
+    <div class="row"><div class="card"><div class="hero">${svg(100, 100, 150, onigiri, { cls: 'sq' })}<div class="sizes"><figure>${svg(100, 100, 60, onigiri, { cls: 'sq' })}60</figure><figure>${svg(100, 100, 29, onigiri, { cls: 'sq' })}29</figure></div></div></div></div></section>
+`;
+</script>
+</body>
+</html>

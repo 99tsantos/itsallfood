@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "itsallfood",
+    "name": "Beetbox",
     "slug": "itsallfood",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,10 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.itsallfood.app"
+      "bundleIdentifier": "com.beetbox.app"
     },
     "web": {
-      "favicon": "./assets/icon.png"
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -21,7 +21,12 @@
       "expo-image"
     ],
     "android": {
-      "package": "com.itsallfood.app"
+      "package": "com.beetbox.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#203828"
+      }
     },
     "extra": {
       "eas": {

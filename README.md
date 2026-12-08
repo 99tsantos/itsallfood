@@ -1,4 +1,4 @@
-# ItsAllFood
+# Beetbox
 
 This project has been refactored to a clean Expo React Native app. The old Next.js and Flutter frontend scaffolding has been removed so the app runs as a native/mobile-first React Native project.
 
