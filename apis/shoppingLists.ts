@@ -25,6 +25,8 @@ export type ShoppingList = {
   completedAt?: string | null;
   /** Snapshot of the auto-estimated total at completion, in minor units. */
   estimatedTotalMinor?: number | null;
+  /** Currency of `estimatedTotalMinor`. */
+  estimatedCurrency?: string | null;
   createdAt: string;
   entries: ShoppingListEntry[];
 };

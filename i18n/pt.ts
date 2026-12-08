@@ -201,6 +201,7 @@ export const pt: Dictionary = {
     lastSeen: "Visto há {when}",
     promoTag: "Promo",
     unitPriceFormat: "{value}/{unit}",
+    unitAxisCaption: "Preço por {unit}",
     openFullPage: "Abrir página completa",
     deleteIngredient: "Eliminar produto",
     deleteConfirm:
@@ -282,6 +283,11 @@ export const pt: Dictionary = {
     filterRecent: "Recentes",
     emptyFilter: "Nada aqui ainda.",
     importTitle: "Importar receita",
+    importWarnings: {
+      tooManyIngredients:
+        "Mais de 50 ingredientes: os restantes foram descartados.",
+      tooManySteps: "Mais de 50 passos: os restantes foram descartados.",
+    },
     importHint:
       "Funciona melhor em sites com dados estruturados de receita; colar texto sempre funciona.",
     importPasteLabel: "Colar texto da receita",

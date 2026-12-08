@@ -178,7 +178,10 @@ function RootContent() {
   if (!sessionReady || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={color.ink} />
+        <ActivityIndicator
+          color={color.ink}
+          accessibilityLabel={t.common.loading}
+        />
       </View>
     );
   }

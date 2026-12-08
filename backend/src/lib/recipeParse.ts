@@ -28,8 +28,11 @@ export type RecipeDraft = {
   sourceUrl: string | null;
   steps: string[];
   ingredients: RecipeDraftIngredient[];
-  warnings: string[];
+  /** Codes, translated by the app (i18n `recipes.importWarnings`). */
+  warnings: RecipeDraftWarning[];
 };
+
+export type RecipeDraftWarning = "tooManyIngredients" | "tooManySteps";
 
 export const emptyRecipeDraft = (sourceUrl: string | null): RecipeDraft => ({
   title: "",
@@ -189,7 +192,7 @@ const UNICODE_FRACTIONS: Record<string, number> = {
   "⅔": 2 / 3,
 };
 
-// "1,5" / "1.5" / "1/2" / "½" at the start of a line. Thousands separators
+// "1,5" / "1.5" / "1/2" / "½" / "1 1/2" / "1 ½" at the start of a line. Thousands separators
 // ("1.000 g") are out of scope on purpose — ambiguous against decimals.
 const parseLeadingQuantity = (
   line: string,
@@ -199,10 +202,29 @@ const parseLeadingQuantity = (
     return { quantity: fraction, rest: line.slice(1).trim() };
   }
 
+  // "1 1/2 cups": a whole number and a fraction.
+  const mixed = /^(\d+)\s+(\d+)\/(\d+)\b\s*(.*)$/.exec(line);
+  if (mixed && Number(mixed[3]) > 0) {
+    const quantity = Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
+    return { quantity, rest: mixed[4] };
+  }
+
   const match = /^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*(.*)$/.exec(line);
   if (!match) return null;
 
   const raw = match[1];
+  // "1 ½ cups": a whole number followed by a unicode fraction.
+  const trailingFraction = UNICODE_FRACTIONS[match[2][0]];
+  if (
+    trailingFraction !== undefined &&
+    /^\d+$/.test(raw) &&
+    (match[2][1] === undefined || /\s/.test(match[2][1]))
+  ) {
+    return {
+      quantity: Number(raw) + trailingFraction,
+      rest: match[2].slice(1).trim(),
+    };
+  }
   let quantity: number;
   if (raw.includes("/")) {
     const [numerator, denominator] = raw.split("/").map(Number);
@@ -243,7 +265,12 @@ const matchUnitToken = (
 
   const firstWord = /^\S+/.exec(foldedForMatch)?.[0] ?? "";
   if (!firstWord) return null;
-  const candidates = [firstWord, firstWord.replace(/(?:es|s)$/, "")];
+  // Plurals: "cans" and "boxes" both resolve, without "slices" -> "slic".
+  const candidates = [
+    firstWord,
+    firstWord.replace(/s$/, ""),
+    firstWord.replace(/es$/, ""),
+  ];
   for (const candidate of candidates) {
     const unit = UNITS_BY_FOLDED.get(candidate);
     if (unit) {
@@ -266,7 +293,8 @@ const extractTrailingMeta = (
   if (!match) return { name: withoutQb, note: null, hadQb };
   return {
     name: withoutQb.slice(0, match.index).trim(),
-    note: match[1].trim() || null,
+    // Same cap as the API's note field (noteSchema).
+    note: match[1].trim().slice(0, 80) || null,
     hadQb,
   };
 };
@@ -340,7 +368,7 @@ export const parsePastedRecipe = (
   text: string,
   sourceUrl: string | null = null,
 ): RecipeDraft | null => {
-  const warnings: string[] = [];
+  const warnings: RecipeDraftWarning[] = [];
   const lines = text
     .replace(/\r\n?/g, "\n")
     .split("\n")
@@ -411,7 +439,7 @@ export const parsePastedRecipe = (
     const parsed = parseIngredientLine(line);
     if (!parsed) continue;
     if (merged.length >= MAX_INGREDIENTS) {
-      warnings.push("More than 50 ingredients — extra ones were dropped.");
+      warnings.push("tooManyIngredients");
       break;
     }
     mergeIngredient(merged, parsed);
@@ -425,7 +453,7 @@ export const parsePastedRecipe = (
       .trim();
     if (!stepText) continue;
     if (draft.steps.length >= MAX_STEPS) {
-      warnings.push("More than 50 steps — extra ones were dropped.");
+      warnings.push("tooManySteps");
       break;
     }
     draft.steps.push(stepText.slice(0, 2000));

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
+import { ApiError } from "../../apis/client";
 import {
   addIngredientToShoppingList,
   completeShoppingList,
@@ -9,6 +9,7 @@ import {
   getCurrentShoppingList,
   getShoppingListEstimate,
   getShoppingLists,
+  type ShoppingList,
   updateShoppingList,
   updateShoppingListEntry,
 } from "../../apis/shoppingLists";
@@ -105,6 +106,13 @@ export function useAddShoppingListEntry() {
   return useMutation({
     mutationFn: addIngredientToShoppingList,
     onSuccess: () => invalidateShoppingLists(queryClient),
+    // 409: the list was finished on another device. Refetch so the screen
+    // picks up the new current list instead of failing every add.
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        invalidateShoppingLists(queryClient);
+      }
+    },
   });
 }
 
@@ -118,7 +126,34 @@ export function useUpdateShoppingListEntry() {
       id: string;
       payload: Parameters<typeof updateShoppingListEntry>[1];
     }) => updateShoppingListEntry(id, payload),
-    onSuccess: () => invalidateShoppingLists(queryClient),
+    // A tick shows at once: write `checked` into the cached current list,
+    // roll back if the request fails (the global toast reports it).
+    onMutate: async ({ id, payload }) => {
+      if (payload.checked === undefined) return undefined;
+      await queryClient.cancelQueries({ queryKey: shoppingListKeys.current });
+      const previous = queryClient.getQueriesData<ShoppingList>({
+        queryKey: shoppingListKeys.current,
+      });
+      queryClient.setQueriesData<ShoppingList>(
+        { queryKey: shoppingListKeys.current },
+        (list) =>
+          list && {
+            ...list,
+            entries: list.entries.map((entry) =>
+              entry.id === id
+                ? { ...entry, checked: payload.checked as boolean }
+                : entry,
+            ),
+          },
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      for (const [key, data] of context?.previous ?? []) {
+        queryClient.setQueryData(key, data);
+      }
+    },
+    onSettled: () => invalidateShoppingLists(queryClient),
   });
 }
 

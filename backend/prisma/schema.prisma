@@ -113,6 +113,8 @@ model ShoppingList {
   // completion; they stay editable-free ledger evidence (see Expense.ESTIMATE).
   completedAt         DateTime?
   estimatedTotalMinor Int?
+  // Currency of `estimatedTotalMinor`; set together with it.
+  estimatedCurrency   String?
 
   supermarket Supermarket?        @relation(fields: [supermarketId], references: [id], onDelete: SetNull)
   entries     ShoppingListEntry[]
@@ -257,6 +259,8 @@ model RecipeIngredient {
   quantity     Float?
   unit         String?
   note         String?
+  /// Order of the line in the recipe, 0-based, as the form sent it.
+  position     Int     @default(0)
 
   recipe     Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredientId], references: [id])

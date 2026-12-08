@@ -94,7 +94,7 @@ export default function TabLayout() {
         </Tabs>
       </View>
 
-      <View style={styles.bottomNav}>
+      <View style={styles.bottomNav} accessibilityRole="tablist">
         {tabItems.map((tab) => {
           const isActive = activeTab === tab.id;
 
@@ -102,7 +102,7 @@ export default function TabLayout() {
             <Pressable
               key={tab.id}
               style={[styles.navItem, isActive && styles.navItemActive]}
-              accessibilityRole="button"
+              accessibilityRole="tab"
               accessibilityLabel={t.nav[tab.labelKey]}
               accessibilityState={{ selected: isActive }}
               onPress={() => openTab(tab.id)}

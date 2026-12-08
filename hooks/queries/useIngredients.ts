@@ -87,6 +87,9 @@ export function useUpdateIngredient() {
       id: string;
       payload: Parameters<typeof updateIngredient>[1];
     }) => updateIngredient(id, payload),
+    // Callers show the message: a rename to a taken name is a 409 with its
+    // own copy (ingredientExists).
+    meta: { handlesOwnError: true },
     onSuccess: (_data, variables) => {
       void queryClient.invalidateQueries({ queryKey: ingredientKeys.all });
       void queryClient.invalidateQueries({
@@ -144,8 +147,10 @@ function invalidatePriceReaders(
   void queryClient.invalidateQueries({
     queryKey: ingredientKeys.current(ingredientId),
   });
-  // Shopping-list estimates derive from these observations.
+  // Shopping-list estimates and the Products row price derive from these
+  // observations.
   void queryClient.invalidateQueries({ queryKey: shoppingListKeys.all });
+  void queryClient.invalidateQueries({ queryKey: ingredientStatsKeys.all });
 }
 
 export function useLogPrice() {

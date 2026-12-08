@@ -64,6 +64,8 @@ export type RecipeDraftIngredient = {
   note: string | null;
 };
 
+export type RecipeDraftWarning = "tooManyIngredients" | "tooManySteps";
+
 export type RecipeDraft = {
   title: string;
   description: string | null;
@@ -74,7 +76,8 @@ export type RecipeDraft = {
   sourceUrl: string | null;
   steps: string[];
   ingredients: RecipeDraftIngredient[];
-  warnings: string[];
+  /** Codes; the screen shows `t.recipes.importWarnings[code]`. */
+  warnings: RecipeDraftWarning[];
 };
 
 export const getRecipes = async (): Promise<Recipe[]> =>

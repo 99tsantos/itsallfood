@@ -311,6 +311,14 @@ export default function IngredientDetailScreen({ t, ingredientId }: Props) {
             plan={chartPlan}
             currency={chartPlan.currency}
             locale={t.locale}
+            yAxisCaption={
+              effectiveUnitMode && family
+                ? t.ingredientHistory.unitAxisCaption.replace(
+                    "{unit}",
+                    FAMILY_BASE_UNIT[family],
+                  )
+                : undefined
+            }
           />
 
           {series.points.length === 0 ? (

@@ -244,6 +244,7 @@ export default function MissingIngredientsSheet({
                   }
                   disabled={skipped}
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: skipped }}
                   accessibilityLabel={`− ${name}`}
                   style={styles.stepperButton}
                 >

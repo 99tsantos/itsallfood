@@ -54,8 +54,16 @@ const durationToMinutes = (value: unknown): number | null => {
     : null;
 };
 
-// recipeYield: "4 servings" | "Serves 4" | "4" -> 4.
+// recipeYield: "4 servings" | "Serves 4" | "4" -> 4; an array uses the first
+// entry that reads as a number (["4", "4 servings"]).
 const yieldToServings = (value: unknown): number | null => {
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const servings = yieldToServings(entry);
+      if (servings != null) return servings;
+    }
+    return null;
+  }
   if (typeof value === "number" && Number.isFinite(value) && value > 0) {
     return withinCap(Math.round(value), MAX_SERVINGS);
   }
@@ -67,14 +75,26 @@ const yieldToServings = (value: unknown): number | null => {
 const asCleanLine = (value: string): string =>
   value.replace(/\s+/g, " ").trim();
 
+// Real pages nest HowToSection one or two levels; anything deeper is hostile
+// or broken, and unbounded recursion would overflow the stack (a 500).
+const MAX_SECTION_DEPTH = 5;
+
 // schema.org instructions accept plain strings, HowToStep objects (text),
-// and HowToSection objects (itemListElement recursion).
-const instructionsToLines = (value: unknown, out: string[]): void => {
+// and HowToSection objects (itemListElement recursion). A plain string with
+// line breaks is one step per line.
+const instructionsToLines = (
+  value: unknown,
+  out: string[],
+  depth = 0,
+): void => {
+  if (depth > MAX_SECTION_DEPTH) return;
   const entries = Array.isArray(value) ? value : value == null ? [] : [value];
   for (const entry of entries) {
     if (typeof entry === "string") {
-      const text = asCleanLine(entry);
-      if (text) out.push(text);
+      for (const line of entry.split(/\n+/)) {
+        const text = asCleanLine(line);
+        if (text) out.push(text);
+      }
       continue;
     }
     if (!entry || typeof entry !== "object") continue;
@@ -85,7 +105,7 @@ const instructionsToLines = (value: unknown, out: string[]): void => {
       continue;
     }
     if (Array.isArray(record.itemListElement)) {
-      instructionsToLines(record.itemListElement, out);
+      instructionsToLines(record.itemListElement, out, depth + 1);
     }
   }
 };
@@ -142,10 +162,20 @@ const draftFromFeederData = (
   draft.cookTimeMin = data.cookTimeMin;
   draft.servings = data.servings;
   draft.ingredients = parseIngredientLines(data.ingredientLines);
-  draft.steps = data.stepLines
+  const stepLines = data.stepLines
     .map((line) => line.slice(0, 2000))
-    .filter(Boolean)
-    .slice(0, MAX_STEPS);
+    .filter(Boolean);
+  draft.steps = stepLines.slice(0, MAX_STEPS);
+  // Same warnings as pasted text when a cap drops lines.
+  if (
+    data.ingredientLines.length > MAX_INGREDIENTS &&
+    draft.ingredients.length >= MAX_INGREDIENTS
+  ) {
+    draft.warnings.push("tooManyIngredients");
+  }
+  if (stepLines.length > MAX_STEPS) {
+    draft.warnings.push("tooManySteps");
+  }
   return draft;
 };
 
@@ -157,11 +187,17 @@ const isRecipeType = (node: Record<string, unknown>): boolean => {
   return Array.isArray(type) && type.includes("Recipe");
 };
 
-// Walk JSON-LD: arrays and "@graph" buckets both hide Recipe nodes.
-const walkLdJson = (node: unknown, out: Record<string, unknown>[]): void => {
+// Walk JSON-LD: arrays, "@graph" buckets and a WebPage's "mainEntity" all
+// hide Recipe nodes. Depth-capped like the instructions walk.
+const walkLdJson = (
+  node: unknown,
+  out: Record<string, unknown>[],
+  depth = 0,
+): void => {
+  if (depth > MAX_SECTION_DEPTH) return;
   if (Array.isArray(node)) {
     for (const entry of node) {
-      walkLdJson(entry, out);
+      walkLdJson(entry, out, depth + 1);
     }
     return;
   }
@@ -169,11 +205,15 @@ const walkLdJson = (node: unknown, out: Record<string, unknown>[]): void => {
   const record = node as Record<string, unknown>;
   if (Array.isArray(record["@graph"])) {
     for (const entry of record["@graph"]) {
-      walkLdJson(entry, out);
+      walkLdJson(entry, out, depth + 1);
     }
     return;
   }
-  if (isRecipeType(record)) out.push(record);
+  if (isRecipeType(record)) {
+    out.push(record);
+    return;
+  }
+  if (record.mainEntity) walkLdJson(record.mainEntity, out, depth + 1);
 };
 
 const firstImageUrl = (value: unknown): string | null => {
