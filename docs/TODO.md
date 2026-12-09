@@ -12,6 +12,7 @@ How to use this file:
 
 - [ ] **Products row content (Q8).** A provisional version is on screen (`27968df`: staple marker · "in pantry: 2 kg + 1x", newest price on the right, no age). Decide whether to keep it, trim it, or revert the commit.
 - [ ] **Household** (Features below). Next feature in the agreed order: Products → Household → Evenings (Evenings needs both).
+- [ ] **First run and mascots** (Features below). Comes after Household, which changes what a new user sees and adds the household intro page.
 - [ ] **Device test pass** (below). Several shipped features have only been checked on web.
 
 ## Features
@@ -61,16 +62,31 @@ Goal: put food the user actually wants in front of them at the two moments they 
 
 - [ ] **Checked rows:** strike through and/or sort them to the bottom.
 
+### First run and mascots
+
+Rules in DECISIONS.md (Design system, First run). Work in this order; each step is usable on its own.
+
+- [ ] **Language first:** the "Language provider + persisted language" refactor below is a prerequisite (device default, saved choice).
+- [ ] **Mascot components:** `<Beet>` and `<Herb>` in `components/` with `react-native-svg`, `face` (default, happy, love it, hungry, price shock, nothing yet, done) and `pose` props, the outline drawn as shapes. First-version poses: Beet standing / peeking / price tag; Herb standing / cart / clipboard / chef (pot); both as "best buds". Redraw from `.impeccable/mascot-sketches/`; colours from `theme/tokens.ts` (add character tokens there).
+- [ ] **Empty and error states:** build the `EmptyState` shared piece (one mascot, one line, ≤1 button) and use it for products, pantry, shopping list, recipes, an empty expenses month and a product with no prices. `ErrorState` gets Beet's price-shock face + retry. Search with no results stays plain text. All copy in en/es/pt.
+- [ ] **Tip cards + spotlights:** a one-time tip card per tab (Herb: Recipes, Shopping list, Expenses; Beet: Pantry, Products), and at most one spotlight per tab on its main action (dimmed screen except the target, works on web, falls back to a tip card when the target isn't on screen). Seen flags in AsyncStorage per user; "Replay intro & tips" in Settings.
+- [ ] **Intro + sign-in split:** three swipeable pages (Welcome: best buds + language switch; Plan: Herb with cart; Cook: Herb as chef, prices one secondary line) ending in Try the demo / Sign in; the form moves to its own screen. Intro-seen flag per device.
+- [ ] **Splash:** install `expo-splash-screen` (icon on `#203828`), hold it until session + fonts are ready, then the JS brand moment (best buds + `beetbox`, ≤1.2 s, cold start only, tap to skip, static under Reduce Motion) replacing the `ActivityIndicator` screen in `app/_layout.tsx`. After 3 s without a server answer it says "waking up the server…".
+- [ ] **Celebrations:** mascot toast with a small hop on "Finish trip" (Herb) and "Cooked it" (Beet).
+- [ ] **Idle peek:** sleepy mascot slides in after 5 min without a touch; once per app session, main tabs only (not forms, sheets, recipe detail, cook mode, intro); tap to dismiss.
+- [ ] **When Household ships:** a household intro page and the household pair pose.
+- Later: full-screen celebration animations (e.g. Beet jumping out on Finish trip).
+
 ### Portfolio demo
 
 Recruiters reach the app in one tap with no form.
 
 - [ ] (a) Turn off "Allow new users to sign up" in Supabase.
 - [ ] (b) One demo user with seeded data rich enough to show the charts (pantry, recipes, a list, a few months of price history); extend the re-runnable `backend/prisma/seed.ts`.
-- [ ] (c) "Try the demo" button on the sign-in screen using the demo credentials (public by design; per-user scoping keeps real data separate).
+- [ ] (c) "Try the demo" button using the demo credentials (public by design; per-user scoping keeps real data separate). It lives on the last intro page (First run above); until that ships, put it on the sign-in screen.
 - [ ] (d) Nightly reset that re-runs the seed for the demo user only.
 - [ ] (e) Hosted web build as the CV link; confirm the Vercel deployment is live.
-- [ ] (f) Render free tier cold start can mean a ~1 min spinner: show a "waking up the server" message or move to a paid tier.
+- [ ] (f) Render cold start (~1 min): set up the cron-job.org ping on `/health` (every 14 min, 08:00–24:00 Lisbon; see DECISIONS.md, Engineering). Can be done any time. The "waking up the server" message comes with the splash (First run above).
 - [ ] (g) README: screenshots/GIF plus three lines on the auth design (JWKS token verification, `userId` scoping, ownership checks on every client-sent id).
 - Later, only if the shared demo gets vandalised: Supabase anonymous sign-in for a per-visitor sandbox (needs CAPTCHA + cleanup of throwaway users).
 
@@ -89,7 +105,7 @@ Recruiters reach the app in one tap with no form.
   - `ShoppingListScreen` (~750) → header/estimate block and the row (check, amount editor, price capture) as components.
   - `IngredientModal` (three modes) → a read-only details view + one create/edit form.
   - Device pass per screen, ticked in the PR: recipe form (create, edit, add/remove/reorder ingredients and steps, inline-create a product, save + validation errors); import (paste, URL, link + create unmatched rows, confirm); shopping list (add, check, edit amount, capture price, change store, finish trip → pantry updated); product modal (create, edit, details → open full page).
-- [ ] **Language provider + `useT()` + persisted language.** Move `AppLanguageContext`/`useAppLanguage` out of `app/_layout.tsx` into `i18n/LanguageProvider.tsx` with a `useT()` hook; persist the choice in AsyncStorage like `useAppCurrency`, default from `expo-localization`. Migrate screens off the `t` prop one at a time (both work side by side). Same pass: `screenTitles` duplicates `nav`; the `useMemo(getTranslations)` in `app/_layout.tsx` is pointless.
+- [ ] **Language provider + `useT()` + persisted language.** Move `AppLanguageContext`/`useAppLanguage` out of `app/_layout.tsx` into `i18n/LanguageProvider.tsx` with a `useT()` hook; persist the choice in AsyncStorage like `useAppCurrency`, default from `expo-localization`. Migrate screens off the `t` prop one at a time (both work side by side). Same pass: `screenTitles` duplicates `nav`; the `useMemo(getTranslations)` in `app/_layout.tsx` is pointless. Prerequisite for First run (the intro follows the device language).
 - [ ] **`shared/` folder for FE/BE duplicates** (`normalizeName`, `UNIT_LIST` + base conversions, currency list). Backend `tsconfig` `rootDir: ".."` + `include: ["src", "../shared"]`; build output moves to `dist/backend/src/server.js`, so update `npm start` **and the Render start command** (the one way this breaks prod). Shared files are plain TS with no dependencies (no Zod) and no relative imports between each other (backend needs `.js` suffixes, Metro doesn't); frontend imports via `@/shared/...`. One commit, then watch the Render deploy.
 - [ ] **One slim ingredient shape for every route.** `backend/src/lib/ingredientSelect.ts` with `INGREDIENT_SELECT = { id, name, categoryId, isStaple, stapleFloorQty, stapleFloorUnit, categoryRef: { select: { id, name } } }` (the only fields the app reads; checked 2026-11-29). Use it in `GET /ingredients` (`select` replaces `include`, keep `orderBy: updatedAt`) and the nested `ingredient` of pantry, shopping-list and recipe responses; narrow `BaseIngredient.categoryRef` in `apis/types.ts` to `Pick<Category, "id" | "name">` so `tsc` flags any lost field. Single-ingredient routes may keep full rows (no hook writes responses into the cache). Optional: drop price history from `GET /ingredients/:id` (the page loads `/prices`). Main win is one definition of "ingredient as the app sees it" and not shipping `userId`/`nameKey`; the byte saving is modest with compression on.
 - [ ] **Backend ownership helpers.** "Supermarket/ingredient belongs to user, else 400" is copied 4× in `routes/expenses.ts` and again in `shoppingLists.ts`/`ingredients.ts`; "find list by id + userId, else 404" appears 5× in `shoppingLists.ts`. Small `findOwned…` helpers in `backend/src/lib/`. Do before Household, which rewrites every one of these checks.
@@ -99,7 +115,7 @@ Recruiters reach the app in one tap with no form.
 - [ ] **Index hygiene.** Redundant prefix indexes on `IngredientPrice` (`[ingredientId]` is covered by `[ingredientId, supermarketId, observedAt]`), `RecipeStep` and `RecipeIngredient` (covered by their unique keys); unused `Expense.spentAt` and `Category.type` indexes; missing indexes on `Expense.supermarketId` and `Expense.shoppingListId` (FK columns hit by deletes/SetNull). Run `prisma format` in the same pass.
 - [ ] **Design tokens adoption.** `theme/tokens.ts` has `text`, `space`, `radius` and `size`; many screens still use literal font sizes, radii and padding. Convert as files are touched.
 - [ ] **Standardize on `@/` imports.** Configured in `tsconfig.json`, used by the route files only; convert relative `../` imports.
-- [ ] **Shared UI pieces as screens need them:** `QuantityStepper`, `StatusIcon` (have/don't-have), `EmptyState`, `ScreenContainer`. Don't build them all up front.
+- [ ] **Shared UI pieces as screens need them:** `QuantityStepper`, `StatusIcon` (have/don't-have), `EmptyState` (specced under First run), `ScreenContainer`. Don't build them all up front.
 - [ ] **Drop CORS `credentials: true`** in `backend/src/server.ts`. Auth is a bearer header; credentials only matter for cookies. No-op today, a liability later.
 - [ ] **Document parent-scoped models.** `IngredientPrice`, `CookLog`, `RecipeStep`, `RecipeIngredient`, `ShoppingListEntry` have no `userId` and must always be queried through their parent (`where: { id, shoppingList: { userId } }`). Comment in `schema.prisma` + the same rule in AGENTS.md.
 - [ ] **Document the Prisma 7 connection split.** `schema.prisma` has no `url` (it's in `prisma.config.ts` via `DIRECT_URL`), runtime reads `DATABASE_URL`; say which is which in the schema and `backend/.env.example`.

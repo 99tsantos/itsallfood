@@ -10,7 +10,7 @@ How to use this file:
 
 ## Product and scope
 
-- **Name: beetbox**, always lowercase in branding and copy, even at the start of a sentence (was ItsAllFood): an English name, cute to match the Beet & Herb mascots, pointing at the pantry rather than prices. Store bundle IDs are `com.beetbox.app`. The Expo project slug/owner, the Render and Vercel URLs, the local database name and storage keys keep the old name, because they are infrastructure, not branding. If it goes public: a store title like "beetbox: Pantry & Recipes" and a domain such as beetbox.kitchen (beetbox.com/.app/.io are taken). [2026-12-08]
+- **Name: beetbox**, always lowercase in branding and copy, even at the start of a sentence (was ItsAllFood): an English name, cute to match the Beet & Herb mascots, pointing at the pantry rather than prices. Store bundle IDs are `com.beetbox.app`. The Expo account is `beetbox` and the web app lives at `beet-box.vercel.app` (`beetbox.vercel.app` belongs to someone else). The Expo project slug, the Render URL (`onrender.com` subdomains cannot be renamed), the local database name and storage keys keep the old name, because they are infrastructure, not branding. If it goes public: a store title like "beetbox: Pantry & Recipes" and a domain such as beetbox.kitchen (beetbox.com/.app/.io are taken). [2026-12-08]
 
 - **Positioning:** a personal/household tool and a portfolio piece, not a product competing with meal planners. Public sign-ups stay off; household members and the demo user are created by hand in Supabase. [2026-12-06]
 - **Out of scope:** day-by-day calendar planning, expiry / "eat by" dates, Google account connections, the FotMob API, scraping supermarket prices, renaming the `Ingredient` model. [2026-12-06]
@@ -77,6 +77,20 @@ How to use this file:
 - **Herb & beet:** all colours, fonts, spacing and radii come from `theme/tokens.ts`. [2026-12]
 - **Two strengths of beet:** solid only for the one main action per screen, price drops and errors; tint (`accentTint` + `accentText`) for decoration such as counts, pills and markers, never for something you press. [2026-12-06]
 - **Mascots Beet & Herb:** cartoon sticker style (white outline, big anime eyes, blush), one character per screen, never on screens where you type or scan a list. The app icon is "Peekaboo + secret Herb"; its SVG sources live in `assets/brand/` and the PNGs in `assets/` are exported from them. [2026-12-08]
+- **Where mascots may appear:** splash, intro, tip cards, empty states (only while the list is empty), celebrations, toasts and the waking-up screen. Never on sign-in, other forms or next to list rows; search with no results stays plain text. Every mascot state is one mascot, one line, at most one button. [2026-12-09]
+- **Who goes where:** Herb (the chef and planner) on Recipes, Shopping list, Expenses and the Plan/Cook intro pages; Beet (the eater) on Pantry, Products, the error state (price-shock face) and the "Cooked it" celebration; both on splash and the Welcome page. [2026-12-09]
+- **Mascots are code, not images:** `<Beet>` and `<Herb>` `react-native-svg` components with `face` and `pose` props; the sticker outline is drawn as shapes (react-native-svg has no filters); motion uses Reanimated and respects Reduce Motion. [2026-12-09]
+- **Names in every language:** `beetbox`, Beet and Herb are never translated; all other copy exists in en, es and pt. [2026-12-09]
+
+## First run
+
+- **Splash:** native splash on phones (icon on herb green, `expo-splash-screen`), then a JS brand moment (best buds + lowercase wordmark), the only part web shows. Cold start only, at most ~1.2 s, tap to skip, static under Reduce Motion. If the server hasn't answered after 3 s the same screen says "waking up the server…". [2026-12-09]
+- **Intro is the signed-out entry:** three swipeable pages (Welcome; Plan: pantry and lists; Cook: recipes, import, "Cooked it", prices as one secondary line). The last page has Try the demo and Sign in; the sign-in form is its own screen. A household page is added only once Household ships. [2026-12-09]
+- **Language follows the device** (en/es/pt, fallback en) with a switch on the first intro page; the choice is saved. [2026-12-09]
+- **Walkthrough = tip cards + one spotlight per tab,** no tour and no coach marks. A tip card shows on a tab's first visit; at most one spotlight per tab on its main action (screen dimmed except the target; tapping it does the action, anywhere else dismisses). If the target isn't on screen, a plain tip card instead. Must work on web. [2026-12-09]
+- **"Seen" flags live on the device:** intro per device, tips per device per user (no settings table). Settings has "Replay intro & tips". Recruiters on a fresh browser always get the guided version. [2026-12-09]
+- **Idle peek:** after 5 min without a touch a sleepy mascot slides in from the edge; tap sends it away. At most once per app session, main tabs only (never forms, sheets, recipe detail, cook mode or the intro). [2026-12-09]
+- **Celebrations, first version:** mascot toast with a small hop on "Finish trip" (Herb) and "Cooked it" (Beet). Full-screen animations are later. [2026-12-09]
 
 ## Engineering
 
@@ -87,4 +101,5 @@ How to use this file:
 - **CI** runs on push to master and on PRs: Biome + `tsc` for the frontend, `tsc` for the backend, and nothing is allowed to fail. The pre-commit hook runs `biome check --staged --write`. [2026-11-30]
 - **Big refactors go on their own branch, structure only:** one screen per commit (`refactor(<screen>): …`); a shared component gets its own commit first; every commit passes `tsc` and Biome; bugs found along the way get a separate `fix:` commit afterwards; device pass per screen; merge without squashing. [2026-11-29]
 - **Repo hygiene:** `.claude` stays gitignored, `.github` is tracked. Old history (a localhost-only `backend/.env`, `backend/node_modules`) is not worth a rewrite. [2026-11-30]
+- **Hosting stays on Render's free plan,** CV link included; pay only if the app is published to a store with real users. A cron-job.org ping on `/health` every 14 min, 08:00–24:00 Lisbon time, keeps the backend awake while staying well inside the 750 free instance hours a month (running out suspends every free service until the next month). Nights fall back to the waking-up screen. No front-end JSON demo. [2026-12-09]
 - **Analytics:** Vercel Web Analytics can only ever cover the web build; native would need a separate product (PostHog/Mixpanel). Not added yet. [2026-11]

@@ -60,7 +60,7 @@ Dashboard service settings (repo has no `render.yaml`, so these live on Render):
   `CORS_ORIGIN`, `NODE_ENV=production`. (`SHADOW_DATABASE_URL` is local-only;
   `SUPABASE_JWT_SECRET` is only needed for legacy HS256 projects.)
 - `CORS_ORIGIN` is the exact prod web origin, e.g.
-  `https://itsallfood.vercel.app`. No `localhost`, no `exp://`.
+  `https://beet-box.vercel.app`. No `localhost`, no `exp://`.
 - Database changes are tracked in `backend/prisma/migrations` and are applied
   by `prisma:deploy` during this build. Back up production before applying
   migrations, and resolve any migration error before deploying the new app
