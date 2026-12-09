@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>beetbox icon sketches</title>
+<style>
+  :root { --herb:#203828; --beet:#b3134f; --ink:#203828; --muted:#5b6b60; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#f4f5f3; }
+  header { background:var(--herb); color:#fff; padding:28px 32px 24px; }
+  header h1 { margin:0 0 4px; font-size:26px; letter-spacing:-.01em; }
+  header p { margin:0; opacity:.75; max-width:70ch; }
+  main { padding:28px 32px 48px; display:grid; grid-template-columns:repeat(auto-fill, minmax(380px, 1fr)); gap:22px; }
+  .card { background:#fff; border:2px solid var(--herb); border-radius:16px; padding:20px; }
+  .card h2 { margin:0; font-size:18px; display:flex; gap:8px; align-items:baseline; }
+  .card h2 span { font-size:13px; font-weight:600; color:#fff; background:var(--beet); border-radius:99px; padding:1px 9px; }
+  .card p { margin:6px 0 14px; color:var(--muted); font-size:14px; }
+  .hero { display:flex; gap:18px; align-items:flex-end; }
+  .sizes { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .sizes figure { margin:0; text-align:center; font-size:11px; color:var(--muted); }
+  .sq { border-radius:22.4%; overflow:hidden; display:block; flex-shrink:0; }
+  .ci { border-radius:50%; overflow:hidden; display:block; flex-shrink:0; }
+  .sq, .ci { box-shadow:0 0 0 1px rgba(32,56,40,.18); }
+  .home { margin-top:14px; border-radius:12px; padding:14px; display:flex; gap:14px; align-items:center; }
+  .home.light { background:linear-gradient(135deg,#dfe6ee,#f3e9e2); }
+  .home.dark { background:linear-gradient(135deg,#141a22,#2a2230); }
+  .ideas { grid-column:1/-1; background:#fff; border:2px solid var(--herb); border-radius:16px; padding:20px 24px; }
+  .ideas h2 { margin:0 0 8px; font-size:18px; }
+  .ideas li { margin:4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Herb &amp; beet: icon sketches</h1>
+  <p>Six cartoon directions. Each one is shown big, at real home-screen sizes (60 / 40 / 29 px), inside the Android circle mask, and on light and dark wallpapers. Pick what reads at 29px, not what looks best at 200.</p>
+</header>
+<main id="grid"></main>
+
+<script>
+const H = '#203828', B = '#b3134f', W = '#ffffff';
+const LEAF = '#4f7d5a';      // cartoon leaf green, the one colour outside the palette
+const BLUSH = '#f4a9c3';
+const BEET_DEEP = '#7d0d37';
+const RING = '#e07aa0';
+
+// ---------- parts ----------
+const BEET = 'M50 36 C70 36 80 50 79 62 C78 74 66 82 56 84 Q52 88 50 95 Q48 88 44 84 C34 82 22 74 21 62 C20 50 30 36 50 36 Z';
+const LEAF_P = 'M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z';
+
+const leaf = (x, y, rot, s, fill = LEAF, vein = H) =>
+  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">
+     <path d="${LEAF_P}" fill="${fill}"/>
+     <path d="M0 -2 L0 -21" stroke="${vein}" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+   </g>`;
+const leafOutline = (x, y, rot, s, w = 6) =>
+  `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="${LEAF_P}" fill="${W}" stroke="${W}" stroke-width="${w / s}" stroke-linejoin="round"/></g>`;
+
+// anime eye: dark iris + two highlights
+const eye = (x, y, s = 1, iris = H) =>
+  `<g transform="translate(${x} ${y}) scale(${s})">
+     <ellipse rx="4" ry="5.3" fill="${iris}"/>
+     <circle cx="-1.3" cy="-2.1" r="1.7" fill="${W}"/>
+     <circle cx="1.4" cy="2" r=".75" fill="${W}"/>
+   </g>`;
+// eye with white sclera, for dark faces
+const eyeW = (x, y, s = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${s})">
+     <ellipse rx="4.6" ry="5.8" fill="${W}"/>
+     <ellipse cx=".3" cy=".6" rx="3.3" ry="4.4" fill="${H}"/>
+     <circle cx="-.9" cy="-1.4" r="1.4" fill="${W}"/>
+   </g>`;
+const happyEye = (x, y, s = 1, c = H) =>
+  `<path transform="translate(${x} ${y}) scale(${s})" d="M-4 1.5 Q0 -4 4 1.5" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;
+const blush = (x, y, s = 1, c = BLUSH) => `<ellipse cx="${x}" cy="${y}" rx="${4.2 * s}" ry="${2.3 * s}" fill="${c}" opacity=".9"/>`;
+const catMouth = (x, y, s = 1, c = H) =>
+  `<path transform="translate(${x} ${y}) scale(${s})" d="M-3.2 0 Q-1.6 2.4 0 0 Q1.6 2.4 3.2 0" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`;
+const openMouth = (x, y, s = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3.4 -.6 Q0 5 3.4 -.6 Z" fill="${H}" stroke="${H}" stroke-width="1" stroke-linejoin="round"/><path d="M-1.7 2.2 Q0 .9 1.7 2.2 Q0 3.6 -1.7 2.2Z" fill="${BLUSH}"/></g>`;
+const shine = (x, y, r = 1) => `<ellipse cx="${x}" cy="${y}" rx="${5 * r}" ry="${3 * r}" transform="rotate(-35 ${x} ${y})" fill="${W}" opacity=".35"/>`;
+
+const beetAt = (tx, ty, s, fill = B, outline = 0) =>
+  `<g transform="translate(${tx} ${ty}) scale(${s}) translate(-50 -62)">
+     ${outline ? `<path d="${BEET}" fill="${W}" stroke="${W}" stroke-width="${outline / s}" stroke-linejoin="round"/>` : ''}
+     <path d="${BEET}" fill="${fill}"/>
+   </g>`;
+
+// ---------- concepts ----------
+const concepts = [
+  {
+    name: 'Beet-chan', tag: 'safest',
+    note: 'One beet, three leaves, sticker outline on the herb band colour. Reads at every size; the face survives down to 29px.',
+    svg: () => `
+      <rect width="100" height="100" fill="${H}"/>
+      ${leafOutline(50, 39, -38, .78)}${leafOutline(50, 38, 0, .92)}${leafOutline(50, 39, 38, .78)}
+      ${beetAt(50, 64, 1, B, 6)}
+      ${leaf(50, 39, -38, .78)}${leaf(50, 39, 38, .78)}${leaf(50, 38, 0, .92)}
+      ${beetAt(50, 64, 1)}
+      ${shine(33, 52)}
+      ${eye(40, 62, 1.15)}${eye(60, 62, 1.15)}
+      ${blush(33, 70)}${blush(67, 70)}
+      ${catMouth(50, 70)}`
+  },
+  {
+    name: 'Peekaboo', tag: 'boldest',
+    note: 'Beet pops up from the bottom edge, hands gripping it. Biggest face of the set, so the most expressive on a phone.',
+    svg: () => `
+      <rect width="100" height="100" fill="${H}"/>
+      ${leafOutline(50, 30, -34, .85)}${leafOutline(50, 29, 0, 1)}${leafOutline(50, 30, 34, .85)}
+      ${beetAt(50, 82, 1.55, B, 6)}
+      ${leaf(50, 30, -34, .85)}${leaf(50, 30, 34, .85)}${leaf(50, 29, 0, 1)}
+      ${beetAt(50, 82, 1.55)}
+      ${shine(27, 47, 1.3)}
+      ${eye(38, 62, 1.6)}${eye(62, 62, 1.6)}
+      ${blush(27, 73, 1.3)}${blush(73, 73, 1.3)}
+      ${openMouth(50, 72, 1.3)}
+      <g fill="${BEET_DEEP}" stroke="${W}" stroke-width="2.2">
+        <path d="M14 101 Q14 89 22 89 Q30 89 30 101 Z"/><path d="M70 101 Q70 89 78 89 Q86 89 86 101 Z"/>
+      </g>
+      <path d="M19.5 95 L19.5 100M24.5 95 L24.5 100M75.5 95 L75.5 100M80.5 95 L80.5 100" stroke="${W}" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>`
+  },
+  {
+    name: 'Best buds', tag: 'duo',
+    note: 'A herb-leaf kid and a beet kid, cheek to cheek. The most story, but two faces get tiny below 40px.',
+    svg: () => `
+      <rect width="100" height="100" fill="${W}"/>
+      <g transform="translate(36 86) rotate(-12) scale(2)">
+        <path d="${LEAF_P}" fill="${H}"/>
+        <path d="M0 0 Q-1 4 -4 5" stroke="${H}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      </g>
+      ${eyeW(27, 52, .8)}${eyeW(40, 49, .8)}
+      ${blush(25, 60, .8)}${blush(45, 56, .8)}
+      ${catMouth(35, 58, .8, W)}
+      ${leaf(68, 44, -25, .55)}${leaf(68, 44, 20, .55)}
+      ${beetAt(68, 66, .68)}
+      ${shine(58, 58, .7)}
+      ${happyEye(62, 64, .8)}${happyEye(75, 64, .8)}
+      ${blush(58, 69, .75)}${blush(79, 69, .75)}
+      ${catMouth(68.5, 69, .75)}`
+  },
+  {
+    name: 'Slice', tag: 'graphic',
+    note: 'A beet cut open, rings and all, with the face on the cut. More graphic than cute; the rings make it unmistakably a beet.',
+    svg: () => `
+      <rect width="100" height="100" fill="${H}"/>
+      ${leafOutline(42, 25, -22, .75)}${leafOutline(58, 25, 22, .75)}
+      <circle cx="50" cy="57" r="34" fill="${W}"/>
+      ${leaf(42, 25, -22, .75)}${leaf(58, 25, 22, .75)}
+      <circle cx="50" cy="57" r="31" fill="${BEET_DEEP}"/>
+      <circle cx="50" cy="57" r="28" fill="${B}"/>
+      <circle cx="50" cy="57" r="21" fill="none" stroke="${RING}" stroke-width="2.4" opacity=".7"/>
+      <circle cx="50" cy="57" r="13" fill="none" stroke="${RING}" stroke-width="2.4" opacity=".7"/>
+      ${eye(39, 56, 1.25)}${eye(61, 56, 1.25)}
+      ${blush(32, 65, 1.05)}${blush(68, 65, 1.05)}
+      ${catMouth(50, 65, 1.1)}`
+  },
+  {
+    name: 'Herb sprite', tag: 'inverted',
+    note: 'Flip it: the herb leaf is the character, on a beet ground. Loudest on a home screen; beet stops being rare here.',
+    svg: () => `
+      <rect width="100" height="100" fill="${B}"/>
+      <g transform="translate(50 88) scale(2.55)">
+        <path d="${LEAF_P}" fill="${W}" stroke="${W}" stroke-width="${6 / 2.55}" stroke-linejoin="round"/>
+        <path d="${LEAF_P}" fill="${H}"/>
+        <path d="M0 -27 Q3 -31 1 -33" stroke="${W}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      </g>
+      <path d="M50 18 Q56 10 52 6" stroke="${H}" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      ${eyeW(41, 54, 1.25)}${eyeW(59, 54, 1.25)}
+      ${blush(35, 64, 1)}${blush(65, 64, 1)}
+      ${catMouth(50, 64, 1.05, W)}`
+  },
+  {
+    name: 'Beet heart', tag: 'minimal',
+    note: 'Beet drawn as a heart, dot eyes, no outline. Closest to a logo, least anime. Also works as a favicon as-is.',
+    svg: () => `
+      <rect width="100" height="100" fill="${W}"/>
+      ${leaf(50, 36, -30, .8, H, W)}${leaf(50, 36, 30, .8, H, W)}
+      <path d="M50 40 C44 30 24 30 23 48 C22 62 38 74 50 88 C62 74 78 62 77 48 C76 30 56 30 50 40 Z" fill="${B}"/>
+      ${shine(33, 46, .9)}
+      <circle cx="41" cy="56" r="3.2" fill="${H}"/><circle cx="59" cy="56" r="3.2" fill="${H}"/>
+      <circle cx="40" cy="55" r="1" fill="${W}"/><circle cx="58" cy="55" r="1" fill="${W}"/>
+      ${blush(34, 63, .8)}${blush(66, 63, .8)}
+      ${catMouth(50, 62, .85)}`
+  },
+];
+
+// ---------- render ----------
+const svgEl = (c, px, cls) =>
+  `<svg class="${cls}" width="${px}" height="${px}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${c.svg()}</svg>`;
+
+document.getElementById('grid').innerHTML = concepts.map((c, i) => `
+  <section class="card">
+    <h2>${i + 1}. ${c.name} <span>${c.tag}</span></h2>
+    <p>${c.note}</p>
+    <div class="hero">
+      ${svgEl(c, 168, 'sq')}
+      <div class="sizes">
+        <figure>${svgEl(c, 60, 'sq')}60</figure>
+        <figure>${svgEl(c, 40, 'sq')}40</figure>
+        <figure>${svgEl(c, 29, 'sq')}29</figure>
+        <figure>${svgEl(c, 60, 'ci')}Android</figure>
+      </div>
+    </div>
+    <div class="home light">${svgEl(c, 48, 'sq')}${svgEl(c, 48, 'ci')}</div>
+    <div class="home dark">${svgEl(c, 48, 'sq')}${svgEl(c, 48, 'ci')}</div>
+  </section>`).join('') + `
+  <section class="ideas">
+    <h2>Other directions worth a sketch</h2>
+    <ul>
+      <li><b>Mascot system, not just an icon.</b> Whichever character wins can reappear in empty states, the cook-log toast and price-drop moments (happy beet when a price falls).</li>
+      <li><b>Onigiri beet.</b> Beet in a rice-ball triangle with a herb-leaf "nori" band. A direct anime nod; risky only if the triangle reads as a generic snack.</li>
+      <li><b>Beet with a price tag.</b> Beet-chan holding a little tag on its leaf stem. Says "track prices" without words; the tag disappears below 40px though.</li>
+      <li><b>Expression set.</b> One body, swappable faces (sleepy, hungry, smug) for seasonal or themed icons, or Android 13 themed-icon monochrome.</li>
+      <li><b>Chibi pair with your names.</b> Herb and beet as you two, for the household angle once two people share the lists. Better as a splash/onboarding art than the icon.</li>
+    </ul>
+  </section>`;
+</script>
+</body>
+</html>

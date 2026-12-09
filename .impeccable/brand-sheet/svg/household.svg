@@ -1,0 +1,33 @@
+<svg width="540" height="1140" viewBox="0 0 180 380" xmlns="http://www.w3.org/2000/svg">
+    <defs><filter id="stk42" x="-25%" y="-25%" width="150%" height="150%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/>
+      <feFlood flood-color="#fff"/><feComposite in2="d" operator="in" result="o"/>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter></defs><rect width="180" height="380" fill="#f6f7f5"/>
+    <path d="M30 156 L90 104 L150 156 V252 H30 Z" fill="#e4ebe5" stroke="#203828" stroke-width="3.5" stroke-linejoin="round"/>
+    <rect x="114" y="112" width="12" height="22" fill="#e4ebe5" stroke="#203828" stroke-width="3"/>
+    <path d="M28 156 L90 102 L152 156" fill="none" stroke="#203828" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path transform="translate(90 160) scale(2.2)" d="M0 3.2 C-6 -0.8 -4.6 -5.6 -1.6 -5 C-.6 -4.8 0 -4 0 -3.4 C0 -4 .6 -4.8 1.6 -5 C4.6 -5.6 6 -0.8 0 3.2Z" fill="#b3134f"/>
+    <ellipse cx="90" cy="246" rx="52" ry="5" fill="#203828" opacity=".1"/>
+    <g filter="url(#stk42)"><g transform="translate(66 212) rotate(0) scale(1)">
+    <path d="M0 -24 Q-3 -29 -7 -31 M0 -24 L0 -33 M0 -24 Q3 -29 7 -31" stroke="#b3134f" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g transform="translate(-7 -31) rotate(-32) scale(0.6)"><path d="M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z" fill="#4f7d5a"/><path d="M0 -2 L0 -21" stroke="#203828" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g><g transform="translate(7 -31) rotate(32) scale(0.6)"><path d="M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z" fill="#4f7d5a"/><path d="M0 -2 L0 -21" stroke="#203828" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g><g transform="translate(0 -33) rotate(0) scale(0.72)"><path d="M0 0 C-8 -6 -9 -18 0 -27 C9 -18 8 -6 0 0 Z" fill="#4f7d5a"/><path d="M0 -2 L0 -21" stroke="#203828" stroke-width="1.6" stroke-linecap="round" opacity=".55"/></g>
+    <ellipse cx="-28" cy="10" rx="5" ry="4" transform="rotate(30 -28 10)" fill="#8e0f3f"/><g fill="#8e0f3f"><ellipse cx="-10" cy="27" rx="6.5" ry="4"/><ellipse cx="10" cy="27" rx="6.5" ry="4"/></g>
+    <path transform="translate(-50 -62)" d="M50 36 C70 36 80 50 79 62 C78 74 66 82 56 84 Q52 88 50 95 Q48 88 44 84 C34 82 22 74 21 62 C20 50 30 36 50 36 Z" fill="#b3134f"/>
+    <ellipse cx="-15" cy="-10" rx="5" ry="3" transform="rotate(-35 -15 -10)" fill="#ffffff" opacity=".35"/>
+    <ellipse cx="-19" cy="10" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><ellipse cx="19" cy="10" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><path transform="translate(-11 2) scale(1.25) scale(1.2)" d="M0 3.2 C-6 -0.8 -4.6 -5.6 -1.6 -5 C-.6 -4.8 0 -4 0 -3.4 C0 -4 .6 -4.8 1.6 -5 C4.6 -5.6 6 -0.8 0 3.2Z" fill="#ffffff" stroke="#203828" stroke-width=".9"/><path transform="translate(11 2) scale(1.25) scale(1.2)" d="M0 3.2 C-6 -0.8 -4.6 -5.6 -1.6 -5 C-.6 -4.8 0 -4 0 -3.4 C0 -4 .6 -4.8 1.6 -5 C4.6 -5.6 6 -0.8 0 3.2Z" fill="#ffffff" stroke="#203828" stroke-width=".9"/><g transform="translate(0 9) scale(1.1)"><path d="M-3.4 -.6 Q0 5 3.4 -.6 Z" fill="#203828" stroke="#203828" stroke-width="1" stroke-linejoin="round"/><path d="M-1.7 2.2 Q0 .9 1.7 2.2 Q0 3.6 -1.7 2.2Z" fill="#f4a9c3"/></g>
+    <ellipse cx="25" cy="8" rx="5" ry="4" fill="#8e0f3f"/></g></g>
+    <g filter="url(#stk42)"><g transform="translate(114 214) rotate(0) scale(1)">
+    <path d="M0 -33 Q7 -40 2 -46" stroke="#6a9e72" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="25" cy="13" rx="5" ry="4" transform="rotate(-30 25 13)" fill="#3d6a49"/>
+    <g fill="#3d6a49"><ellipse cx="-9" cy="31" rx="6.5" ry="4"/><ellipse cx="9" cy="31" rx="6.5" ry="4"/></g>
+    <path d="M0 -34 C14 -26 26 -10 25 6 C24 22 13 31 0 31 C-13 31 -24 22 -25 6 C-26 -10 -14 -26 0 -34 Z" fill="#6a9e72"/>
+    <path d="M0 -30 V-12 M0 -24 L-6 -28 M0 -24 L6 -28 M0 -17 L-8 -21 M0 -17 L8 -21" stroke="#3d6a49" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".5"/>
+    <ellipse cx="-14" cy="-6" rx="4.4" ry="2.6" transform="rotate(-50 -14 -6)" fill="#ffffff" opacity=".35"/>
+    <ellipse cx="-17" cy="14" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><ellipse cx="17" cy="14" rx="4.4" ry="2.4" fill="#f4a9c3" opacity=".9"/><path transform="translate(-10 6) scale(1.2)" d="M-4 1.5 Q0 -4 4 1.5" fill="none" stroke="#203828" stroke-width="2.2" stroke-linecap="round"/><path transform="translate(10 6) scale(1.2)" d="M-4 1.5 Q0 -4 4 1.5" fill="none" stroke="#203828" stroke-width="2.2" stroke-linecap="round"/><g transform="translate(0 13) scale(1)"><path d="M-3.4 -.6 Q0 5 3.4 -.6 Z" fill="#203828" stroke="#203828" stroke-width="1" stroke-linejoin="round"/><path d="M-1.7 2.2 Q0 .9 1.7 2.2 Q0 3.6 -1.7 2.2Z" fill="#f4a9c3"/></g>
+    <ellipse cx="-22" cy="10" rx="5" ry="4" fill="#3d6a49"/></g></g>
+    <text x="90" y="292" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="16" fill="#203828">Cooking for two?</text>
+    <text x="90" y="312" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#5b6b60">Share the lists and the pantry</text>
+    <text x="90" y="326" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="#5b6b60">with your household.</text>
+    <rect x="30" y="344" width="120" height="22" rx="11" fill="#b3134f"/>
+    <text x="90" y="359" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="10.5" fill="#ffffff">Invite someone</text></svg>
