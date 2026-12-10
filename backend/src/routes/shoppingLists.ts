@@ -10,6 +10,11 @@ import {
   unitSchema,
 } from "../lib/entryValidation.js";
 import {
+  findOwnedShoppingList,
+  ownsIngredient,
+  ownsSupermarket,
+} from "../lib/ownership.js";
+import {
   type CurrentPriceObservation,
   estimatePackCount,
   getCurrentPricesForIngredients,
@@ -402,10 +407,11 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const shoppingList = await prisma.shoppingList.findFirst({
-      where: { id, userId: request.userId },
-      include: LIST_INCLUDE,
-    });
+    const shoppingList = await findOwnedShoppingList(
+      request.userId,
+      id,
+      LIST_INCLUDE,
+    );
 
     if (!shoppingList) {
       return reply.code(404).send({ error: "Shopping list not found" });
@@ -419,13 +425,10 @@ export async function shoppingListRoutes(server: FastifyInstance) {
   server.get("/shopping-lists/:id/estimate", async (request, reply) => {
     const { id } = request.params as { id: string };
 
-    const shoppingList = await prisma.shoppingList.findFirst({
-      where: { id, userId: request.userId },
-      include: {
-        entries: {
-          include: { ingredient: { select: { name: true } } },
-          orderBy: { createdAt: "asc" },
-        },
+    const shoppingList = await findOwnedShoppingList(request.userId, id, {
+      entries: {
+        include: { ingredient: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
       },
     });
 
@@ -447,12 +450,9 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       request.body ?? {},
     );
 
-    const shoppingList = await prisma.shoppingList.findFirst({
-      where: { id, userId: request.userId },
-      include: {
-        entries: {
-          include: { ingredient: { select: { name: true } } },
-        },
+    const shoppingList = await findOwnedShoppingList(request.userId, id, {
+      entries: {
+        include: { ingredient: { select: { name: true } } },
       },
     });
 
@@ -560,9 +560,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       request.body ?? {},
     );
 
-    const shoppingList = await prisma.shoppingList.findFirst({
-      where: { id, userId: request.userId },
-    });
+    const shoppingList = await findOwnedShoppingList(request.userId, id);
     if (!shoppingList) {
       return reply.code(404).send({ error: "Shopping list not found" });
     }
@@ -580,10 +578,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
           ? null
           : supermarketId.trim();
     if (nextSupermarketId) {
-      const supermarket = await prisma.supermarket.findFirst({
-        where: { id: nextSupermarketId, userId: request.userId },
-      });
-      if (!supermarket) {
+      if (!(await ownsSupermarket(request.userId, nextSupermarketId))) {
         return reply.code(400).send({ error: "Invalid supermarket" });
       }
     }
@@ -611,9 +606,10 @@ export async function shoppingListRoutes(server: FastifyInstance) {
     const { shoppingListId, ingredientId, quantity, unit, note } =
       createShoppingListEntrySchema.parse(request.body ?? {});
 
-    const shoppingList = await prisma.shoppingList.findFirst({
-      where: { id: shoppingListId, userId: request.userId },
-    });
+    const shoppingList = await findOwnedShoppingList(
+      request.userId,
+      shoppingListId,
+    );
     if (!shoppingList) {
       return reply.code(404).send({ error: "Shopping list not found" });
     }
@@ -623,10 +619,7 @@ export async function shoppingListRoutes(server: FastifyInstance) {
       return reply.code(409).send({ error: "Shopping list already completed" });
     }
 
-    const ingredient = await prisma.ingredient.findFirst({
-      where: { id: ingredientId, userId: request.userId },
-    });
-    if (!ingredient) {
+    if (!(await ownsIngredient(request.userId, ingredientId))) {
       return reply.code(400).send({ error: "invalid ingredient" });
     }
 

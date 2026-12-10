@@ -8,6 +8,7 @@ import {
   quantitySchema,
   unitSchema,
 } from "../lib/entryValidation.js";
+import { ownsCategory, ownsIngredient } from "../lib/ownership.js";
 import { prisma } from "../lib/prisma.js";
 
 const createRecipeIngredientSchema = z
@@ -180,10 +181,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     } = createRecipeSchema.parse(request.body ?? {});
 
     if (categoryId) {
-      const category = await prisma.category.findFirst({
-        where: { id: categoryId, userId: request.userId },
-      });
-      if (category?.type !== "RECIPE") {
+      if (!(await ownsCategory(request.userId, categoryId, "RECIPE"))) {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -248,10 +246,7 @@ export async function recipesRoutes(server: FastifyInstance) {
     }
 
     if (categoryId) {
-      const category = await prisma.category.findFirst({
-        where: { id: categoryId, userId: request.userId },
-      });
-      if (category?.type !== "RECIPE") {
+      if (!(await ownsCategory(request.userId, categoryId, "RECIPE"))) {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -352,10 +347,7 @@ export async function recipesRoutes(server: FastifyInstance) {
       return reply.code(404).send({ error: "Recipe not found" });
     }
 
-    const ingredient = await prisma.ingredient.findFirst({
-      where: { id: ingredientId, userId: request.userId },
-    });
-    if (!ingredient) {
+    if (!(await ownsIngredient(request.userId, ingredientId))) {
       return reply.code(400).send({ error: "invalid ingredient" });
     }
 
