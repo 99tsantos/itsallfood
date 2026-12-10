@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { currencySchema, MAX_MINOR } from "../lib/currency.js";
 import { normalizeNote, noteSchema } from "../lib/entryValidation.js";
+import { ownsIngredient, ownsSupermarket } from "../lib/ownership.js";
 import { prisma } from "../lib/prisma.js";
 
 // Monthly window key: "YYYY-MM", echoed back in the response. The server
@@ -121,19 +122,13 @@ export async function expenseRoutes(server: FastifyInstance) {
       createExpenseSchema.parse(request.body ?? {});
 
     if (ingredientId) {
-      const ingredient = await prisma.ingredient.findFirst({
-        where: { id: ingredientId, userId: request.userId },
-      });
-      if (!ingredient) {
+      if (!(await ownsIngredient(request.userId, ingredientId))) {
         return reply.code(400).send({ error: "invalid ingredient" });
       }
     }
 
     if (supermarketId) {
-      const supermarket = await prisma.supermarket.findFirst({
-        where: { id: supermarketId, userId: request.userId },
-      });
-      if (!supermarket) {
+      if (!(await ownsSupermarket(request.userId, supermarketId))) {
         return reply.code(400).send({ error: "Invalid supermarket" });
       }
     }
@@ -171,19 +166,13 @@ export async function expenseRoutes(server: FastifyInstance) {
     }
 
     if (ingredientId) {
-      const ingredient = await prisma.ingredient.findFirst({
-        where: { id: ingredientId, userId: request.userId },
-      });
-      if (!ingredient) {
+      if (!(await ownsIngredient(request.userId, ingredientId))) {
         return reply.code(400).send({ error: "invalid ingredient" });
       }
     }
 
     if (supermarketId) {
-      const supermarket = await prisma.supermarket.findFirst({
-        where: { id: supermarketId, userId: request.userId },
-      });
-      if (!supermarket) {
+      if (!(await ownsSupermarket(request.userId, supermarketId))) {
         return reply.code(400).send({ error: "Invalid supermarket" });
       }
     }

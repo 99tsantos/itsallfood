@@ -7,6 +7,7 @@ import {
   quantitySchema,
   unitSchema,
 } from "../lib/entryValidation.js";
+import { ownsIngredient } from "../lib/ownership.js";
 import { prisma } from "../lib/prisma.js";
 
 const createPantryEntrySchema = z
@@ -62,10 +63,7 @@ export async function pantryRoutes(server: FastifyInstance) {
     const { ingredientId, quantity, unit, note } =
       createPantryEntrySchema.parse(request.body ?? {});
 
-    const ingredient = await prisma.ingredient.findFirst({
-      where: { id: ingredientId, userId: request.userId },
-    });
-    if (!ingredient) {
+    if (!(await ownsIngredient(request.userId, ingredientId))) {
       return reply.code(400).send({ error: "invalid ingredient" });
     }
 

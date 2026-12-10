@@ -3,6 +3,7 @@ import { z } from "zod";
 import { currencySchema, MAX_MINOR } from "../lib/currency.js";
 import { unitSchema } from "../lib/entryValidation.js";
 import { normalizeName } from "../lib/normalizeName.js";
+import { ownsCategory, ownsSupermarkets } from "../lib/ownership.js";
 import {
   getCurrentPricesForIngredient,
   getLatestPricePerIngredient,
@@ -66,23 +67,6 @@ const createIngredientSchema = ingredientFieldsSchema.refine(
 // Refine is intentionally omitted here: a partial PATCH can't see the stored
 // floor qty, so the merged check in the PATCH handler is the source of truth.
 const updateIngredientSchema = ingredientFieldsSchema.partial();
-
-const supermarketsBelongToUser = async (
-  userId: string,
-  prices: Array<{ supermarketId: string }>,
-): Promise<boolean> => {
-  const supermarketIds = [...new Set(prices.map((item) => item.supermarketId))];
-  if (supermarketIds.length === 0) {
-    return true;
-  }
-
-  const supermarkets = await prisma.supermarket.findMany({
-    where: { userId, id: { in: supermarketIds } },
-    select: { id: true },
-  });
-
-  return supermarkets.length === supermarketIds.length;
-};
 
 const PRICE_INCLUDE = {
   prices: {
@@ -224,9 +208,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     }
 
     if (
-      !(await supermarketsBelongToUser(request.userId, [
-        { supermarketId: parsedInput.supermarketId },
-      ]))
+      !(await ownsSupermarkets(request.userId, [parsedInput.supermarketId]))
     ) {
       return reply.code(400).send({ error: "invalid supermarket" });
     }
@@ -277,10 +259,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     const normalizedName = name.trim();
 
     if (categoryId) {
-      const categoryRow = await prisma.category.findFirst({
-        where: { id: categoryId, userId: request.userId },
-      });
-      if (categoryRow?.type !== "INGREDIENT") {
+      if (!(await ownsCategory(request.userId, categoryId, "INGREDIENT"))) {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -299,7 +278,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     const normalizedPrices = prices ?? [];
 
-    if (!(await supermarketsBelongToUser(request.userId, normalizedPrices))) {
+    if (
+      !(await ownsSupermarkets(
+        request.userId,
+        normalizedPrices.map((price) => price.supermarketId),
+      ))
+    ) {
       return reply.code(400).send({ error: "invalid supermarket" });
     }
 
@@ -352,10 +336,7 @@ export async function ingredientsRoutes(server: FastifyInstance) {
     }
 
     if (categoryId !== undefined && categoryId !== null) {
-      const categoryRow = await prisma.category.findFirst({
-        where: { id: categoryId, userId: request.userId },
-      });
-      if (categoryRow?.type !== "INGREDIENT") {
+      if (!(await ownsCategory(request.userId, categoryId, "INGREDIENT"))) {
         return reply.code(400).send({ error: "invalid category" });
       }
     }
@@ -376,7 +357,12 @@ export async function ingredientsRoutes(server: FastifyInstance) {
 
     const normalizedPrices = prices ?? [];
 
-    if (!(await supermarketsBelongToUser(request.userId, normalizedPrices))) {
+    if (
+      !(await ownsSupermarkets(
+        request.userId,
+        normalizedPrices.map((price) => price.supermarketId),
+      ))
+    ) {
       return reply.code(400).send({ error: "invalid supermarket" });
     }
 
